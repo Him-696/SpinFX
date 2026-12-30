@@ -8,6 +8,16 @@ Send a beam along a strip on each kick. Give the bass a second strip and let the
 
 Download the HTML file and open it in a browser to use the offline manual. The desktop download contains source code for a separate installation. Home Assistant users can install the app directly from this repository.
 
+## Try SpinFX Companion in Home Assistant Marketplace
+
+Give each room its own output switch, preset selector and brightness slider. Companion needs Home Assistant 2026.11 or newer and the **SpinFX 1.4.0 app** on the same host. It cannot connect to the 1.3.0 app on this page.
+
+**Optional test build.** Some simulations show visible pauses in lighting. Check the [timing report](https://github.com/Him-696/SpinFX/blob/candidate-1.4.0/VALIDATION.md) before testing. Existing installations can stay on 1.3.0.
+
+1. Follow the [test app instructions](https://github.com/Him-696/SpinFX-Companion#start-with-the-app) to back up the current app and start only the [1.4.0 candidate](https://github.com/Him-696/SpinFX/tree/candidate-1.4.0). Each copy has separate data and both use port 8876.
+2. [Open SpinFX Companion in Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Him-696&repository=SpinFX-Companion&category=integration). This link adds a custom repository and requires an administrator with GitHub connected. Choose **Install** and follow the restart prompt.
+3. In **Settings → Devices & services → Add integration**, choose **SpinFX Companion**. Keep the local address and check that your outputs appear.
+
 ## What you can make
 
 - **One strip.** Choose Crossfire, then assign both beams to Kick. Each hit sends a pair of lights towards one another. Leave the gaps dark or use the treble for sparks.
