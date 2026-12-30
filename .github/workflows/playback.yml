@@ -11,8 +11,13 @@ permissions:
 
 jobs:
   playback:
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [engine, track-1, track-2, hold, bluetooth]
+    name: Playback / ${{ matrix.suite }}
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
     env:
       OPENBLAS_NUM_THREADS: '1'
       OMP_NUM_THREADS: '1'
@@ -25,27 +30,38 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - name: Install engine dependencies
-        run: python -m pip install --only-binary=":all:" -r spinfx/requirements.txt
-      - name: Check frame timing, controller routing and track changes in sequence
+      - name: Install app and simulated Sendspin server
+        run: |
+          python -m pip install --only-binary=":all:" -r spinfx/requirements.txt 'aiosendspin[server]'
+          python -c 'from aiosendspin.server import SendspinServer; from PIL import Image'
+      - name: Run each playback trial in isolation on its runner
         shell: bash
+        env:
+          SUITE: ${{ matrix.suite }}
         run: |
           failed=0
-          python -m unittest discover -s tests -p 'test_audio_cost.py' -v || failed=1
-          python -m unittest discover -s tests -p 'test_clock_probe.py' -v || failed=1
-          python -m unittest discover -s tests -p 'test_timing_140.py' -v || failed=1
-          for check in cadence_review strip_cpu eight_loopback multi_output timing_loopback soak direct_studio closed_studio trace_studio; do
-            echo "::group::$check"
-            python "tests/$check.py" || failed=1
+          run() {
+            echo "::group::$*"
+            python "$@" || failed=1
             echo "::endgroup::"
-          done
-          for n in 1 2; do
-            echo "::group::Track change trial $n"
-            python tests/track_gap.py || failed=1
-            python tests/receiver_check.py --audio-only || failed=1
-            echo "::endgroup::"
-          done
-          python tests/receiver_check.py --audio-only --no-timing || failed=1
-          python tests/separate_playback.py || failed=1
-          python tests/track_gap.py --short || failed=1
+          }
+          case "$SUITE" in
+            engine)
+              run -m unittest discover -s tests -p 'test_*.py' -v
+              for check in cadence_review strip_cpu eight_loopback multi_output timing_loopback soak; do
+                run "tests/$check.py"
+              done ;;
+            track-1|track-2)
+              run tests/track_gap.py
+              run tests/receiver_check.py --audio-only
+              run tests/separate_playback.py ;;
+            hold)
+              run tests/receiver_check.py --audio-only --no-timing
+              run tests/track_gap.py --short ;;
+            bluetooth)
+              run tests/direct_studio.py
+              run tests/closed_studio.py
+              run tests/trace_studio.py ;;
+            *) exit 2 ;;
+          esac
           exit "$failed"
