@@ -74,7 +74,7 @@ jobs:
           pack() {
             local folder="$1" tag="$2" revision="$3" description="$4"
             for f in "$folder"/*.zip; do unzip -tq "$f"; done
-            printf 'FROM scratch\nCOPY . /downloads/\n' | docker build -q \
+            printf 'FROM scratch\nCOPY . /downloads/\n' | docker build --provenance=false --sbom=false --platform linux/amd64 -q \
               --label org.opencontainers.image.source=https://github.com/Him-696/SpinFX \
               --label org.opencontainers.image.url=https://github.com/Him-696/SpinFX \
               --label org.opencontainers.image.description="$description" \
@@ -98,8 +98,8 @@ jobs:
           trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
           printf '%s' "$REGISTRY_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           unset REGISTRY_TOKEN
-          for tag in "$RC" "$BETA"; do
-            docker push "$IMAGE:$tag"
+          for tag in "$BETA" "$RC"; do
+            docker push --platform linux/amd64 "$IMAGE:$tag"
             docker pull "$IMAGE:$tag"
             docker image inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$tag"
           done
