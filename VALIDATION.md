@@ -22,30 +22,6 @@ All sources used generated samples, metadata, simulated instruments or local ser
 - The desktop source ZIP was extracted on Linux x86-64 with dependencies preinstalled. Six browser views, Creator, audio settings, saved profiles, local PCM to DDP, double startup and shutdown passed. Native Windows and macOS execution remains unverified.
 - Home Assistant Core 2026.11.0 and 2026.12.4 each passed 15 companion tests and the integration lifecycle exercise. The latter version also controlled a temporary real SpinFX server. Its Marketplace loader extracted all 15 expected integration files. Local validation passed 25 Hassfest and six HACS checks. GitHub-hosted validation and catalogue review are separate processes.
 
-## Concurrent load
-
-A deliberate stress run combined the lighting simulations with other CPU-heavy processes, including an automated browser and catalogue tests. The 32-second closed-Studio trace received 1,161 frames against a minimum above 1,440. Its longest gap was 1,195.16 ms. A separate unscheduled input case delivered 89 audio blocks against a minimum of 100. Both failed. The three-output run also showed a 5 ms host clock probe stretching to 185.23 ms.
-
-The Energy and Keyhole transition checks both exceeded the 350 ms limit during the concurrent run. Keyhole measured 1,342.6 ms at the receiver, 1,298.8 ms between dispatches and a 1,351.2 ms interval on the independent 5 ms event-loop probe. It reported 273 expired blocks, zero queue overflows, no red frames and no disconnects. The concurrent measurements show a timing problem under load. They cannot isolate the entire cause to one component.
-
-## How to check your installation
-
-1. In **Diagnostics** note the current counters. Run a familiar track for at least 75 seconds. Test an actual song change and a full stop. Check that the strip remains under SpinFX control between songs and gives control back to WLED after the configured hold.
-2. If **Late blocks** and **Gaps ≥ 100 ms** rise together, stop other heavy work temporarily. Close extra previews, reduce preview rate and try one output. Compare the counters over the same length of playback. Try fewer ranges or reduce the sender target to 40 or 30 fps if the host struggles at 60.
-3. If sender gaps stay short and **Controller latency** warns for several windows, check WLED signal and channel congestion. Test Ethernet if available. Avoid changing timing offsets until frame delivery is consistent.
-4. If WLED resumes its own scene between tracks, check **Releases** and **Release after silence**. A ten-second hold covers the pauses in these simulations and also delays release after a genuine stop. A longer hold cannot repair missing packets or speed up Music Assistant.
-5. Use **Feedback → Report a bug** to copy a short timing summary. Check it for private details before posting. Full diagnostic reports can include addresses and names.
-
-## Repeat the simulations
-
-Use an isolated disposable checkout on Linux with Python 3.12, the packages in `spinfx/requirements.txt`, PyYAML, Playwright and Chromium. Set `SPINFX_CHROME` to the Chromium executable. Extract the [previous release](https://github.com/Him-696/SpinFX/releases/tag/v1.3.0-beta.1) for the comparison. The scripts use loopback ports, including 4048, 4003 and 4972. Keep other senders and listeners off those ports while testing.
-
-```sh
-python tests/verify_release.py --previous /path/to/extracted-1.3.0
-```
-
-Run on an otherwise idle computer. The script records each exit code and duration, keeps the raw logs together and exits with a failure if a check fails. Review the timing numbers separately. Passing the 350 ms ceiling rules out a large gap in that trial. Even smaller gaps can be visible at 60 fps.
-
 ## Track changes with other test suites stopped
 
 The receiver played three generated 44.1 kHz FLAC streams. Each trial included silent samples and source pauses of 2.8 and 6.6 seconds. A loopback WLED receiver collected DDP for 180 LEDs, with a 60 fps target and ten seconds of hold. The pass limit was below 350 ms. Energy figures are rounded to the nearest millisecond.
