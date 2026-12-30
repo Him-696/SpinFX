@@ -1,0 +1,36 @@
+name: Home Assistant update checks
+
+on:
+  push:
+    branches: [main, candidate-1.4.0]
+    paths: ['spinfx/**', 'blueprints/automation/spinfx_updates.yaml', '.github/scripts/ha_updates.py', '.github/workflows/ha-updates.yml']
+  pull_request:
+    paths: ['spinfx/**', 'blueprints/automation/spinfx_updates.yaml', '.github/scripts/ha_updates.py', '.github/workflows/ha-updates.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Update notifications on HA ${{ matrix.core }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        core: ["2026.11.0", "2026.12.4"]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+      - run: python -m pip install --quiet "homeassistant==${{ matrix.core }}"
+      - name: Check app version, release notes and notification behaviour
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          TARGET_BRANCH: ${{ github.base_ref || github.ref_name }}
+        run: python .github/scripts/ha_updates.py

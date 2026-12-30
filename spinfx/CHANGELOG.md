@@ -1,6 +1,8 @@
 # SpinFX release notes
 
-## 1.4.0 · Independent strip effects
+## 1.4.0
+
+**Independent strip effects**
 
 - Keep buffered audio and scheduled cues when a running Sendspin stream changes format. Short final blocks now have their own playback deadline.
 - Ignore old transients on individual bands while keeping intentional effect delays. If a WLED send queue is briefly full, try a fresh frame at the next interval. Repeated failures back off independently for each output.
@@ -11,7 +13,9 @@
 - Open **Feedback** on any screen to suggest an effect or feature, report a problem, share your experience or ask for help. Review the optional timing summary before posting.
 - Fixed a mixer error after saving with no Studio draft. When several strips share a controller, mute now checks the other strips too.
 
-## 1.3.0 · Community beta
+## 1.3.0
+
+**Community beta**
 
 ### New in Studio
 
