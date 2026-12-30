@@ -4,6 +4,8 @@
 
 On Home Assistant OS, use the install link to add the repository, then select **SpinFX → Install** in Apps. The ZIP contains the source and documentation for manual download. For a computer, get the [desktop source ZIP](https://github.com/Him-696/SpinFX/releases/download/v1.3.0-beta.1/SpinFX-Desktop-1.3.0-Source.zip) and follow its README.
 
+[GitHub Packages](https://github.com/Him-696/SpinFX/pkgs/container/spinfx-downloads) lists the **1.4.0 test build** as its newest bundle. The regular Home Assistant app is still **1.3.0**. [Download the 1.4.0 test ZIP](https://github.com/Him-696/SpinFX/archive/40f3f66a09f3682815d97458e5f7f02a785a68fa.zip) · [Bundle contents](#downloads-in-github-packages)
+
 ![SpinFX Studio showing Keyhole with a simulated audio input](docs/hero.png)
 
 Send a beam along a strip on each kick. Give the bass a second strip and let the vocals change the colour of a lamp. SpinFX listens to one audio feed and lets you choose what each light follows.
@@ -16,7 +18,7 @@ Download the HTML file and open it in a browser to use the offline manual.
 
 Give each room its own output switch, preset selector and brightness slider. Companion needs Home Assistant 2026.11 or newer and the **SpinFX 1.4.0 app** on the same host. It cannot connect to the 1.3.0 app on this page.
 
-**Optional test build.** Some simulations show visible pauses in lighting. Check the [timing report](https://github.com/Him-696/SpinFX/blob/candidate-1.4.0/VALIDATION.md) before testing. Existing installations can stay on 1.3.0.
+**Optional test build.** All five [playback jobs](https://github.com/Him-696/SpinFX/actions/runs/52817741018) passed on hosted runners. A separate local simulation still showed a visible pause. Check the [timing report](https://github.com/Him-696/SpinFX/blob/candidate-1.4.0/VALIDATION.md) before testing. Existing installations can stay on 1.3.0.
 
 1. Follow the [test app instructions](https://github.com/Him-696/SpinFX-Companion#start-with-the-app) to back up the current app and start only the [1.4.0 candidate](https://github.com/Him-696/SpinFX/tree/candidate-1.4.0). Each copy has separate data and both use port 8876.
 2. [Open SpinFX Companion in Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Him-696&repository=SpinFX-Companion&category=integration). This link adds a custom repository and requires an administrator with GitHub connected. Choose **Install** and follow the restart prompt.
@@ -72,6 +74,25 @@ If you are moving from a local install or another repository, first save your dr
 1. Stop the existing app and turn off its automatic start before starting the new one. Both copies need local port 8876. If you use the older optional Core integration, pause its automations during testing because it connects to that same port.
 2. Start the new app, configure one output and identify the new Sendspin player by name. Use only one SpinFX player in the group and one sender for each controller.
 3. To go back, stop the new app and turn off its automatic start. Restart the previous copy, restore the original player in your group and check the lights before restoring your previous startup and automation settings.
+
+## Downloads in GitHub Packages
+
+[Open the SpinFX download bundles](https://github.com/Him-696/SpinFX/pkgs/container/spinfx-downloads) · [Community beta ZIP](https://github.com/Him-696/SpinFX/releases/download/v1.3.0-beta.1/SpinFX-1.3.0-Community-Beta.zip) · [1.4.0 test ZIP](https://github.com/Him-696/SpinFX/archive/40f3f66a09f3682815d97458e5f7f02a785a68fa.zip)
+
+On a phone, use the ZIP links. For Home Assistant OS, follow the repository instructions above. GitHub Packages holds the same downloads in data-only container images. There is no app to run inside them.
+
+| Version tag | Contents |
+|---|---|
+| `1.3.0-beta.1` | Community beta ZIP, desktop source, PDF, offline HTML and SHA-256 checksums |
+| `1.4.0-rc.7a5c927` | Test app, optional Companion, desktop source, PDF, offline HTML, test report, setup note and SHA-256 checksums |
+
+With Docker BuildKit you can extract the files without running a container. Replace the tag to choose the other version.
+
+```sh
+echo 'FROM ghcr.io/him-696/spinfx-downloads:1.3.0-beta.1' | docker build --output type=local,dest=./spinfx-files -
+```
+
+Open `spinfx-files/downloads`. The two versions have separate settings, so back up any existing app data before switching.
 
 ## Beta feedback
 
