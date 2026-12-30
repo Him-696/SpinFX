@@ -1,6 +1,6 @@
 # SpinFX 1.4.0 · Release candidate
 
-**Testing in progress.** This branch contains the next build. Timing checks are still open. The [current public app](https://github.com/Him-696/SpinFX) and [test results](VALIDATION.md) are available separately. The installation button below follows the public app.
+**Test build for SpinFX Companion.** Some playback tests still show pauses longer than a second. See the [timing results](VALIDATION.md). The [regular app](https://github.com/Him-696/SpinFX) remains on 1.3.0. The installation button on this page adds the **1.4.0 test branch** as a separate app.
 
 ![SpinFX Studio showing Keyhole with a simulated audio input](docs/hero.png)
 
@@ -44,14 +44,14 @@ This is an **experimental community app** for Home Assistant OS on 64-bit x86 or
 
 ## Install on Home Assistant OS
 
-[![Add the SpinFX community repository to Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FHim-696%2FSpinFX)
+[![Add the SpinFX 1.4.0 test branch to Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FHim-696%2FSpinFX%23candidate-1.4.0)
 
-The button opens the repository dialogue. You can also add it manually with `https://github.com/Him-696/SpinFX`.
+The button opens the repository dialogue. For manual setup, copy `https://github.com/Him-696/SpinFX#candidate-1.4.0` including the branch suffix. Check the version before installing.
 
-1. Copy the HTTPS address of this GitHub repository's main page. Use the repository root, leaving off any folder, file or release path.
-2. In Home Assistant, open **Settings → Apps → Install app**. Open the top-right menu, choose **Repositories**, paste the address and select **Add**.
-3. Find **SpinFX** under **SpinFX community beta**. Choose **Install** and wait for the build to finish.
-4. Choose **Start**, then **Open Web UI**. Set up audio and lights inside SpinFX. **Start on boot** is off by default.
+1. Back up your existing SpinFX app and its data. Stop that copy and disable **Start on boot** for the test. Both copies need port 8876.
+2. Use the button above or open **Settings → Apps → Install app**. In the top-right menu choose **Repositories**, paste the address above and select **Add**.
+3. Find **SpinFX** under **SpinFX community beta**. Choose the copy marked **1.4.0**, select **Install** and wait for the build to finish. If you see only 1.3.0, check that the repository address ends in `#candidate-1.4.0`.
+4. Choose **Start**, then **Open Web UI**. Set up a test input and output. Leave **Start on boot** off. To roll back, stop the test copy, start the original and restore its previous startup setting. Companion requires 1.4.0 or newer.
 
 The repository installs the app only. You can use Studio without installing a Home Assistant Core integration. See the [Home Assistant repository guide](https://contributors.home-assistant.io/apps/guides/repository/) for how the app store handles repository addresses.
 
