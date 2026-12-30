@@ -1,0 +1,31 @@
+name: Beta feedback
+description: Tell us what you tried, what felt good and what could be clearer.
+title: "[Feedback] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for trying SpinFX. This form is public. Remove private details, device names, network addresses and account information.
+  - type: textarea
+    id: notes
+    attributes:
+      label: Your notes
+      description: What stood out on your first session or after a few tracks? Paste your draft from SpinFX here if you have one.
+      placeholder: I found the band roles quickly but needed help to apply a saved preset to a second controller.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version and setup
+      description: Include the SpinFX version, host, audio route and light type if useful.
+  - type: textarea
+    id: keep
+    attributes:
+      label: What should we keep?
+      description: Tell us about a control, effect or workflow that worked well.
+  - type: textarea
+    id: change
+    attributes:
+      label: What would you change first?
+      description: One improvement that would make the biggest difference for you.

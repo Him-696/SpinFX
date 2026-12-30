@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: SpinFX user manual
+    url: https://github.com/Him-696/SpinFX/blob/main/docs/README.md
+    about: Find a setup guide, control definition or effect.

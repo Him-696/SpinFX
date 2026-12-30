@@ -61,8 +61,12 @@ If you are moving from a local install or another repository, first save your dr
 
 ## Beta feedback
 
-If you find a problem, use this repository's Issues tab if available. Include the app version, host architecture, audio route, effect, light type and steps to reproduce. For stutter, note the **Diagnostics** readings for stream changes and controller latency. Remove addresses, account names and device identifiers from screenshots. Keep backups and pairing codes private.
+[Report a bug](https://github.com/Him-696/SpinFX/issues/new?template=01-bug.yml) · [Request an effect](https://github.com/Him-696/SpinFX/issues/new?template=02-effect.yml) · [Suggest a feature](https://github.com/Him-696/SpinFX/issues/new?template=03-feature.yml) · [Share feedback](https://github.com/Him-696/SpinFX/issues/new?template=04-feedback.yml) · [Get help](https://github.com/Him-696/SpinFX/issues/new?template=05-support.yml)
+
+Use the form that best fits your idea or question. For timing issues include the effect, controller type, audio route and steps that reproduce the problem. Issues are public. Please keep full diagnostic reports, network addresses and pairing details private.
 
 ## Licence and credits
+
+[LedFx](https://github.com/LedFx/LedFx) inspired SpinFX. Thank you to A. Hodges and the LedFx community for showing how much music you can bring out of a strip of lights. SpinFX has its own lighting engine and runs independently.
 
 SpinFX is distributed under the [GNU General Public License v3](LICENSE.txt). See [Notices](spinfx/NOTICE.md) for the embedded ToothSpin code, fonts and project credits.

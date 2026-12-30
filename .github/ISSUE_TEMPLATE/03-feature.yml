@@ -1,0 +1,42 @@
+name: Suggest a feature
+description: Suggest a new control, workflow, device or connection.
+title: "[Feature] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please [look for similar ideas](https://github.com/Him-696/SpinFX/issues) first.
+        This form is public. Leave out addresses, account names and private details.
+  - type: textarea
+    id: notes
+    attributes:
+      label: Your notes
+      description: What would you like to do and why? Paste your draft from SpinFX here if you have one.
+      placeholder: I want to save different output combinations for dinner and parties so I can change the whole room with one button.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Which part of SpinFX?
+      multiple: true
+      options:
+        - Studio and presets
+        - Creator
+        - Audio
+        - Advanced
+        - Outputs
+        - Diagnostics
+        - Home Assistant and automations
+        - Desktop
+        - Something else
+  - type: textarea
+    id: workflow
+    attributes:
+      label: How would it work?
+      description: Walk us through the ideal experience. Explain any workaround you use today.
+  - type: input
+    id: hardware
+    attributes:
+      label: Devices or software involved
+      description: Model names and software versions are useful. Leave out serial numbers and network addresses.

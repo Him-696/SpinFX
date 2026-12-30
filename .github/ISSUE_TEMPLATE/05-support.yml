@@ -1,0 +1,27 @@
+name: Get help
+description: Ask a setup question or get help with a particular step.
+title: "[Help] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        [Read the manual](https://github.com/Him-696/SpinFX/blob/main/docs/README.md) or [check existing questions](https://github.com/Him-696/SpinFX/issues) first.
+        This is a public community issue. Keep passwords, codes, addresses, backups and full diagnostic reports private.
+  - type: textarea
+    id: notes
+    attributes:
+      label: Your notes
+      description: What are you trying to do and where do you get stuck? Paste your draft from SpinFX here if you have one.
+      placeholder: Music Assistant shows my new player but the input meters stay still. How do I add it to the speaker group?
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Setup
+      description: Include your SpinFX version, host, input route, light type and firmware if known.
+  - type: textarea
+    id: tried
+    attributes:
+      label: What have you tried?
+      description: Mention the last step that worked and any error message with private details removed.

@@ -1,0 +1,42 @@
+name: Request an effect
+description: Describe the movement you want to see and how it should respond to music.
+title: "[Effect] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A short description is enough. Please keep private details out of this public form.
+        You can describe the rhythm in words. There is no need to attach a music recording.
+  - type: textarea
+    id: notes
+    attributes:
+      label: Your notes
+      description: What should the effect look like? Paste your draft from SpinFX here if you have one.
+      placeholder: A kick opens a gap in a ribbon of light. The bass pushes both ends apart, then the treble fills the gap with sparks.
+    validations:
+      required: true
+  - type: dropdown
+    id: layout
+    attributes:
+      label: Where would you use this?
+      multiple: true
+      options:
+        - LED strip
+        - Matrix
+        - Multiple controllers
+        - Whole-light colour
+  - type: input
+    id: size
+    attributes:
+      label: Layout and size
+      description: How many LEDs or rows and columns? Mention the shape if it matters.
+  - type: textarea
+    id: bands
+    attributes:
+      label: Sound and timing
+      description: Describe what a kick, bass line, vocal or cymbal should do and how the lights should fade between notes.
+  - type: textarea
+    id: controls
+    attributes:
+      label: Controls or colours
+      description: Which details would you like to customise? Mention the closest existing effect if you can.

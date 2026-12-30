@@ -1,0 +1,51 @@
+name: Report a bug
+description: Something stopped working, looks wrong or falls out of time.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please check [open reports](https://github.com/Him-696/SpinFX/issues) for a match.
+        This is public. Remove device names, addresses, pairing codes and private details. Never attach a backup or paste the full Diagnostics report.
+  - type: textarea
+    id: notes
+    attributes:
+      label: Your notes
+      description: What happened and what should have happened? Paste your draft from SpinFX here if you have one.
+      placeholder: When I switch tracks the strip returns to its WLED scene for two seconds.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the controls you changed and how often this happens.
+      placeholder: |
+        1. Select a strip and choose Crossfire.
+        2. Start the output and play a local file.
+        3. Skip to the next track.
+  - type: input
+    id: version
+    attributes:
+      label: SpinFX version and host
+      description: Use the number beside the SpinFX logo. Include the Home Assistant OS version or desktop OS if you know it.
+  - type: input
+    id: setup
+    attributes:
+      label: Audio and lights
+      description: Include the input route, effect, controller type and firmware, LED count, layout and target frame rate if relevant.
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where does it happen?
+      options:
+        - Studio only
+        - Physical lights only
+        - Both Studio and the lights
+        - Installation or startup
+        - Something else
+  - type: textarea
+    id: timing
+    attributes:
+      label: Timing summary
+      description: For stutter or dropouts, use Diagnostics → Report a bug → Include a timing summary. Leave this blank if already included in Your notes.
