@@ -1,12 +1,16 @@
 # SpinFX 1.3.0 · Community beta
 
+**[Install on Home Assistant OS](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FHim-696%2FSpinFX)** · **[Download the 1.3.0 beta ZIP](https://github.com/Him-696/SpinFX/releases/download/v1.3.0-beta.1/SpinFX-1.3.0-Community-Beta.zip)** · [All downloads and checksums](https://github.com/Him-696/SpinFX/releases/tag/v1.3.0-beta.1)
+
+On Home Assistant OS, use the install link to add the repository, then select **SpinFX → Install** in Apps. The ZIP contains the source and documentation for manual download. For a computer, get the [desktop source ZIP](https://github.com/Him-696/SpinFX/releases/download/v1.3.0-beta.1/SpinFX-Desktop-1.3.0-Source.zip) and follow its README.
+
 ![SpinFX Studio showing Keyhole with a simulated audio input](docs/hero.png)
 
 Send a beam along a strip on each kick. Give the bass a second strip and let the vocals change the colour of a lamp. SpinFX listens to one audio feed and lets you choose what each light follows.
 
 [Read the full manual here](docs/README.md) · [Illustrated PDF](docs/SpinFX-1.3.0-Manual.pdf) · [Offline manual (HTML)](docs/SpinFX-1.3.0-Manual.html) · [Desktop source (ZIP)](desktop/SpinFX-Desktop-1.3.0-Source.zip) · [Release notes](spinfx/CHANGELOG.md)
 
-Download the HTML file and open it in a browser to use the offline manual. The desktop download contains source code for a separate installation. Home Assistant users can install the app directly from this repository.
+Download the HTML file and open it in a browser to use the offline manual.
 
 ## Try SpinFX Companion in Home Assistant Marketplace
 
