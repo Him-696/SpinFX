@@ -1,0 +1,200 @@
+/* One shared set of band colours for the mixer, layer routing and Studio. */
+#roomMixer {
+  --mx-pad: clamp(14px, 1.7vw, 25px);
+  container: spin-mixer / inline-size;
+  margin-bottom: 24px;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: var(--slate);
+  color: var(--white);
+  font-variant-numeric: tabular-nums;
+}
+#roomMixer:empty { display: none }
+#roomMixer .mxBand0 { --lane: var(--kick) }
+#roomMixer .mxBand1 { --lane: var(--bass) }
+#roomMixer .mxBand2 { --lane: var(--mids) }
+#roomMixer .mxBand3 { --lane: var(--treble) }
+#roomMixer .mxBand4 { --lane: var(--signal) }
+#roomMixer svg { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.6 }
+#roomMixer button { min-height: 44px; font-size: 13px; padding: 7px 12px; scroll-margin: 18px 0 108px }
+#roomMixer button:focus-visible { outline-color: var(--lane, var(--label)) }
+#roomMixer .mxHeader, #roomMixer .mxFooter, #roomMixer .mxNotice,
+#roomMixer .mxActions, #roomMixer .mxPlans, #roomMixer .mxTools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+#roomMixer .mxHeader { padding: 20px var(--mx-pad) 18px; gap: 14px; flex-wrap: wrap }
+#roomMixer .mxHeader h2 { display: flex; align-items: center; gap: 9px; margin: 0; font-size: 19px; letter-spacing: -.03em; font-weight: 625 }
+#roomMixer .mxHeader svg { color: var(--signal); width: 22px; height: 22px }
+#roomMixer .mxHeader p { font-size: 13px; color: var(--label); margin: 5px 0 0; line-height: 1.5 }
+#roomMixer .mxPlans { flex-wrap: wrap; justify-content: flex-start }
+#roomMixer .mxPlan { font-size: 12.5px; font-weight: 550; color: var(--label); background: var(--raised); border-color: var(--stroke); flex: auto }
+#roomMixer .mxPlan[aria-pressed=true], #roomMixer .mxExpand[aria-expanded=true] { color: var(--label); border-color: var(--highlight); background: var(--rule) }
+#roomMixer .mxChart { display: grid; grid-template-columns: repeat(4, 4px); gap: 1.5px; line-height: 0 }
+#roomMixer .mxChart i { height: 3px; display:block; border-radius: 1px; background: var(--lane, var(--highlight)) }
+#roomMixer .mxRow {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.15fr) minmax(290px, 1.65fr) minmax(140px, .97fr) max-content;
+  grid-template-areas: 'identity bank light actions' 'adjust adjust adjust adjust' 'notice notice notice notice';
+  align-items: center;
+  column-gap: clamp(12px, 1.45vw, 28px);
+  padding: 12px var(--mx-pad);
+  border-top: 1px solid var(--line);
+}
+#roomMixer .mxRow.mxChanged { background: var(--raised); box-shadow: inset 3px 0 var(--muted) }
+#roomMixer .mxIdentity {
+  grid-area: identity;
+  justify-content: flex-start;
+  text-align: left;
+  gap: 12px;
+  padding: 0;
+  width: 100%;
+  background: transparent;
+  border: 0;
+}
+#roomMixer .mxIndex {
+  font-weight: 620; font-size: 12px; color: var(--label);
+  display: grid; place-items: center; flex: 0 0 38px; height: 38px;
+  background: var(--key); border-radius: 11px; border: 1px solid var(--stroke);
+}
+#roomMixer .mxIdentity[aria-current=true] .mxIndex { color: var(--signal); background: var(--signal-bed); border-color: var(--signal-line) }
+#roomMixer .mxName { display: block; min-width: 0; line-height: 1.45 }
+#roomMixer .mxName b { display:block; font-size: 15px; font-weight: 615; letter-spacing: -.02em }
+#roomMixer .mxName b, #roomMixer .mxEffect { text-overflow: ellipsis; white-space: nowrap; overflow: hidden }
+#roomMixer .mxCaption { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 450; color: var(--label); margin-top: 2px }
+#roomMixer .mxState { display:flex; align-items:center; gap:5px }
+#roomMixer .mxState::before { content:''; background: currentColor; width: 6px; height: 6px; border-radius: 50% }
+#roomMixer .mxState.mxOn { color: var(--signal) }
+#roomMixer .mxIdentity .mxProblem { font-size: 12px; display:block; margin-top: 3px }
+#roomMixer .mxBank { grid-area:bank; display:grid; grid-template-columns: repeat(4,minmax(0,1fr)) minmax(44px,.74fr); gap:5px }
+#roomMixer .mxSwitch {
+  background: var(--slate); border: 1px solid var(--stroke); color: var(--label);
+  font-size: 13px; font-weight: 590; padding: 4px 0; gap: 3px;
+  flex-direction: column; border-radius: 9px;
+}
+#roomMixer .mxSwitch::after { content: ''; display: block; width: 14px; height: 2px; border-radius: 10px; background: var(--highlight) }
+#roomMixer .mxSwitch[aria-pressed=true] {
+  color: var(--lane); background: var(--key);
+  background: color-mix(in srgb,var(--lane) 12%, var(--carbon));
+  border-color: color-mix(in srgb,var(--lane) 46%, var(--carbon));
+}
+#roomMixer .mxSwitch[aria-pressed=true]::after { width: 25px; background: currentColor }
+#roomMixer .mxSwitch.mxSilent { border-style: dashed }
+#roomMixer .mxSwitch.mxSilent::after { background: repeating-linear-gradient(90deg,currentColor 0 3px, transparent 3px 6px) }
+#roomMixer .mxFader {
+  min-width:0; margin:0; display:grid; grid-template-columns:1fr auto; align-items:center;
+  gap: 0 6px; font-size:12px; color:var(--label); font-weight:510; line-height:1.4;
+}
+#roomMixer .mxFader b { color:var(--lane, var(--white)); font-weight:600; grid-area:1 / 2 }
+#roomMixer .mxRow > .mxFader { grid-area: light }
+#roomMixer .mxFader input[type=range] { display:block; width:100%; min-width:0; height:32px; margin:0; grid-column:1/-1; scroll-margin:20px 0 116px }
+#roomMixer .mxFader input::-webkit-slider-runnable-track { background:linear-gradient(to right,var(--lane,var(--label)) var(--value), var(--stroke) var(--value)) }
+#roomMixer .mxFader input::-webkit-slider-thumb { width:15px; height:15px; background:var(--lane,var(--label)); border:2px solid var(--white); margin-top:-5.5px }
+#roomMixer .mxFader input::-moz-range-progress { background:var(--lane,var(--label)) }
+#roomMixer .mxTools { grid-area:actions; gap:5px }
+#roomMixer .mxTools button { padding:6px 10px; font-size:12.5px; font-weight:550; color:var(--label); gap:6px }
+#roomMixer .mxTools svg { width:15px; height:15px }
+#roomMixer .mxMute { min-width:71px }
+#roomMixer .mxTools .mxOff { color:#ffce9b; background:#392b23; border-color:#694936 }
+#roomMixer .mxAdjust {
+  grid-area:adjust; min-width: 0; display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr)) auto; align-items:center;
+  gap: 8px clamp(12px,2.5vw,42px); margin:12px 0 3px; padding:14px 17px 10px;
+  background:var(--carbon); border-radius:12px;
+}
+#roomMixer .mxAdjust .mxFader span { color:var(--lane) }
+#roomMixer .mxAdjust .mxReset, #roomMixer .mxRevert { font-size:12px; font-weight:550; color:var(--label); border:1px solid var(--stroke); background:transparent }
+#roomMixer .mxNotice {
+  grid-area:notice; flex-wrap:wrap; justify-content:flex-start; gap:7px 12px;
+  font-size:12.5px; line-height:1.5; color:var(--label); padding:8px 0 2px;
+}
+#roomMixer .mxProblem { color:#ffd19c }
+#roomMixer .mxNotice .mxFollow { font-size:12px; background:var(--signal-bed); border-color:var(--signal-line); color:var(--signal) }
+#roomMixer .mxFooter {
+  border-top:1px solid var(--line); padding:12px var(--mx-pad);
+  border-radius:0 0 17px 17px; background:var(--slate); font-size:13px; color:var(--label);
+  position:sticky; z-index:3; bottom:0;
+}
+#roomMixer .mxFooter:has(.mxApply:disabled):not(:has(.mxProblem)) { position:static }
+#roomMixer .mxApply { padding-inline:22px }
+#roomMixer .mxDiscard { background:none; border-color:transparent; color:var(--label) }
+#roomMixer .mxStatus { overflow-wrap:anywhere }
+@media (hover:hover) {
+  #roomMixer .mxIdentity:hover b { color:var(--label); text-decoration:underline; text-underline-offset:3px }
+  #roomMixer button:not(:disabled,.mxIdentity,.primary):hover { background-color:var(--rule); border-color:var(--lane,var(--dull)); color:#fff }
+}
+@container spin-mixer (max-width: 950px) {
+  #roomMixer .mxRow {
+    grid-template-columns: minmax(0, .86fr) minmax(280px,1.14fr);
+    grid-template-areas:'identity bank' 'light actions' 'adjust adjust' 'notice notice';
+    gap: 9px 22px;
+  }
+  #roomMixer .mxTools { justify-content:flex-end }
+  #roomMixer .mxNotice { padding-top:0 }
+  #roomMixer .mxAdjust { margin:0; padding-inline:12px; gap:12px }
+  #roomMixer .mxHeader { padding-block:16px 13px }
+  #roomMixer .mxRow > .mxFader { grid-template-columns:auto minmax(72px,1fr) 33px; gap:9px }
+  #roomMixer .mxRow > .mxFader input { grid-column:2; height:42px }
+  #roomMixer .mxRow > .mxFader b { grid-column:3; text-align:right }
+}
+@container spin-mixer (max-width: 650px) {
+  #roomMixer .mxRow {
+    grid-template-columns:minmax(0,1fr) auto;
+    grid-template-areas:'identity actions' 'bank bank' 'light light' 'adjust adjust' 'notice notice';
+    gap:10px 9px; padding-block:14px 7px;
+  }
+  #roomMixer .mxIdentity { gap:8px }
+  #roomMixer .mxIndex { display:none }
+  #roomMixer .mxCaption { font-size:11.5px }
+  #roomMixer .mxTools button { padding:6px 9px; font-size:12px; min-width:55px }
+  #roomMixer .mxTools svg { display:none }
+  #roomMixer .mxHeader p { font-size:12.5px; max-width:48ch }
+  #roomMixer .mxPlans { width:100%; gap:5px }
+  #roomMixer .mxPlans .mxPlan { gap:6px; flex:1 0 0; font-size:12px; padding:5px; white-space:normal; line-height:1.25 }
+  #roomMixer .mxAdjust { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 19px; margin-bottom:5px }
+  #roomMixer .mxAdjust input[type=range] { height:39px }
+  #roomMixer .mxReset { grid-column:1/-1 }
+  #roomMixer .mxNotice { padding-bottom:6px; gap:6px }
+  #roomMixer .mxFooter { flex-wrap:wrap; gap:7px; padding-block:10px max(10px,env(safe-area-inset-bottom)) }
+  #roomMixer .mxStatus { font-size:12px; line-height:1.4 }
+  #roomMixer .mxActions { margin-left:auto }
+  #roomMixer .mxSwitch { font-size:12px }
+  #roomMixer .mxBank { gap:4px }
+}
+@container spin-mixer (max-width: 430px) {
+  #roomMixer .mxChart { display:none }
+  #roomMixer .mxState:before { display:none }
+  #roomMixer .mxCaption { gap:4px; flex-wrap:wrap }
+  #roomMixer .mxEffect { flex:1 1 100% }
+  #roomMixer .mxActions { width:100% }
+  #roomMixer .mxActions button { flex:1 }
+}
+@container spin-mixer (max-width: 333px) {
+  #roomMixer .mxSwitch { font-size:11.5px; min-height:45px }
+  #roomMixer .mxTools button { padding:6px; min-width:48px }
+  #roomMixer .mxPlans .mxPlan { font-size:11.5px; padding-inline:3px }
+  #roomMixer .mxHeader, #roomMixer .mxRow, #roomMixer .mxFooter { padding-inline:9px }
+}
+@media(max-height:510px) {
+  #roomMixer .mxFooter { position:static }
+}
+
+#roomMixer .mxNotice[hidden], #roomMixer .mxAdjust[hidden],
+#roomMixer .mxPlans[hidden], #roomMixer .mxFooter[hidden], #roomMixer .mxActions[hidden] {display:none}
+#roomMixer .mxFooter:has(.mxActions[hidden]) { color:var(--signal); background:var(--signal-bed) }
+@container spin-mixer (max-width: 950px) {
+  /* Empty grid areas have no extra gutter. */
+  #roomMixer .mxRow { row-gap:0 }
+  #roomMixer .mxRow > .mxFader, #roomMixer .mxRow > .mxTools { margin-top:9px }
+  #roomMixer .mxAdjust { margin-block:10px }
+  #roomMixer .mxNotice { padding-top:5px }
+}
+@container spin-mixer (max-width:650px) {
+  #roomMixer .mxRow > .mxTools { margin-top:0 }
+  #roomMixer .mxRow > .mxBank { margin-top:9px }
+  #roomMixer .mxRow > .mxFader { margin-top:4px }
+  #roomMixer .mxHeader:has(.mxPlans[hidden]) { padding-block:13px 12px }
+  #roomMixer .mxIdentity .mxName b {font-size:14px}
+}

@@ -1,0 +1,79 @@
+/* An in-place guide keeps both the input meter and the user's unsaved controls. */
+#connections {margin-bottom:18px;overflow-wrap:anywhere}
+#connections svg {display:block;flex:0 0 auto;width:18px;height:18px}
+#connections button,#connections a {
+  display:inline-flex;align-items:center;gap:8px;text-align:left;white-space:normal;
+  min-height:44px;min-width:0;line-height:1.25;font-size:14px;padding:9px 12px
+}
+#connections summary {cursor:pointer}
+#connections :is(button,a,summary):focus-visible {outline:2px solid var(--signal);outline-offset:2px}
+#cxGuide {border:1px solid var(--stroke);border-radius:10px;background:var(--slate)}
+#cxGuide>summary {
+  display:flex;align-items:center;gap:13px;list-style:none;padding:13px clamp(13px,2vw,24px);color:var(--white)
+}
+#cxGuide>summary::-webkit-details-marker {display:none}
+#cxGuide>summary svg:first-child {width:22px;height:22px;color:var(--signal)}
+#cxGuide>summary svg:last-child {margin-left:auto}
+#cxGuide[open]>summary svg:last-child {transform:rotate(180deg)}
+#cxGuide>summary span {display:flex;gap:5px 16px;flex-wrap:wrap;align-items:center}
+#cxGuide>summary b,#cxTitle {font:700 23px/1.08 var(--display);letter-spacing:.018em;text-transform:uppercase}
+#cxGuide>summary small {color:var(--muted);font-size:13px;line-height:1.3}
+#cxGuide .cxWrap {display:grid;grid-template-columns:clamp(218px,24%,268px) minmax(0,1fr);border-top:1px solid var(--rule)}
+#cxGuide .cxRail {padding:16px;border-right:1px solid var(--rule);min-width:0}
+#cxGuide .cxMode {display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:3px;background:var(--black);border-radius:7px}
+#cxGuide .cxMode button {justify-content:center;background:none;color:var(--muted);border:0;padding-inline:7px}
+#cxGuide .cxMode button[aria-pressed=true] {background:var(--key);color:var(--white);box-shadow:inset 0 -2px var(--signal)}
+#cxChoices {display:grid;gap:4px;margin:12px 0 8px}
+#cxChoices button,#cxApps {
+  justify-content:flex-start;gap:10px;background:transparent;color:var(--label);border:1px solid transparent
+}
+#cxChoices button svg {color:var(--dull)}
+#cxChoices button[aria-pressed=true] {color:var(--signal);border-color:var(--signal-line);background:var(--signal-bed)}
+#cxChoices button[aria-pressed=true] svg {color:inherit}
+#cxApps {color:var(--muted)}
+#cxBody {padding:clamp(15px,2vw,26px);min-width:0;align-self:center}
+#cxKind {display:block;color:var(--muted);font-size:13px;line-height:1.4}
+#cxTitle {font-size:clamp(24px,2.5vw,33px);margin:5px 0 17px;color:var(--white)}
+#cxSteps {display:grid;gap:12px;list-style:none;counter-reset:cx;margin:0;padding:0;max-width:84ch}
+#cxSteps li,#cxTrouble p {font-size:15px;line-height:1.5;color:var(--label)}
+#cxSteps b {color:var(--white);font-weight:650}
+#cxSteps li {counter-increment:cx;position:relative;padding-left:32px}
+#cxSteps li::before {
+  content:counter(cx);position:absolute;top:0;left:0;width:22px;height:22px;text-align:center;
+  color:var(--white);font:700 16px/22px var(--display);background:var(--key);border:1px solid var(--stroke);border-radius:50%
+}
+#cxGuide .cxCheck {
+  display:flex;gap:3px 12px;align-items:baseline;flex-wrap:wrap;font-size:14px;line-height:1.45;
+  margin-top:20px;padding:12px 14px;border-radius:6px;background:var(--carbon);color:var(--label)
+}
+#cxHead {color:var(--signal)}
+#cxTrouble summary {display:list-item;color:var(--white);font-size:14px;line-height:20px;padding:13px 0}
+#cxTrouble summary::marker {color:var(--muted)}
+#cxTrouble p {margin:0 0 14px;max-width:76ch;font-size:14px}
+#cxActions {display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+#cxJump {background:var(--signal);color:var(--black);border-color:transparent;font-weight:650;justify-content:center}
+#cxActions a {color:var(--label);text-decoration:underline;text-underline-offset:3px}
+#cxActions svg,#cxApps svg {width:16px;height:16px}
+@media(hover:hover) {
+  #cxChoices button[aria-pressed=false]:hover,#cxApps:hover {background:var(--key);color:var(--white)}
+  #cxActions a:hover,#cxGuide summary:hover {color:var(--signal)}
+}
+@media(max-width:740px) {
+  #cxGuide .cxWrap {grid-template-columns:minmax(0,1fr)}
+  #cxGuide .cxRail {padding:12px 12px 0;border-right:0;border-bottom:1px solid var(--rule)}
+  #cxChoices {grid-template-columns:repeat(2,minmax(0,1fr));margin:8px 0 0}
+  #cxChoices button {font-size:13px;gap:7px;background:var(--raised);padding:8px}
+  #cxChoices button[aria-pressed=true] {background:var(--signal-bed)}
+  #cxApps {font-size:13px;padding-left:8px}
+  #cxActions {gap:5px}
+  #cxActions :is(a,button) {padding-inline:9px}
+}
+@media(min-width:550px) and (max-width:740px) {
+  #cxChoices:has([data-cx=group]) {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:445px) {
+  #cxJump {width:100%}
+  #cxSteps li {font-size:14px}
+  #cxActions a {padding-left:3px}
+  #cxGuide .cxCheck {display:grid}
+}

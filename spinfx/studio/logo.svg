@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="#ffda39">
+  <title>SpinFX</title>
+  <g transform="rotate(26 24 24)">
+    <path d="M1 22a23 23 0 0 1 42-11H18a11 11 0 0 0-11 11zM47 26a23 23 0 0 1-42 11h25a11 11 0 0 0 11-11z"/>
+    <path d="M10 22a8 8 0 0 1 8-8h27l1.6 5H19a3 3 0 0 0-3 3zM38 26a8 8 0 0 1-8 8H3l-1.6-5H29a3 3 0 0 0 3-3z"/>
+    <path d="M1 25h18a3 3 0 0 0 3 3H1.3ZM47 23H29a3 3 0 0 0-3-3h20.7Z"/>
+    <circle cx="24" cy="24" r="3.1" fill="#f8f7ef"/>
+  </g>
+</svg>

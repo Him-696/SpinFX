@@ -1,0 +1,20 @@
+name: SpinFX
+version: "1.3.0"
+slug: spinfx
+stage: experimental
+description: Send beats, bass and vocals to WLED strips, matrices and Govee LAN lights. Build your own effects or start with 100 built in.
+arch:
+  - aarch64
+  - amd64
+startup: application
+boot: manual
+init: true
+audio: true
+host_network: true
+host_dbus: true
+ingress: true
+ingress_port: 0
+panel_title: SpinFX
+panel_icon: mdi:led-strip-variant
+options: {}
+schema: {}

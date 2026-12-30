@@ -1,0 +1,18 @@
+.clockSetup {background:var(--carbon);padding:12px 14px;margin:10px 0;border-left:3px solid var(--signal-line);border-radius:4px}
+.clockSetup label.check {margin:0}
+.clockSetup p,#nativeMode p,#streamPanel p {font-size:14px;line-height:1.5;color:var(--muted);margin:7px 0}
+#beatStatus,#nativeStatus,#timedReceiver {font-weight:600;color:var(--signal);font-size:13px;overflow-wrap:anywhere}
+#nativeMode,#streamPanel {margin:0 0 16px;padding:15px 18px;overflow-wrap:anywhere}
+#nativeMode summary,#streamPanel summary {font-weight:600;cursor:pointer;min-height:38px;align-content:center}
+#nativeStatus {margin-inline-start:8px}
+#nativeMode ol {color:var(--label);font-size:14px;padding-left:22px;line-height:1.6;margin:12px 0}
+#nativeMode a {color:var(--signal);text-decoration:underline}
+#nativeMode button {min-height:44px;max-width:100%;white-space:normal;height:auto;margin:6px 0}
+#nativeMode.locked {border-color:var(--signal-line)}
+#streamPanel .reportTop {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#streamPanel .reportTop h2 {margin:0}
+#streamPanel .times {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+#streamPanel .times>div {padding:10px 12px;background:var(--carbon);font-size:13px;border-radius:6px;color:var(--muted)}
+#streamPanel strong {display:block;font:600 25px/1.3 var(--display);color:var(--white);font-variant-numeric:tabular-nums}
+#nav button.on:hover {color:var(--signal)}
+@media(max-width:460px){#nativeMode,#streamPanel {padding:12px}#nativeStatus{margin:0;display:block}#nativeMode>summary{line-height:1.6}}

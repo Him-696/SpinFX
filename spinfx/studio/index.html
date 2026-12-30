@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101012"><title>SpinFX • Studio</title>
+<link rel="icon" href="logo.svg"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="advanced.css"><link rel="stylesheet" href="design.css"><link rel="stylesheet" href="studio-one.css"><link rel="stylesheet" href="studio-next.css"><link rel="stylesheet" href="creator.css"><link rel="stylesheet" href="mixer.css">
+<link rel="stylesheet" href="console.css"><link rel="stylesheet" href="connections.css"><link rel="stylesheet" href="inspector.css"><link rel="stylesheet" href="performance.css"></head>
+<body>
+<header><div class="wrap bar"><div class="brand"><img src="logo.svg" alt="" width="36" height="36"><b>Spin<span>FX</span></b><small aria-label="Version 1.3.0">1.3.0</small></div>
+<nav id="nav" aria-label="SpinFX"><button class="on" data-page="studio" aria-current="page"><i data-icon="layers"></i>Studio</button><button data-page="creator"><i data-icon="pen"></i>Creator</button><button data-page="audio"><i data-icon="wave"></i>Audio</button><button data-page="advanced" id="advancedToggle"><i data-icon="settings"></i>Advanced</button><button data-page="lights"><i data-icon="lamp"></i>Outputs</button><button data-page="signal"><i data-icon="pulse"></i>Diagnostics</button></nav>
+<div class="connection" id="connect">Starting</div></div></header>
+<main class="wrap">
+<aside id="migration" hidden role="status"><strong>Effect library updated</strong><p id="migrationMessage"></p><button id="dismissMigration">Dismiss</button></aside>
+<div class="toolbar"><div class="row"><span class="eyebrow" id="topLabel">OUTPUT</span><select id="target" aria-label="Select output"></select><span id="outputSummary" class="sub"></span><button id="setup" class="icon" aria-label="Edit output" title="Edit output"><i data-icon="settings"></i></button></div>
+<div class="row" id="rightTop"><span id="draftLabel" class="draftLabel" hidden>Draft</span><span id="current" class="sub"></span><button id="enable"><i data-icon="power"></i><span>Start output</span></button></div></div>
+<div id="outdated" role="status" hidden><span>Settings changed on another screen. Reload to see the current look. Reloading discards this tab’s drafts.</span><button id="syncTab">Reload</button></div>
+<aside id="linkAlert" hidden>
+  <div class="row"><i data-icon="pulse"></i><strong role="status" id="linkMessage"></strong></div>
+  <button id="linkFix">How to fix it</button>
+</aside>
+<section id="studio">
+<div class="workspace">
+<div class="monitor">
+<div class="monitorTop"><div class="row"><i data-icon="screen"></i><strong>Preview</strong><span id="viewNote"></span></div>
+<div class="row" id="virtualRow"><select id="geometry" aria-label="Preview layout" title="Preview layout only">
+<option value="auto">Auto</option><option value="device">Output layout</option><option value="strip">Strip · 180</option><option value="panel">2D · 32 × 16</option><option value="square">2D · 16 × 16</option><option value="wide">2D · 64 × 32</option><option value="tall">2D · 16 × 32</option></select>
+<button class="icon" id="expand" aria-pressed="false" aria-label="Expand preview" title="Expand preview"><i data-icon="expand"></i></button></div></div>
+<div class="screen"><div id="awaiting" hidden>Waiting for sound</div><canvas id="hero" aria-label="Visual preview of light pattern"></canvas>
+<div class="over"><span class="tag" id="monitorLabel">Input preview</span><div class="pills" id="screens"><button data-view="trail" class="on">Trail</button><button data-view="pixels">Pixels</button><button data-view="ring" title="Preview the strip as a ring">Ring</button><button id="hold" aria-label="Pause preview"><i data-icon="pause"></i></button></div></div>
+<div class="legend"><span id="shape"></span><span id="viewLabel">Preview only</span></div></div>
+<div class="ambientOut" id="ambientOut" hidden><i></i><span>Govee · whole-light preview</span></div><div class="now"><span class="signalIcon"><i data-icon="wave"></i></span><div class="grow"><strong id="track">Live input</strong><small id="artist">Preview without sending to lights</small></div><div id="meter" class="meter"></div><button id="listenInput">Audio settings</button></div>
+</div>
+<aside class="panel inspector">
+<div class="row spread"><span class="eyebrow" id="family">LED STRIP</span><div class="row tools"><button id="browse" title="Browse effects"><i data-icon="grid"></i>Effects</button><button class="icon" id="prev" title="Previous effect" aria-label="Previous effect"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 5-7 7 7 7"/></svg></button><button class="icon" id="next" title="Next effect" aria-label="Next effect"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 5 7 7-7 7"/></svg></button><button class="icon star" id="fav" aria-label="Favourite effect"><i data-icon="heart"></i></button></div></div>
+<div class="titleLine"><h1 id="name"></h1><span id="layoutLabel"></span></div><p id="desc"></p>
+<div class="tabs" id="editTabs"><button data-tab="style" class="on">Look</button><button data-tab="mix">Sound mix</button><button data-tab="saved">Presets</button></div>
+<div id="style">
+<button id="editBuild" class="openMaker" hidden><i data-icon="pen"></i>Edit layers in Creator<i data-icon="openlink"></i></button>
+<button id="bandJump" type="button" class="row spread"><span>Reacts to</span><strong id="bandSummary"></strong></button>
+<div class="row spread control"><label for="scheme">Palette</label><select id="scheme"></select></div>
+<div id="swatches"></div><div class="row paletteTools"><button id="gradientJump">Edit gradient</button>
+<button id="invertPalette" class="icon" title="Reverse palette" aria-label="Reverse palette"><i data-icon="swap"></i></button><button id="shiftPalette" class="icon" title="Rotate colours" aria-label="Rotate colours"><i data-icon="rotate"></i></button><button id="shufflePalette" class="icon" aria-label="Shuffle colours" title="Shuffle colours"><i data-icon="shuffle"></i></button></div><button id="focusJump"><i data-icon="spark"></i>Lit sections &amp; glitter<i data-icon="openlink"></i></button><div id="sliders"></div>
+<div class="row checks"><label><input type="checkbox" id="mirror">Mirror</label><label><input type="checkbox" id="flip">Reverse</label></div>
+</div>
+<div id="mix" hidden>
+<div id="bandSwitches" role="group" aria-label="React to sound" aria-describedby="mixGuide">
+<div class="row spread"><strong>React to</strong><button type="button" data-mask="15">All sound</button></div>
+<div class="bandGrid"><button data-mask="1" title="28–100 Hz">Kick</button><button data-mask="2" title="100–315 Hz">Bass</button><button data-mask="4" title="315–2500 Hz">Mids</button><button data-mask="8" title="2500–16500 Hz">Treble</button></div>
+</div>
+<p id="mixGuide"></p>
+<section id="roleMap" aria-label="Band roles" hidden>
+<div class="row spread"><strong>Band roles</strong><button type="button" id="restoreRoles">Restore roles</button></div>
+<p id="roleHint">Choose a band for each row. You can use the same band as often as you like.</p>
+<div id="routeAll" class="roleLine"><span>All rows</span></div>
+<div id="roleRows"></div>
+<div id="roleChange" class="visuallyHidden" role="status" aria-live="polite"></div>
+</section>
+<div id="mixers"></div><div id="quickLevels"></div><button id="unity">Reset mix</button>
+<p>Use Apply look to send changes to the lights. Save a preset to reuse this mix.</p></div>
+<div id="saved" hidden>
+<button id="openWorkshop" class="openMaker"><i data-icon="pen"></i><span>Effect Creator<small>Build a new effect from layers</small></span><i data-icon="openlink"></i></button>
+<div id="saveArea"><div class="row"><input id="presetName" placeholder="Name this look" aria-label="Preset name" maxlength="48"><button id="store">Save</button></div>
+<label class="check"><input type="checkbox" id="withLight" checked>Include brightness<span id="brightnessValue"></span></label></div>
+<div class="row spread presetHead"><strong>Your presets</strong><small id="capacity"></small></div>
+<label class="find" id="presetFind"><i data-icon="search"></i><input type="search" placeholder="Find a preset or effect" id="presetQuery" aria-label="Find a preset"></label>
+<div id="presets"></div><details class="starters" id="starterLibrary"><summary>Starter looks <span>10</span></summary><div id="starterList"></div></details>
+<p class="help">A preset opens as a draft. Apply it when ready. Your output and wiring stay the same.</p>
+</div>
+<div id="studioActions"></div>
+<div id="applyRow" class="row"><button id="undo" title="Discard draft" aria-label="Discard draft"><i data-icon="undo"></i></button><button id="openSave" title="Save draft as a preset"><i data-icon="save"></i>Save preset</button><button class="primary grow" id="apply">Apply look</button></div>
+
+</aside>
+<div class="library">
+<div class="row spread libHead"><h2 tabindex="-1" id="libraryTop">Effects <span id="total"></span></h2><div class="row searchBox">
+<label class="find"><i data-icon="search"></i><input id="search" type="search" placeholder="Search" aria-label="Search effects"></label>
+<select id="order" title="Sort effects" aria-label="Sort effects"><option value="featured">Featured</option><option value="az">A–Z</option><option value="recent">Recent</option></select>
+</div></div>
+<div class="row" id="filters"></div><div id="grid"></div></div>
+</div></section>
+<section id="creator" hidden aria-label="Effect Creator"></section>
+<template id="crGuideTemplate">
+  <details id="crGuide">
+    <summary>
+      <svg class="cr-book" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round">
+        <path d="M12 6C9 4 6 4 2 5v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1Zm0 0v14"/>
+      </svg>
+      <span>How to use Creator<small>Build your first effect, layer by layer</small></span>
+      <svg class="cr-chevron" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
+    </summary>
+    <div class="cr-guide-body">
+      <div class="cr-walk">
+        <h2>Try Twin rails</h2>
+        <p>A layer is one moving pattern. Stack up to eight to give different parts of a song their own movement.</p>
+        <ol>
+          <li><strong>Play a track.</strong> Choose your input in <b>Audio</b>. In Creator, check that the four meters move. You can preview with your lights stopped.</li>
+          <li><strong>Open Designs → Twin rails.</strong> Tap <b>S</b> beside the first beam to see the kick on its own. Tap <b>S</b> again to bring the other layers back.
+            <ul class="cr-score" aria-label="Twin rails layers">
+              <li><b>Kick</b><span>Beam travels forwards</span><i aria-hidden="true">→</i></li>
+              <li><b>Bass</b><span>Beam travels back</span><i aria-hidden="true">←</i></li>
+              <li><b>Mids</b><span>Lasers spread out</span><i aria-hidden="true">↔</i></li>
+              <li><b>Treble</b><span>Glitter catches the highs</span><i aria-hidden="true">✦</i></li>
+            </ul>
+          </li>
+          <li><strong>Give the lasers some space.</strong> Select the <b>Laser fan</b> layer, then <b>Zone → Middle</b>. The lasers now stay in the middle half of the strip while the beams cross the whole length.</li>
+          <li><strong>Keep your version.</strong> Give it a new name and choose <b>Save effect</b>. Find it again in <b>Designs</b>, <b>Presets</b> and the matching <b>LED strip</b> or <b>Matrix</b> library.</li>
+        </ol>
+      </div>
+      <div class="cr-reference">
+        <h2>Make it your own</h2>
+        <p>Choose <b>Designs → Start from scratch</b> or select a layer to edit. Use <b>Add layer</b> to combine patterns.</p>
+        <dl>
+          <dt>Shape</dt><dd>Choose what appears. Try a light beam for drums or switch to <b>Matrix</b> for a 2D pattern like Rain.</dd>
+          <dt>Sound</dt><dd>Choose a band or <b>All sound</b>. <b>On hit</b> fires on a sharp rise. <b>Follow level</b> follows sustained sounds such as vocals.</dd>
+          <dt>Motion</dt><dd>Set the direction and speed. Shorten the trail to leave a clearer gap between beats.</dd>
+          <dt>Zone</dt><dd>Set where the layer can light up. On a matrix, use <b>Top</b> and <b>Bottom</b> to limit its height.</dd>
+          <dt>Colour</dt><dd>Pick a shared swatch, gradient or fixed colour. Lower the opacity if this layer hides another.</dd>
+        </dl>
+        <p class="cr-mute"><b>M</b> mutes a layer and stays muted when you save. <b>S</b> shows just that layer in the preview. Undo and redo are beside <b>Designs</b>.</p>
+      </div>
+      <div class="cr-guide-notes">
+        <details>
+          <summary>How do I put it on my lights?</summary>
+          <p><b>Save effect</b> adds a library copy. To send it to a controller, choose <b>Open in Studio</b>, check the selected output, then choose <b>Apply look</b>. If the output is stopped, choose <b>Start output</b>. An enabled output changes as soon as you apply.</p>
+        </details>
+        <details>
+          <summary>Why is the preview dark?</summary>
+          <p>If you see <b>Waiting for sound</b>, check the input in <b>Audio</b> and start playback. Creator uses live sound. If the meters move, solo one layer with <b>S</b>. Check its sound band, lower <b>Threshold</b> or raise <b>Sensitivity</b>, then check <b>Opacity</b>. Tap <b>S</b> again and check that <b>M</b> is off.</p>
+        </details>
+      </div>
+      <button type="button" id="crBack" data-op="editor">Back to editor</button>
+    </div>
+  </details>
+</template>
+
+<section id="advanced" hidden>
+<div class="mixTitle">
+  <div><span class="eyebrow">ADVANCED</span><h1 id="tuneName"></h1></div>
+  <div class="row monitorTools"><button type="button" id="toggleScope" aria-expanded="true" aria-controls="monitorRack">Hide preview</button>
+  <button id="backToStudio">Back to Studio</button></div>
+</div>
+<div id="desk">
+  <div class="sidebar">
+    <div class="advbar">
+      <label class="find"><i data-icon="search"></i><input type="search" placeholder="Find a control" id="advSearch" aria-label="Search advanced settings"></label>
+      <select id="sectionPicker" aria-label="Control group"></select>
+    </div>
+    <div id="groupRail" role="group" aria-label="Control groups"></div>
+  </div>
+  <div class="rack">
+    <div class="monitorRack" id="monitorRack">
+      <div class="scope">
+        <div class="row spread"><strong id="scopeSource">Input preview</strong><button id="scopeUse">Audio settings</button></div>
+        <canvas id="scopeDisplay" aria-label="Effect preview"></canvas>
+        <div class="row spread"><span class="sub">Compare</span><div id="compare" class="pills"><button id="compareSaved">Saved</button><button id="compareDraft" class="on">Draft</button></div></div>
+      </div><section id="analysisView" class="panel" hidden>
+<div class="row spread"><span class="eyebrow">PREVIEW MIX</span><span id="pitchRead"></span></div>
+<div id="frequencyBars" role="img" aria-label="16-band response"></div>
+<div class="row spread axis"><span>28 Hz</span><span>315 Hz</span><span>2.5 kHz</span><span>16.5 kHz</span></div>
+<div id="gauges"></div>
+<p id="compareStatus"></p>
+</section>
+</div>
+    <div id="listIntro">
+      <h2 id="sectionTitle"></h2><p id="sectionHelp"></p>
+      <div class="row" id="focusRecipes" hidden></div>
+    </div>
+    <div class="resetStrip"><button id="resetAdvanced"><i data-icon="rotate"></i>Reset all advanced settings</button><button id="restoreAdvanced" hidden>Undo reset</button></div>
+    <div id="pages"></div>
+    <div id="actionDock"><span id="dockNote"></span></div>
+  </div>
+</div>
+</section>
+<section id="lights" hidden>
+<div class="heading"><div><h1>Outputs</h1><p id="outSub"></p></div><button id="add">+ Add output</button></div>
+<div id="roomMixer"></div>
+<details class="panel" id="nativeMode" hidden>
+<summary>WLED native effects <span id="nativeStatus"></span></summary>
+<p id="nativeHint"></p>
+<button id="nativeToggle" type="button"></button>
+<ol>
+<li>Reserve this output below the mixer. This stops SpinFX frames for this controller. Wait for WLED to return to its own scene.</li>
+<li>In Music Assistant, add the experimental <a href="https://www.music-assistant.io/plugins/wled-audio-sync/" target="_blank" rel="noopener noreferrer">WLED Audio Sync plugin</a>. Note the zone port.</li>
+<li>In WLED, select AudioReactive → Sync → Receive with the same port and choose an audio-reactive effect. In Music Assistant join its light player to the group. Use one sender per zone.</li>
+</ol>
+<p>SpinFX cannot check that the plugin is playing. To come back, leave that audio sync zone, release the reservation, then start SpinFX output.</p>
+</details>
+<div class="pair">
+<div class="panel sheet" id="deviceEditor"><h2><i data-icon="lamp"></i>Controller</h2>
+<div class="protocolTabs" role="group" aria-label="Controller type"><button type="button" data-protocol="wled">WLED · DDP</button><button type="button" data-protocol="govee">Govee · LAN</button></div>
+<input type="hidden" id="protocol" value="wled">
+<p id="ddpHelp">DDP over UDP 4048. Keep the controller’s power limits enabled.</p>
+<div id="goveeHelp" hidden><strong>Whole light · up to 5 colour updates/s</strong>
+<p>Switch on a compatible RGB light. In Govee Home, turn on LAN Control, choose a comfortable brightness and enter the light’s local IP below. Reserve its address in your router if it changes.</p>
+<p>SpinFX picks one colour from the brightest part of the effect. It sends colour only. The lamp can leave its scene and may set its own brightness. Silence, zero output or Stop leaves the last colour in place.</p>
+<small>Experimental · No account required. Check the light itself for confirmation.</small></div>
+<label>Display name<input id="outName" maxlength="48"></label><label for="host">Local IPv4 address</label>
+<div class="row"><input id="host" placeholder="192.168.1.100" aria-label="WLED address"><button id="discover">Find</button><button id="check">Check</button></div>
+<div id="found"></div><p id="checked"></p>
+<div class="fields"><label><span id="pixelTitle">Total LEDs</span><input type="number" id="pixels" min="1" max="4096"></label><label><span id="rateTitle">Target FPS</span><input type="number" id="fps" min="15" max="100"></label></div></div>
+<div class="panel sheet"><h2><i data-icon="grid"></i><span id="formatTitle">Layout &amp; channels</span></h2><p id="layoutNote">Use one row for a strip. For panels, enter the physical row count.</p>
+<div class="fields"><label>Rows<input type="number" id="rows" min="1" max="256"></label><div class="profileField"><label for="mode">Channel profile</label><select id="mode"></select></div></div>
+<div class="mapBlock"><canvas id="map" aria-label="Output geometry"></canvas><strong id="mapLabel"></strong></div><p id="modeHelp"></p><label class="check"><input type="checkbox" id="serpentine">Reverse alternate rows</label>
+<p id="wireHelp">Leave this off if WLED already maps the panel. Changes to an address or layout stop that output until you start it again.</p>
+<details class="tuningSheet"><summary>Advanced output settings</summary><div id="deviceSettings"></div>
+<label>Strip ranges<input id="segments" maxlength="384" placeholder="All LEDs"></label>
+<small>Count from 1. Try 1-60,120-61 for two opposite runs. Unlisted LEDs receive black. Leave blank for panels.</small></details>
+<div class="row spread"><button id="remove" class="danger">Remove</button><button class="primary" id="saveOutput">Save output</button></div></div></div>
+</section>
+<section id="audio" hidden><div class="heading"><h1>Audio</h1><span class="tag" id="audioState">Idle</span></div>
+<div class="panel inputBar"><div><small>Live input</small><strong id="inputRead">Waiting for sound</strong></div><div id="levels"></div></div>
+<div id="connections"></div>
+<section class="panel bt" aria-labelledby="btTitle">
+  <div class="btMain">
+    <div class="btLead">
+      <span class="btSig"><i data-icon="bluetooth"></i></span>
+      <div><h2 id="btTitle">ToothSpin</h2><span class="btSub">Bluetooth audio · phones, tablets, PCs &amp; TVs</span></div>
+    </div>
+    <div id="btReceiver" hidden>
+      <div class="btHead btPower">
+        <h3>Bluetooth receiver</h3><span class="btState" id="btPowerState" role="status">Checking</span>
+        <button id="btPower" type="button" role="switch" aria-label="ToothSpin Bluetooth receiver" aria-checked="false" disabled><span></span></button>
+      </div>
+      <p id="btSummary">Switch on to pair a device. The receiver stays active when you close Studio.</p>
+      <div id="btLive" hidden>
+        <div class="btLinks">
+          <button class="btPrimary" id="btPair" type="button">Pair a device</button>
+          <button id="btRetry" type="button" hidden>Restart receiver</button>
+        </div>
+        <div class="btPrompt" id="btPrompt" role="group" aria-label="Confirm device" hidden>
+          <p>Check the number on <bdi id="btSender"></bdi>. Only accept if both numbers match.</p>
+          <strong id="btCode"></strong>
+          <div class="btLinks"><button id="btYes" class="btPrimary">Numbers match</button><button id="btNo">Reject</button></div>
+        </div>
+        <div id="btMusic" class="btLinks">
+          <span class="btState" id="btLinkState"></span>
+          <button id="btLink" type="button" hidden>Allow Music Assistant pairing</button>
+        </div>
+        <p class="btPrompt" id="btPinBox" hidden>Enter this code in Music Assistant <strong id="btPin"></strong></p>
+      </div>
+      <p id="btNotice" role="status" hidden></p>
+    </div>
+    <p id="btDesktop">The built-in Bluetooth receiver runs in the Home Assistant app. Open SpinFX there to pair a device. This player can still receive a Sendspin stream.</p>
+    <details id="btSetup"><summary>How to play</summary>
+      <ol>
+        <li>Switch on the receiver and choose <b>Pair a device</b>. Pick the name shown here in your device’s Bluetooth settings. Confirm matching numbers on both screens.</li>
+        <li>Play music and select <b>Start output</b> for the LEDs. Direct mode drives the lights without a speaker. To keep hearing your device locally, it needs dual audio output.</li>
+        <li>For speakers, choose your group in Music Assistant. Open <b>Live sources → SpinFX Bluetooth</b>. If asked, pair under <b>Settings → Players</b> and allow the link here.</li>
+      </ol>
+      <p>For automatic routing, set <b>Automatically play line-in on</b> in Music Assistant. Leave SpinFX running. You can close Studio after setup.</p>
+    </details>
+    <details id="btInstall"><summary>Compatibility &amp; troubleshooting</summary>
+      <p>Use one Bluetooth Classic audio sender at a time. Pairing temporarily handles new Bluetooth requests on this adapter for up to two minutes. Avoid pairing other devices during that time. Reopen pairing if reconnecting fails.</p>
+      <p>TV devices including Shield may hide receivers that do not advertise as speakers. HDMI playback alone cannot feed the lights. Try the existing Sendspin group for music. Bluetooth may add delay to video.</p>
+      <p>If the phone connects but there’s no signal, check its media output. Other audio services can take the stream. SpinFX leaves the host’s services and saved pairings intact.</p>
+      <a href="https://github.com/eknoes/toothspin" target="_blank" rel="noopener noreferrer">About ToothSpin <i data-icon="openlink"></i></a>
+    </details>
+  </div>
+  <div class="btDest">
+    <div class="btHead"><h3>Home speakers</h3><span class="btState" id="btGroupState">Checking player</span></div>
+    <p>In Music Assistant, choose the group containing your speakers and <b id="btMainName">SpinFX</b>. Choose <b>SpinFX Bluetooth</b> under <b>Live sources</b>.</p>
+    <div id="btLinks" class="btLinks" hidden><a class="btAction" href="/app/d5369777_music_assistant" target="_blank" rel="noopener noreferrer">Music Assistant <i data-icon="openlink"></i></a></div>
+    <p class="btTarget" id="btTarget" hidden>Sendspin group · <b id="btGroupName"></b></p>
+    <div class="btRule"></div>
+    <div class="btHead">
+      <h3>Silent player</h3><span class="btState" id="btState" role="status">Off</span>
+      <button id="btSwitch" type="button" role="switch" aria-label="ToothSpin lights-only receiver" aria-checked="false" aria-describedby="btModeNote"><span></span></button>
+    </div>
+    <p id="btModeNote">Optional. Adds <b>SpinFX · ToothSpin</b> in Music Assistant for lights with adjustable timing. Direct Bluetooth works with this off.</p>
+    <div id="btTrim" hidden>
+      <div class="btFields">
+        <label>Lights-only offset (ms)<input id="btOffset" type="number" step="1" min="-3000" max="3000" inputmode="numeric" required></label>
+        <button id="btSet">Set offset</button>
+      </div>
+      <small>Positive values delay the lights. Start at zero.</small>
+      <p id="btIssue" role="status" hidden></p>
+      <p>If prompted, approve the new SpinFX player under <b>Settings → Players</b> in Music Assistant.</p>
+    </div>
+  </div>
+</section>
+<div class="pair"><div class="panel sheet">
+<h2><i data-icon="wave"></i>Input routing</h2><small id="audioError"></small><p>A shared tab takes priority, then your main player, the silent player, direct Bluetooth, local PCM and finally the room microphone.</p>
+<label class="check"><input id="sendspin" type="checkbox">Sendspin receiver</label>
+<div class="clockSetup">
+<label class="check"><input type="checkbox" id="visualizer" aria-describedby="beatExplain">Sendspin music timing</label>
+<p id="beatExplain">Ask for timed hits, beats and the first beat of a bar. Choose a trigger in Creator → Sound. Availability depends on the server and track. Saving a change reconnects the player.</p>
+<div id="beatStatus">Checking the player…</div>
+</div>
+<label>Player name<input id="player" maxlength="48"></label>
+<label>Music Assistant server<input id="server" placeholder="Automatic discovery"></label>
+<label>Visual offset in ms<input id="offset" type="number" step="1" required min="-3000" max="3000"></label><small>Positive delays the lights. Start at zero.</small>
+<label class="check"><input type="checkbox" id="udp">Local PCM on UDP 4972</label>
+<label id="peerField">Sender IPv4 address<input id="peer" placeholder="192.168.1.20"></label>
+<label class="check"><input type="checkbox" id="mic">Allow room microphone</label>
+<p>While other inputs are idle, this can react to conversations. No sound is recorded.</p>
+<details class="tuningSheet"><summary>Advanced analysis &amp; master controls</summary><p>Shared by every output. Analysis and pitch use PCM from Sendspin, local audio or the room microphone. Shared tab audio bypasses those stages.</p><div id="analyserSettings"></div></details>
+<button id="saveAudio" class="primary">Save audio settings</button>
+</div><div class="panel sheet"><h2><i data-icon="play"></i>Play from your apps</h2>
+<p>In Music Assistant, create a compatible group containing your speakers and your main SpinFX player. Select that group for playback.</p>
+<div id="routes"></div>
+<h3>Browser tab</h3><p>On a supported desktop, select a tab and enable audio sharing for content you can use. Only frequency levels reach SpinFX. This temporary input takes priority until you stop it.</p>
+<button id="share">Share tab audio</button><small id="shareHint"></small>
+</div></div></section>
+<section id="signal" hidden><div class="heading"><h1>Diagnostics</h1><button id="report">Copy report</button></div>
+<div class="stats" id="health"><div>Input<strong id="inputStat">—</strong></div><div>Sending<strong id="fpsStat">—</strong></div><div>Longest gap<strong id="gapStat">—</strong></div><div>Audio drops<strong id="dropStat">—</strong></div></div>
+<section class="panel sheet" id="linkPanel" aria-labelledby="linkTitle">
+<div class="linkTop"><h2 id="linkTitle"><i data-icon="pulse"></i>Controller latency</h2>
+<strong id="linkBadge" role="status">Waiting</strong></div>
+<p id="linkContext"></p>
+<div class="linkNumbers">
+<div>Median<strong id="linkMedian">—</strong></div>
+<div>95th percentile<strong id="linkP95">—</strong></div>
+<div>Over 100 ms<strong id="linkSlow">—</strong></div>
+<div>Replies<strong id="linkCount">—</strong></div>
+</div>
+<p id="linkSample"></p>
+<details id="linkGuide">
+<summary>How to fix uneven movement</summary>
+<ol>
+<li><b>Check what slowed down.</b> Play the same passage for 75 seconds. If audio drops or send gaps keep rising, check the music group and the SpinFX host first. A fixed timing offset cannot smooth random pauses.</li>
+<li><b>Check the controller.</b> Open Outputs → Check. Confirm the address and look for live DDP from this host. Stop any second lighting sender. A slow WLED web page alone does not prove that frames are late.</li>
+<li><b>Test the connection.</b> For Wi-Fi, check the access point near the strip. If WLED offers it, try Disable WiFi sleep. For 2.4 GHz, test a less busy channel at 20 MHz. Compare 1, 6 and 11 where available. Note the original setting first. Wi-Fi devices may disconnect briefly. Use Ethernet if your controller supports it.</li>
+<li><b>Reduce the load.</b> If you normally use 60 fps, try setting Target FPS to 40 under Outputs. Save the output and compare the same effect. If it makes no difference, restore your previous rate.</li>
+<li><b>Retest one change at a time.</b> Wait for two full sets of 20 checks. Compare the median and slow replies. If movement is still uneven, use Copy report and include the effect name and WLED version.</li>
+</ol>
+<p>Each active music output is checked separately. Ping measures the return trip to its controller. It cannot measure LED presentation time or speaker sync. If ping is unavailable or filtered, leave network protection in place.</p>
+<p>To pause checks for this output, open Outputs → Advanced output settings → Playback and turn off Check controller latency.</p>
+</details></section>
+<section id="streamPanel" class="panel sheet" aria-labelledby="streamTitle">
+<div class="reportTop"><h2 id="streamTitle">Stream changes</h2><span id="timedReceiver">Main player</span></div>
+<div class="times"><div>After start<strong id="startInterval">—</strong></div><div><span id="resumeEvent">After a gap</span><strong id="resumeInterval">—</strong></div></div>
+<p id="streamCounts"></p>
+<details><summary>Why did the track take a while?</summary>
+<p>After start measures the wait from Sendspin announcing a stream to the first decoded audio block. A long wait here means audio was slow to arrive or decode. Check audio drops and the host load.</p>
+<p>After a gap starts when Sendspin ends or clears a stream. If that wait is long but the start is quick, compare a local file and check the source or group in Music Assistant. Continuous streams may change songs without either event.</p>
+<p>These times exclude your tap before the event, speaker buffers and LED response. They are kept in memory. No song history is saved.</p></details></section>
+<div class="pair"><div class="panel sheet"><h2><i data-icon="wave"></i>Audio input</h2><div id="receive"></div></div>
+<div class="panel sheet"><h2><i data-icon="pulse"></i>Output timing</h2><div id="send"></div>
+<canvas id="wire" aria-label="Last sent pixels"></canvas><p id="timingHint"></p></div></div></section>
+<footer><span>SpinFX &nbsp; / &nbsp; 1.3.0</span><span id="foot">Standalone lighting engine</span></footer>
+</main>
+<dialog id="ask" aria-labelledby="askTitle"><form method="dialog">
+<h2 id="askTitle"></h2><p id="askHelp"></p><input id="renameField" aria-label="New preset name" maxlength="48" hidden>
+<div class="row"><button type="button" id="dismiss">Cancel</button><button class="primary" id="acceptChoice" value="ok">Confirm</button></div></form></dialog>
+<div class="toast" id="notice" hidden role="status"></div>
+<dialog id="choiceSheet" aria-labelledby="choiceTitle">
+<div class="choiceTop"><div><span id="choiceContext"></span><h2 id="choiceTitle"></h2></div>
+<button id="choiceClose" type="button" autofocus aria-label="Close choices"><svg viewBox="0 0 24 24" aria-hidden="true" width="22" height="22"><path stroke="currentColor" stroke-width="1.8" fill="none" d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+<input id="choiceFind" type="search" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Search choices" aria-label="Search choices" hidden>
+<div id="paletteIndex" aria-label="Palette collections" role="group" hidden></div><div id="choiceItems"></div><p id="choiceEmpty" role="status" hidden>No matches. Try a shorter search.</p>
+</dialog>
+<script src="fieldguide.js"></script><script src="palettes.js"></script><script src="gallery.js"></script><script src="creator.js"></script><script src="mixer.js"></script><script src="inspector.js"></script><script src="connections.js"></script><script src="performance.js"></script><script src="studio.js"></script></body></html>

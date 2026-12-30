@@ -1,0 +1,4 @@
+-r requirements-audio.txt
+aiohttp==3.14.5
+numpy==2.3.5
+dbus-fast==5.2.0; sys_platform == 'linux'

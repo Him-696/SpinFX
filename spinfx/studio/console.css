@@ -1,0 +1,295 @@
+/* SpinFX 1.2 / controls use the console colour, actual light colours stay on the canvas. */
+:root {
+  --black:#0b0b0c; --carbon:#101012; --slate:#1a1a1d; --raised:#212124;
+  --key:#28282c; --rule:#343437; --stroke:#444448; --highlight:#55555b;
+  --dull:#99999f; --muted:#b7b7bd; --label:#d5d4d9; --white:#f8f7f2;
+  --signal:#ffda39; --signal-bed:#383222; --signal-line:#816c26;
+  --kick:#ff8861; --bass:#78b5ff; --mids:#c49aff; --treble:#ff90c3;
+  --ground:var(--carbon); --back:var(--carbon); --ink:var(--white);
+  --hot:var(--signal); --ok:var(--signal); --accent:var(--signal); --surface:var(--slate);
+  --line:var(--rule); --faint:var(--muted); --edge:var(--stroke); --inset:var(--black);
+  --display:'Barlow Condensed','Arial Narrow',sans-serif;
+}
+body { font-feature-settings:normal;letter-spacing:0; background:var(--carbon); }
+button,input,select {letter-spacing:0}
+button,button.icon,button.choiceTrigger,.sheet .choiceTrigger,.find,#presetName,#renameField,
+.sheet input:not([type=range],[type=checkbox]),.parameter .value input[type=number] {border-radius:6px}
+button {font-size:14px}
+button:focus-visible,summary:focus-visible,input:focus-visible,a:focus-visible {outline-offset:2px}
+button.primary:not(.danger):enabled,#store:enabled,.bt button.btPrimary:enabled,
+#creator #crLoad:enabled,#roomMixer button.primary:enabled {
+  color:var(--black);border-color:transparent;background:var(--signal);font-weight:700;box-shadow:none
+}
+button.primary:not(.danger):enabled:hover,#creator #crLoad:enabled:hover,#store:enabled:hover {background:#ffe776;filter:none}
+:is(.monitor,.panel,#roomMixer,.sidebar,#advanced .monitorRack,.stats>div,#pages .fieldset) {
+  border-radius:10px;box-shadow:none
+}
+.inspector,.monitor,.panel,.bt .btDest,#roomMixer {background:var(--slate)}
+h1,#creator h1,.mixTitle h1,.titleLine h1,#libraryTop,#creator h2,.sheet h2,.bt h2,#roomMixer .mxHeader h2,
+#sectionTitle,#choiceTitle,#creator #crGuide>summary>span {
+  font:700 26px/1.08 var(--display);text-transform:uppercase;letter-spacing:.018em
+}
+.heading h1,.mixTitle h1,#creator h1,.titleLine h1 {font-size:clamp(32px,3.1vw,44px);letter-spacing:.01em}
+#creator h2,.sheet h2,.bt h2,#roomMixer .mxHeader h2,#sectionTitle,#creator #crGuide>summary>span {font-size:23px}
+#creator #crGuide>summary small,#libraryTop span,#creator h2 small {
+  font:400 13px Studio,sans-serif;letter-spacing:0;text-transform:none
+}
+.eyebrow,.mixTitle .eyebrow,#choiceContext {font:700 12px/1.25 var(--display);letter-spacing:.12em;color:var(--muted)}
+/* Compact transport, separate active-page marker. */
+header {background:#151517;border-bottom-color:var(--rule)}
+.wrap.bar {min-height:68px;gap:14px}
+.brand {white-space:nowrap;gap:0;align-items:center}
+.brand img {width:35px;height:35px;margin-right:8px}
+.brand b {font:700 33px/.98 var(--display);letter-spacing:-.035em;transform:skewX(-9deg);text-transform:uppercase}
+.brand span {color:var(--signal)}
+.brand small {color:var(--muted);border:0;margin:6px 0 0 12px;padding:0;letter-spacing:.055em;font:700 14px/1 var(--display);font-variant-numeric:tabular-nums}
+#nav {align-self:stretch;gap:3px;align-items:stretch}
+#nav button,#nav #advancedToggle {
+  position:relative;color:var(--muted);background:none;border:0;border-radius:0;box-shadow:none;
+  font-size:14px;font-weight:700;letter-spacing:.002em;gap:8px;padding:9px clamp(9px,1.15vw,21px)
+}
+#nav button.on,#nav #advancedToggle.on,#nav button.on svg {
+  color:var(--signal);background:none;box-shadow:none
+}
+#nav button.on:after {content:'';height:3px;position:absolute;bottom:0;left:5%;right:5%;background:var(--signal)}
+#nav button:focus-visible {outline-offset:-3px}
+#nav button:hover,#nav #advancedToggle:hover {background:var(--key);color:var(--white)}
+#nav button svg {width:18px;height:18px}
+.connection,.connection.live {color:var(--label);font-size:13px;gap:8px;min-width:0}
+.connection:before,.connection.live:before {height:8px;width:8px;box-shadow:none;background:#ff8270}
+.connection.live:before {background:var(--signal)}
+.toolbar {padding-block:10px;min-height:62px;border-bottom:1px solid var(--rule);margin-bottom:18px}
+.toolbar .row {min-width:0}
+#choose-target {font-size:15px;font-weight:700}
+#enable {color:var(--white);border:1px solid var(--stroke);background:var(--raised);min-height:42px;padding:9px 13px;font-size:13px}
+#enable svg {color:var(--signal)}
+#enable:hover {border-color:var(--signal)}
+#enable.on {color:var(--signal);background:var(--signal-bed);border-color:var(--signal-line)}
+#setup {min-width:40px;min-height:42px}
+footer span:first-child {font:700 16px/1.2 var(--display);letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+/* Screen, filters and editing surfaces */
+.screen,.cr-display,#scopeDisplay {
+  background-color:#0b0b0d;
+  background-image:linear-gradient(90deg,#ffffff08 1px,transparent 1px),linear-gradient(#ffffff08 1px,transparent 1px);
+  background-size:calc(100% / 16) 100%,100% 25%;background-position:center
+}
+.screen:before {background:none}
+.monitorTop,.now,.cr-work {background:var(--slate)}
+.monitorTop strong,#crMonitor .cr-monitor-title {font:700 17px/1.2 var(--display);text-transform:uppercase;letter-spacing:.035em;color:var(--white)}
+.monitorTop .row>i,.signalIcon,.btSig,.tag {color:var(--signal);background:none}
+.monitorTop svg,.signalIcon svg,.btSig svg {color:var(--signal)}
+.tag {background:var(--raised);color:var(--label);border-radius:4px;padding:6px 9px;font-size:12px}
+#awaiting {letter-spacing:0;color:var(--muted)}
+#listenInput,.resetStrip button,#browse {color:var(--label);background:var(--raised);border-color:var(--stroke)}
+#listenInput:hover,.resetStrip button:hover,#browse:hover {color:var(--white);background:var(--key)}
+#grid .card {border-radius:8px;background:var(--slate);border-color:var(--rule)}
+#grid .card.selected {border-color:var(--signal);box-shadow:0 0 0 1px var(--signal)}
+#grid .card>span {font-size:14px;letter-spacing:0}
+#grid .card small,#desc,.sheet p,#mix p {letter-spacing:0}
+#grid .card small b,#layoutLabel {color:var(--label);background:var(--rule)}
+#grid .card img {border-radius:0}
+#libraryTop span {background:transparent;color:var(--muted);padding:0 3px;}
+#filters {gap:7px}
+#filters button,.tabs button,.pills button,#compare button,.protocolTabs button {border-radius:5px;font-weight:700}
+#filters button.on,.tabs button.on,.pills button.on,#compare button.on,.protocolTabs button[aria-pressed=true],
+#paletteIndex button[aria-pressed=true],#roomMixer .mxPlan[aria-pressed=true],#roomMixer .mxExpand[aria-expanded=true] {
+  background:var(--signal-bed);color:var(--signal);border-color:var(--signal-line);box-shadow:inset 0 -2px var(--signal)
+}
+#filters button:not(.on) {background:none;color:var(--label)}
+#bandJump,#focusJump,#studio .openMaker {background:var(--carbon);color:var(--white);border:1px solid var(--rule)}
+#focusJump i,#focusJump i:last-child,#studio .openMaker i {color:var(--signal)}
+#bandJump:hover,#focusJump:hover,#studio .openMaker:hover {background:var(--key)}
+#studio .openMaker small {color:var(--muted)}
+#swatches {gap:4px}
+#swatches button {border-radius:4px}
+#choose-scheme,#choose-geometry,#choose-order {border-color:var(--stroke);color:var(--label)}
+#studio .tools .icon {width:38px}
+#studio .tools button:hover,.paletteTools .icon:hover {background-color:var(--rule)}
+#studio .tools{gap:3px}
+input[type=range]::-webkit-slider-runnable-track {background:linear-gradient(to right,var(--signal) var(--value),var(--stroke) var(--value))}
+input[type=range]::-webkit-slider-thumb {background:var(--white);border:2px solid var(--carbon);box-shadow:0 0 0 1px var(--highlight)}
+#compare,#editTabs,.protocolTabs,#screens,#paletteIndex {border-radius:7px;background-color:var(--black)}
+#groupRail button[aria-pressed=true] {box-shadow:inset 3px 0 var(--signal)}
+#choiceSheet .choiceOption[aria-pressed=true],#choiceSheet[data-kind=scheme] .choiceOption[aria-pressed=true] {
+  background:var(--signal-bed);border-color:var(--signal);color:var(--signal)
+}
+#choiceSheet .choiceOption {border-radius:6px}
+#choiceSheet .choiceOption[aria-pressed=true] strong {color:var(--signal)}
+#choiceSheet .choiceOption small {color:var(--muted)}
+#choiceSheet::backdrop {background:#060607b5}
+#paletteIndex button {color:var(--label)}
+#signal .stats strong {font-size:clamp(21px,2.25vw,34px);font-weight:700;letter-spacing:-.01em}
+#linkPanel[data-state=normal] #linkBadge {background:var(--raised);color:var(--white)}
+#linkPanel[data-state=warning] #linkBadge,#linkAlert {border-color:#964a36;background:#3e211c;color:#ffae98}
+/* Channel identity follows the sound band across tabs. */
+[data-mask="1"],#levels>div:nth-child(1),#gauges>div:nth-child(1),#meter b:nth-child(-n+5) {--channel:var(--kick)}
+[data-mask="2"],#levels>div:nth-child(2),#gauges>div:nth-child(2),#meter b:nth-child(n+6):nth-child(-n+10) {--channel:var(--bass)}
+[data-mask="4"],#levels>div:nth-child(3),#gauges>div:nth-child(3),#meter b:nth-child(n+11):nth-child(-n+15) {--channel:var(--mids)}
+[data-mask="8"],#levels>div:nth-child(4),#gauges>div:nth-child(4),#meter b:nth-child(n+16) {--channel:var(--treble)}
+#meter b {background:var(--channel)}
+#bandSwitches [aria-pressed=true] {color:var(--channel,var(--signal));border-color:currentColor;box-shadow:inset 0 -2px currentColor;background:var(--raised)}
+#levels div,#advanced #gauges>div {
+  color:var(--channel);background:linear-gradient(to right,var(--channel) var(--fill,0%),var(--stroke) var(--fill,0%)) bottom/100% 4px no-repeat
+}
+#advanced #gauges small,#levels span {color:var(--channel);font-weight:700}
+#advanced #frequencyBars b:nth-child(n) {background:linear-gradient(var(--signal),#b07d20)}
+/* Creator: compact name strip, segmented input meters and a readable zone map. */
+#creator {padding-top:0}
+#creator .cr-head {margin-bottom:16px}
+#creator .cr-head p {margin-top:5px}
+#creator :is(.cr-panel,.cr-work,#crShelf,#crMonitor,#crGuide,#crGuide>summary) {border-radius:10px;background-color:var(--slate)}
+#creator #crMonitor {background-image:none}
+#creator button {border-radius:6px;font-size:14px;border-color:var(--stroke);background-color:var(--key)}
+#creator button[aria-pressed=true] {background:var(--signal-bed);color:var(--signal);border-color:var(--signal-line)}
+#creator button[data-key=layout][aria-pressed=true],#creator .cr-tabs button[aria-pressed=true] {
+  background:var(--key);color:var(--signal);box-shadow:inset 0 -2px var(--signal);font-weight:700
+}
+#creator #crGuideLink {font-size:14px;text-decoration:none;gap:5px}
+#creator #crGuideLink:after {content:'↓';font-size:16px}
+#creator .cr-work {padding:10px;gap:10px}
+#crName {background:var(--black);border-radius:6px;font-size:17px;font-weight:700}
+#crState {font-variant-numeric:tabular-nums}
+#creator #crSave {background:var(--key);border:1px solid var(--highlight);color:var(--white)}
+#creator #crSave:hover:enabled {border-color:var(--signal)}
+#creator #crLoad {background:var(--signal);color:var(--black)}
+#crLayout .cr-grid,.cr-tabs {border-radius:7px}
+#crMonitor .cr-monitor-title {display:flex;align-items:center;gap:8px}
+.cr-monitor-title svg {color:var(--signal)}
+.cr-display {border-radius:5px;border-color:var(--rule);margin:10px 0 12px}
+.cr-display:after,.cr-display:before {
+  position:absolute;content:'';inset:0 0 auto;height:5px;pointer-events:none;
+  background:repeating-linear-gradient(90deg,transparent 0 calc(100% / 48 - 1px),#ffffff36 calc(100% / 48 - 1px) calc(100% / 48))
+}
+.cr-display:after {top:auto;bottom:0}
+#crQuiet {display:flex;align-items:center;gap:12px;color:var(--muted);background:var(--black);padding:0 10px}
+#creator #crQuiet button {color:var(--signal);border:0;background:none;font-size:13px;gap:4px;padding:4px}
+#creator #crQuiet svg {width:14px;height:14px}
+#crMeters>div {display:grid;grid-template-columns:1fr auto;align-items:center}
+#crMeters span {font-size:13px;font-weight:700}
+#crMeters b {color:var(--label);font:400 12px/1 Studio,sans-serif;font-variant-numeric:tabular-nums}
+#crMeters i {grid-column:1/-1;height:8px;border-radius:0;background:var(--rule);mask-image:repeating-linear-gradient(90deg,black 0 calc(5% - 2px),transparent calc(5% - 2px) 5%)}
+#crMeters em {border-radius:0}
+#creator .cr-lane {background:var(--carbon);border:1px solid var(--rule);border-radius:6px;padding:5px 7px 5px 3px}
+#creator .cr-lane[data-active=true] {background:color-mix(in srgb,var(--tone) 7%,var(--carbon));border-color:color-mix(in srgb,var(--tone) 55%,var(--carbon));box-shadow:inset 3px 0 var(--tone)}
+#creator .cr-lane button[data-lane] {background:none;border:0;box-shadow:none;color:var(--white)}
+#creator .cr-lane button[data-lane]:hover {background:#ffffff0a}
+#creator .cr-lane button:first-child>span,#creator #crTitle h2 small {font:700 17px/1 var(--display);letter-spacing:.02em}
+.cr-lane b {font-size:14px;font-weight:700}
+#creator .cr-lane button:first-child .cr-extent {margin:0 auto 0 5px;font-size:12px;letter-spacing:0;line-height:1;color:var(--muted)}
+#creator .cr-lane small {font-size:13px;font-weight:700}
+.cr-lane i {height:5px;background:var(--rule);border-radius:1px}
+.cr-lane i em {border-radius:1px}
+.cr-extent-track:after {content:'';position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to right,transparent 0 calc(25% - 1px),#0008 calc(25% - 1px) 25%)}
+#creator .cr-lane button:not(:first-child) {height:42px;width:42px;font-size:14px;font-weight:700}
+#creator [data-mute][aria-pressed=true],#creator [data-op=remove]:enabled {background:#412325;color:#ffb7ad;border-color:#6a3936}
+#creator [data-solo][aria-pressed=true] {background:var(--signal);color:var(--carbon)}
+#creator .cr-shapes button {font-size:13px}
+#creator .cr-shapes svg {color:var(--muted)}
+#creator :is(.cr-shapes,.cr-sources) button[aria-pressed=true] {color:var(--tone);background:color-mix(in srgb,var(--tone) 9%,var(--carbon));border-color:var(--tone)}
+#creator .cr-shapes [aria-pressed=true] svg {color:inherit}
+#creator #crTitle button {font-size:13px}
+#creator #crGuide>summary {color:var(--white)}
+#crGuide>summary:hover {background:var(--key)}
+#creator p,.sheet p {color:var(--muted)}
+@media(min-width:871px) and (max-width:1140px) {
+  #nav button,#nav #advancedToggle {font-size:13px;padding-inline:8px;gap:5px}
+  .wrap.bar {gap:8px}
+  .connection {font-size:12px}
+}
+@media(max-width:1024px) {
+  #nav button svg,#nav #advancedToggle svg {display:none}
+  #creator .cr-work {gap:6px}
+  #creator .cr-work>button {padding-inline:8px;font-size:13px}
+}
+@media(max-width:960px) {
+  .cr-extent {display:none}
+  #creator .cr-lane button:not(:first-child) {width:38px}
+}
+@media(max-width:870px) {
+  .wrap.bar {display:grid;grid-template-columns:auto 1fr;gap:8px;padding-block:12px 0}
+  #nav {grid-column:1/-1;grid-row:2;gap:3px}
+  #nav button,#nav #advancedToggle {padding:6px 0 10px;flex-direction:column;gap:4px;min-height:52px;font-size:13px}
+  #nav button svg,#nav #advancedToggle svg {display:block;width:20px;height:20px}
+  .toolbar {padding-block:6px;min-height:56px}
+  .connection {justify-self:end}
+}
+@media(min-width:501px) and (max-width:819px) {#creator .cr-lane button:first-child .cr-extent {display:block}}
+@media(max-width:610px) {
+  #creator .cr-head {position:relative;margin-bottom:12px}
+  #creator .cr-head p {font-size:13px}
+  #creator .cr-tools button {font-size:13px}
+  #creator .cr-work {gap:8px}
+  #creator .cr-grid button {font-size:13px;padding-inline:2px}
+  #creator .cr-lane b {font-size:13px}
+  #creator .cr-lane small {font-size:12px}
+  #creator #crTitle button {font-size:12px}
+  .toolbar {margin-bottom:12px}
+  #crMeters {gap:10px}
+  #crMeters b {font-size:11px}
+  #crMeters span {font-size:12px}
+  #nav button,#nav #advancedToggle {font-size:12px}
+  #enable {padding-inline:8px}
+  .cr-extent {display:none}
+}
+@media(max-width:485px) {
+  .wrap.bar {padding-top:10px;gap:6px}
+  .brand img {height:29px;width:29px}
+  .brand b {font-size:29px}
+  .brand small {font-size:13px;margin-left:9px}
+  .connection {font-size:12px}
+  #nav button,#nav #advancedToggle {min-height:43px;flex-direction:row;gap:6px;padding:4px 0;border-radius:4px}
+  #nav button.on {background:var(--signal-bed)}
+  #nav button.on:after {height:2px;left:0;right:0}
+  #nav button svg,#nav #advancedToggle svg {width:16px;height:16px}
+  #creator .cr-head p {margin-top:0}
+  #creator h1,.mixTitle h1 {font-size:30px}
+  #creator .cr-work>button {font-size:13px;padding-inline:3px}
+  #crMeters>div {display:flex;flex-direction:column;align-items:stretch;gap:3px}
+  #crMeters i {margin-top:1px;height:7px;mask-image:repeating-linear-gradient(90deg,black 0 calc(10% - 2px),transparent calc(10% - 2px) 10%)}
+  #crMeters b {font-size:12px;order:2}
+  #creator .cr-lane button:not(:first-child) {width:36px}
+  #crQuiet {gap:7px;font-size:13px}
+  #creator #crQuiet button {font-size:12px}
+  #studio .tools .icon {width:34px}
+  #studio .tools {gap:1px}
+  #creator .cr-head .cr-tools button:first-child {min-height:44px}
+}
+@media(max-width:370px) {
+  #crQuiet {flex-direction:column;gap:0;padding-top:9px}
+  #nav button,#nav #advancedToggle {font-size:11.5px;gap:4px}
+  #creator .cr-grid button {font-size:12px}
+  #creator #crTitle button {font-size:11px}
+  #choose-target {font-size:13px}
+  #creator .cr-work>button,#enable {font-size:12px}
+  .connection {font-size:11.5px}
+  #creator .cr-lane small {font-size:11px}
+  #creator .cr-lane button:first-child {gap:3px}
+}
+/* Give disclosures and reset actions the same touch clearance as their neighbours. */
+#routes summary,.tuningSheet summary,.bt summary,#linkGuide summary,.starters summary {min-height:44px;line-height:1.45;padding-block:12px;cursor:pointer}
+#pages .clearGroup,.sheet .clearGroup,#saveArea .check,.checks label,.sheet .check {min-height:44px}
+#pages .parameter input[type=checkbox],.sheet .parameter input[type=checkbox] {width:20px;height:20px}
+#creator .cr-lane button[data-lane] i em {background:var(--tone)}
+.parameter label.fieldTitle,.sheet .parameter label.fieldTitle {display:flex;align-items:center;min-height:44px;flex:1 1 auto;margin:0;cursor:pointer}
+#expand i {display:inline-flex}
+#bandJump + .control {margin-top:8px}
+
+#screens button {min-height:34px;min-width:29px}
+#screens #hold {width:34px}
+#screens button:focus-visible {outline-offset:-2px}
+#creator #crMeters b {color:var(--label)}
+#creator .cr-lane button:first-child .cr-extent {font-weight:400}
+#creator .cr-lane button[data-lane] {min-height:44px}
+#creator .cr-lane button:not(:first-child),#setup {min-height:44px}
+#creator .cr-head h1 {font:700 clamp(30px,3.1vw,44px)/1.1 var(--display)}
+@media(max-width:400px) {
+  #studio .screen .over {flex-wrap:wrap;align-items:center;gap:4px}
+  #studio .screen .over .tag {max-width:104px;white-space:normal;line-height:1.2}
+  #screens button {min-width:25px;padding-inline:5px}
+  #screens #hold {width:28px}
+}
+/* On touch screens a tap must not leave a permanent hover highlight. */
+@media (hover:none) {
+  #nav button:not(.on):hover {color:var(--muted);background:none}
+  #nav button.on:hover {color:var(--signal)}
+}

@@ -1,0 +1,410 @@
+// Output routing stays local until one explicit save. No audio, transport or network calls.
+(() => {
+  'use strict';
+  const labels = ['Kick', 'Bass', 'Mids', 'Treble'];
+  const sources = ['kick', 'bass', 'mids', 'treble'];
+  const sourceMask = { kick: 1, bass: 2, mids: 4, treble: 8, low: 3, all: 15 };
+  const channels = 'kbmh';
+  const unity = [1, 1, 1, 1];
+  const editable = ['react_bands', 'gains', 'brightness', 'details', 'composition'];
+  const copy = x => JSON.parse(JSON.stringify(x));
+  const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const pct = value => Math.round(value * 100) + '%';
+  const indices = mask => [0, 1, 2, 3].filter(i => mask & (1 << i));
+  const bands = mask => indices(mask).map(i => labels[i]).join(' + ');
+  const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
+  const audible = o => o.gains.reduce((mask, gain, i) => gain ? mask | (1 << i) : mask, 0) & o.react_bands;
+
+  function element(tag, parent, className, text) {
+    const e = document.createElement(tag);
+    if (className) e.className = className;
+    if (text != null) e.textContent = text;
+    if (parent) parent.append(e);
+    return e;
+  }
+  function button(parent, cls, text, click) {
+    const b = element('button', parent, cls, text);
+    b.type = 'button';
+    b.onclick = click;
+    return b;
+  }
+  function glyph(parent, d) {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg'), path = document.createElementNS(ns, 'path');
+    svg.setAttribute('viewBox', '0 0 20 20');
+    svg.setAttribute('aria-hidden', 'true');
+    path.setAttribute('d', d);
+    svg.append(path);
+    parent.prepend(svg);
+  }
+  function slider(parent, name, label, max, set) {
+    const line = element('label', parent, 'mxFader');
+    element('span', line, '', label);
+    const field = element('input', line), readout = element('b', line);
+    field.type = 'range';
+    field.min = 0;
+    field.max = max;
+    field.step = 1;
+    field.setAttribute('aria-label', name + ' · ' + label);
+    field.oninput = () => set(field.valueAsNumber / 100);
+    return value => {
+      field.value = Math.round(value * 100);
+      field.style.setProperty('--value', pct(field.valueAsNumber / max));
+      field.setAttribute('aria-valuetext', pct(value));
+      readout.textContent = pct(value);
+    };
+  }
+  function split(n) {
+    if (n === 2) return [3, 12];
+    if (n === 3) return [3, 4, 8];
+    return Array.from({length: n}, (_, i) => 1 << (i % 4));
+  }
+  function patch(base, draft) {
+    const result = { id: draft.id };
+    for (const key of editable) if (!equal(base[key], draft[key])) result[key] = copy(draft[key]);
+    return Object.keys(result).length > 1 ? result : null;
+  }
+  // Role assignment and the band's on/off switch are separate. Only the explicit
+  // Follow bands action rewrites roles. A muted custom layer stays exactly as saved.
+  function routing(o, effect, mask, defaults) {
+    const custom = o.composition?.layers?.length;
+    if (!custom && !effect?.roles) return null;
+    const order = o.details?.order || channels;
+    const activeLayer = layer => !layer.mute && layer.opacity !== 0;
+    const slots = custom
+      ? o.composition.layers.filter(activeLayer).map(l => sourceMask[l.source])
+      : [...order].map(c => 1 << channels.indexOf(c));
+    if (!slots.length) return {
+      text: o.composition.layers.every(l => l.mute) ? 'All layers are muted. Enable a layer in Creator.' :
+        'No visible layers. Check opacity and mute in Creator.',
+      warn: true,
+    };
+    const quiet = slots.filter(m => !(m & mask)).length;
+    const used = slots.reduce((m, bit) => m | bit, 0);
+    const missed = mask & ~used;
+    if (!quiet && !missed) return null;
+    const what = custom ? 'layer' : 'role';
+    const text = quiet === slots.length ? 'No active ' + what + ' uses ' + bands(mask) + '.'
+      : quiet ? quiet + ' of ' + slots.length + ' ' + what + 's have no input.'
+      : 'Unused by the ' + what + 's · ' + bands(missed);
+    const allowed = indices(mask);
+    const follow = () => {
+      if (custom) {
+        // One layer can follow the entire selected mix. With enough layers give
+        // each band a distinct part, in the order shown in the editor.
+        let i = 0;
+        for (const layer of o.composition.layers) if (activeLayer(layer)) {
+          layer.source = slots.length < allowed.length ? 'all' : sources[allowed[i++ % allowed.length]];
+        }
+      } else {
+        if (!Object.keys(o.details).length) o.details = copy(defaults[o.effect]);
+        o.details.order = slots.map((_, i) => channels[allowed[i % allowed.length]]).join('');
+      }
+    };
+    return {
+      text, warn: quiet > 0,
+      follow: custom || o.details?.order || defaults?.[o.effect] ? follow : null,
+    };
+  }
+
+  window.spinMixer = function spinMixer(root, {apply, edit}) {
+    root.replaceChildren();
+    root.setAttribute('role', 'region');
+    root.setAttribute('aria-label', 'Output mixer');
+    const header = element('div', root, 'mxHeader');
+    const intro = element('div', header);
+    const title = element('h2', intro, '', 'Output mixer');
+    glyph(title, 'M2 10h3m3 0h4m3 0h3M4 5v10m6-13v16m6-12v8');
+    element('p', intro, '', 'Tap a band to isolate it, then add others. Only the lights change.');
+    const plans = element('div', header, 'mxPlans');
+    const rows = element('div', root, 'mxRows');
+    const footer = element('div', root, 'mxFooter');
+    const status = element('span', footer, 'mxStatus');
+    status.setAttribute('role', 'status');
+    const actions = element('div', footer, 'mxActions');
+    const discardBtn = button(actions, 'mxDiscard', 'Discard', discard);
+    const applyBtn = button(actions, 'mxApply primary', 'Apply mix', save);
+    let original = [], draft = [], revision, effects = new Map(), defaults, selected;
+    let pending = false, message = '', failure = false;
+    const expanded = new Set(), priorGains = new Map(), conflicts = new Set();
+    let views = [], choices = [];
+    const changes = () => draft.map((o, i) => patch(original[i], o)).filter(Boolean);
+    const dirty = () => changes().length > 0;
+    function update() {
+      const patches = changes();
+      const disabled = !patches.length || pending;
+      const count = patches.filter(p => original.find(o => o.id === p.id).enabled).length;
+      let summary = '';
+      if (patches.length) {
+        const kinds = [];
+        for (const [key, label] of [['react_bands','bands'], ['gains','gain'], ['brightness','brightness'], ['details','roles'], ['composition','layers']]) {
+          if (patches.some(p => key in p)) kinds.push(label);
+        }
+        summary = plural(patches.length, 'output') + ' changed · ' + kinds.join(', ') + (count ? ' · ' + count + ' enabled' : '');
+      }
+      if (conflicts.size) summary = 'A saved mix changed. Review the marked output before applying.';
+      const announcement = pending ? 'Saving mix…' : message || summary;
+      if (status.textContent !== announcement) status.textContent = announcement;
+      status.classList.toggle('mxProblem', failure || conflicts.size > 0);
+      footer.hidden = !patches.length && !message && !pending;
+      actions.hidden = !patches.length && !pending;
+      discardBtn.disabled = disabled;
+      applyBtn.disabled = disabled || !!conflicts.size;
+      plans.inert = rows.inert = pending;
+      for (const {b, masks} of choices) {
+        b.setAttribute('aria-pressed', String(draft.every((o, i) => o.react_bands === masks[i])));
+      }
+    }
+    function resetMessage() {
+      message = '';
+      failure = false;
+    }
+    function discard() {
+      if (pending) return;
+      conflicts.clear();
+      draft = copy(original);
+      resetMessage();
+      paint();
+    }
+    async function save() {
+      if (pending || !dirty() || conflicts.size) return;
+      pending = true;
+      resetMessage();
+      update();
+      try {
+        const result = await apply(changes(), revision);
+        if (result) {
+          original = copy(result.outputs);
+          draft = copy(original);
+          conflicts.clear();
+          revision = result.revision;
+          message = 'Mix saved · output switches unchanged';
+          paint();
+        }
+      } catch (err) {
+        failure = true;
+        message = err.message || 'Could not save this mix. Try again.';
+      } finally {
+        pending = false;
+        update();
+      }
+    }
+    function buildPlans() {
+      plans.replaceChildren();
+      choices = [];
+      const n = draft.length;
+      plans.hidden = n === 1;
+      if (plans.hidden) return;
+      const masks = split(n);
+      function plan(name, values) {
+        const b = button(plans, 'mxPlan', name, () => {
+          resetMessage();
+          draft.forEach((o, i) => {
+            o.react_bands = values[i];
+            views[i].refresh();
+          });
+          update();
+        });
+        b.title = values.map((m, i) => draft[i].name + ' · ' + bands(m)).join('\n');
+        // A miniature routing diagram, one colour row per destination.
+        const chart = element('span', null, 'mxChart');
+        chart.setAttribute('aria-hidden', 'true');
+        for (const m of values.slice(0, 4)) {
+          for (let i = 0; i < 4; i++) element('i', chart, m & (1 << i) ? 'mxBand' + i : '');
+        }
+        b.prepend(chart);
+        choices.push({b, masks: values});
+      }
+      plan('All sound', draft.map(() => 15));
+      plan('Split bands', masks);
+      plan('Reverse split', [...masks].reverse());
+    }
+    function addRow(o, i) {
+      const base = original[i], effect = effects.get(o.effect);
+      const row = element('div', rows, 'mxRow');
+      row.dataset.output = o.id;
+      row.setAttribute('role', 'group');
+      row.setAttribute('aria-label', o.name);
+      const id = button(row, 'mxIdentity', null, () => edit(o.id));
+      id.setAttribute('aria-label', 'Edit output ' + o.name);
+      id.title = 'Edit output · ' + (o.host || 'Set up address');
+      const index = element('span', id, 'mxIndex', String(i + 1).padStart(2, '0'));
+      const identity = element('span', id, 'mxName');
+      element('b', identity, '', o.name);
+      const caption = element('span', identity, 'mxCaption');
+      const state = element('span', caption, 'mxState', o.native ? 'Native' : o.enabled ? 'Enabled' : 'Stopped');
+      state.classList.toggle('mxOn', o.enabled);
+      const kind = o.protocol === 'govee' ? 'Govee' : 'WLED';
+      const name = o.composition?.name || effect?.name || o.effect;
+      id.setAttribute('aria-describedby', 'mx-caption-' + o.id);
+      caption.id = 'mx-caption-' + o.id;
+      const label = element('span', caption, 'mxEffect', kind + ' · ' + name);
+      label.title = name;
+      if (!o.host) element('span', identity, 'mxProblem', 'Set up address ↘');
+      const bank = element('div', row, 'mxBank');
+      const lanes = [];
+      function change() {
+        resetMessage();
+        if (!patch(base, o)) conflicts.delete(o.id);
+        refresh();
+        update();
+      }
+      for (let k = 0; k < 5; k++) {
+        const mask = k < 4 ? 1 << k : 15;
+        const b = button(bank, 'mxSwitch mxBand' + k, labels[k] || 'All', () => {
+          const before = o.react_bands;
+          o.react_bands = mask === 15 || before === mask ? 15 : before === 15 ? mask : before ^ mask;
+          change();
+        });
+        b.dataset.mask = mask;
+        lanes.push(b);
+      }
+      const light = slider(row, o.name, 'Brightness', 100, v => {
+        o.brightness = v;
+        change();
+      });
+      const tools = element('div', row, 'mxTools');
+      const mute = button(tools, 'mxMute', 'Mute', () => {
+        if (audible(o)) {
+          priorGains.set(o.id, [...o.gains]);
+          o.gains = [0, 0, 0, 0];
+        } else {
+          if (!o.gains.some(Boolean)) o.gains = [...(priorGains.get(o.id) || unity)];
+          if (!audible(o)) for (const lane of indices(o.react_bands)) o.gains[lane] = 1;
+        }
+        change();
+      });
+      const levels = button(tools, 'mxExpand', 'Gains', () => {
+        if (expanded.has(o.id)) expanded.delete(o.id);
+        else expanded.add(o.id);
+        refresh();
+      });
+      glyph(levels, 'M3 6h4m4 0h6M3 14h7m4 0h3M7 4h4v4H7zM10 12h4v4h-4z');
+      const adjust = element('div', row, 'mxAdjust');
+      adjust.id = 'mx-levels-' + o.id;
+      levels.setAttribute('aria-controls', adjust.id);
+      const gains = labels.map((band, j) => {
+        const fader = slider(adjust, o.name, band + ' gain', 300, v => {
+          o.gains[j] = v;
+          change();
+        });
+        adjust.lastChild.classList.add('mxBand' + j);
+        return fader;
+      });
+      button(adjust, 'mxReset', 'Reset gains', () => { o.gains = [...unity]; change(); });
+      const notice = element('div', row, 'mxNotice');
+      const info = element('span', notice);
+      info.id = 'mx-note-' + o.id;
+      row.setAttribute('aria-describedby', info.id);
+      let route;
+      const follow = button(notice, 'mxFollow', 'Follow bands', () => {
+        route?.follow?.();
+        change();
+        if (follow.hidden) levels.focus({preventScroll:true});
+      });
+      follow.title = 'Reassign movements across selected bands with gain above zero';
+      const revert = button(notice, 'mxRevert', 'Undo routing', () => {
+        if (conflicts.has(o.id)) {
+          Object.assign(o, copy(base));
+          conflicts.delete(o.id);
+        } else {
+          for (const key of ['details','composition']) if (key in base) o[key] = copy(base[key]);
+        }
+        change();
+        levels.focus({preventScroll:true});
+      });
+      function refresh() {
+        const mask = audible(o), active = expanded.has(o.id);
+        const touched = !!patch(base, o);
+        const rerouted = !equal(o.details, base.details) || !equal(o.composition, base.composition);
+        const conflict = conflicts.has(o.id);
+        row.classList.toggle('mxChanged', touched);
+        index.title = touched ? 'Unsaved changes' : '';
+        lanes.forEach((b, k) => {
+          const on = k === 4 ? o.react_bands === 15 : !!(o.react_bands & (1 << k));
+          b.setAttribute('aria-pressed', String(on));
+          b.classList.toggle('mxSilent', on && (k === 4 ? !mask : !o.gains[k]));
+        });
+        light(o.brightness);
+        adjust.hidden = !active;
+        levels.setAttribute('aria-expanded', String(active));
+        gains.forEach((f, k) => f(o.gains[k]));
+        mute.textContent = mask ? 'Mute' : 'Unmute';
+        mute.classList.toggle('mxOff', !mask);
+        mute.title = mask ? 'Set all four light response gains to zero' :
+          priorGains.has(o.id) ? 'Restore previous gains in this tab' : 'Restore light response at 100% gain';
+        route = mask ? routing(o, effect, mask, defaults) : null;
+        const notes = [];
+        if (!mask) notes.push(o.protocol === 'govee' ? 'Band response muted. The lamp can keep its last colour.' :
+          'Band response muted. Background light may remain.');
+        else {
+          const silent = o.react_bands & ~mask;
+          if (silent) notes.push('Zero gain · ' + bands(silent) + '.');
+          if (route) notes.push(route.text);
+          const detector = o.sound?.detector;
+          if ((detector === 'low' && !(mask & 3)) || (detector === 'high' && !(mask & 8))) {
+            notes.push('Beat detector has no input. Try Automatic in Sound & beats.');
+          }
+        }
+        if (o.brightness === 0) notes.push(o.protocol === 'govee' ? 'At zero the lamp keeps its last colour.' :
+          'Brightness is zero.');
+        else if (100 * o.brightness > o.device?.limit + 0.001) notes.push('Output ceiling · ' + o.device.limit + '%.');
+        if (rerouted && !route) notes.push(o.composition?.layers?.length ? 'Layer sources changed.' : 'Band roles changed.');
+        info.textContent = conflict ? 'The saved mix changed. Use the saved version for this output to continue.' : notes.join(' ');
+        info.classList.toggle('mxProblem', conflict || !mask || !!route?.warn || !o.brightness);
+        follow.hidden = conflict || !route?.follow;
+        revert.hidden = !conflict && !rerouted;
+        revert.textContent = conflict ? 'Use saved' : 'Undo routing';
+        notice.hidden = !info.textContent;
+      }
+      refresh();
+      return { row, refresh };
+    }
+    function paint() {
+      buildPlans();
+      rows.replaceChildren();
+      views = draft.map(addRow);
+      highlight();
+      update();
+    }
+    function highlight() {
+      for (const {row} of views) {
+        row.querySelector('.mxIdentity').setAttribute('aria-current', String(row.dataset.output === selected));
+      }
+    }
+    function sync(cfg, catalogue, detailDefaults, activeId) {
+      if (!cfg?.outputs?.length) return;
+      selected = activeId ?? document.getElementById('target')?.value;
+      revision = cfg.revision;
+      effects = new Map(catalogue.map(e => [e.id, e]));
+      defaults = detailDefaults;
+      if (equal(cfg.outputs, original)) {
+        highlight();
+        return;
+      }
+      resetMessage();
+      // Rebase edits when other pages save. Guard against overwriting a concurrent
+      // mix or applying a role assignment to a different effect or address.
+      const next = copy(cfg.outputs);
+      draft = next.map((o, index) => {
+        const i = original.findIndex(prev => prev.id === o.id);
+        if (i === -1) return o;
+        const old = original[i], changeset = patch(old, draft[i]);
+        if (!changeset) return o;
+        if (old.host !== o.host || old.effect !== o.effect || old.protocol !== o.protocol) conflicts.add(o.id);
+        for (const key of editable) if (key in changeset && !equal(o[key], changeset[key])) {
+          if (!equal(o[key], old[key])) conflicts.add(o.id);
+          if ((key !== 'details' && key !== 'composition') || old.effect === o.effect) o[key] = changeset[key];
+        }
+        if (!patch(cfg.outputs[index], o)) conflicts.delete(o.id);
+        return o;
+      });
+      for (const cache of [expanded, priorGains, conflicts]) {
+        for (const id of cache.keys()) if (!next.some(o => o.id === id)) cache.delete(id);
+      }
+      original = copy(cfg.outputs);
+      paint();
+    }
+    return {sync, discard, dirty};
+  };
+})();
