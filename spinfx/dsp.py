@@ -338,7 +338,9 @@ class Analyser:
                 data = self.samples.copy() if age <= 0.12 else None
                 rate = self.rate or 48000
             result = self._analyse(data, rate, now, dt)
-            if clocked and result["onset"]:
+            # A controller's selected bands can have a local attack even
+            # when the full mix has none. Timestamp every clocked window.
+            if clocked:
                 result["attack_at"] = captured
             if clocked and stamp is not None and age <= 0.12:
                 result["hop_time"] = stamp

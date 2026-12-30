@@ -63,7 +63,14 @@ async def check(folder):
 
             await page.locator(".card").first.wait_for()
             await feed([11] * 19 + [640])
+            health = app.engine.rooms["main"].health
+            import numpy as np
+            frame = np.zeros((180, 4), dtype=np.uint8)
+            health.sent(1., frame, False)
+            health.sent(1.12, frame, False, 1.05, 1.115)
             await page.locator("[data-page=signal]").click()
+            await expect(page.locator("#send")).to_contain_text("Before drawing")
+            await expect(page.locator("#send")).to_contain_text("65 ms")
             panel = page.locator("#linkPanel")
             await expect(panel).to_have_attribute("data-state", "normal")
             await expect(page.locator("#linkAlert")).to_be_hidden()
@@ -83,6 +90,9 @@ async def check(folder):
             await page.wait_for_function(
                 "window.copied && JSON.parse(window.copied).controller_latency.state==='warning'"
             )
+            summary = await page.evaluate("JSON.parse(window.copied).output")
+            assert summary["Before drawing"] == "50 ms"
+            assert summary["Handing off to UDP"] == "5 ms"
             for w in (344, 360, 412, 768, 1024, 1440):
                 await page.set_viewport_size({"width": w, "height": 930})
                 assert await page.evaluate(
@@ -121,7 +131,7 @@ async def check(folder):
             )
             assert app.cfg["outputs"][0]["device"]["watch_latency"]
             assert not app.cfg["outputs"][1]["device"]["watch_latency"]
-            assert not any(c["sent_frames"] for c in app.engine.status())
+            assert [c["sent_frames"] for c in app.engine.status()] == [2, 0]
             assert not errors, errors
             await b.close()
             print(

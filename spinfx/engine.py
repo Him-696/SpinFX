@@ -1,6 +1,6 @@
 """SpinFX renderer, white channel transforms and paced WLED DDP output."""
 
-import math, time, ipaddress, socket, struct, threading, re
+import errno, math, time, ipaddress, socket, struct, threading, re
 from send_health import SendHealth
 import numpy as np
 import sound, finish, accents, routing as tune, composer
@@ -394,6 +394,8 @@ def packets(frame, sequence):
 
 
 class Output:
+    MAX_ATTACK_AGE = 0.08
+
     def __init__(self, o):
         self.look = Look(o)
         self.o = o
@@ -402,6 +404,7 @@ class Output:
     def reset(self):
         self.fading = None
         self.seq = 1
+        self.ddp_backoff = 0.0
         self.previous = None
         self.next = self.ideal = self.draw_floor = 0.0
         self.last = None
@@ -438,7 +441,11 @@ class Output:
             if self.look.o["brightness"] != o["brightness"]:
                 self.fading = None
             self.look.controls(o)
-        a = dict(a, onset=self.pending is not None and now - self.pending <= 0.08)
+        a = dict(
+            a,
+            onset=self.pending is not None and now - self.pending <= self.MAX_ATTACK_AGE,
+            attack_expired=now - a.get("attack_at", now) > self.MAX_ATTACK_AGE,
+        )
         self.pending = None
         gap = now - self.last if self.last is not None else None
         interval = 1 / o["fps"]
@@ -480,10 +487,27 @@ class Output:
                 else:
                     self.fading = None
             wire = image
+            rendered = time.monotonic()
             if self.govee is None:
                 for part in packets(image, self.seq):
-                    sock.sendto(part, (o["host"], 4048))
+                    try:
+                        sock.sendto(part, (o["host"], 4048))
+                    except OSError as error:
+                        if error.errno not in (errno.EAGAIN, errno.EWOULDBLOCK, errno.ENOBUFS):
+                            raise
+                        # Drop the whole frame, including any unsent PUSH.
+                        # The next render overwrites from byte zero. Advance
+                        # animation time, but keep the last complete image
+                        # and count only datagrams the kernel accepted.
+                        failed_at = time.monotonic()
+                        self.health.failed(failed_at)
+                        self.err = str(error)[:160]
+                        self.last = now
+                        self.ddp_backoff = min(1.0, max(interval, 2 * self.ddp_backoff))
+                        self.ideal = self.next = failed_at + self.ddp_backoff
+                        return
                     self.seq = self.seq % 15 + 1
+                self.ddp_backoff = 0.0
             else:
                 wire = None
                 # Render at normal cadence, including the selected bands, gate
@@ -521,7 +545,7 @@ class Output:
                     same = self.previous is not None and np.array_equal(
                         self.previous, image
                     )
-                self.health.sent(sent_at, wire, same)
+                self.health.sent(sent_at, wire, same, started, rendered)
                 self.err = ""
             self.previous = image
             self.last = now
@@ -599,6 +623,10 @@ class Engine:
                 if same_target and room.govee:
                     # Keep the physical rate limit even across a quick stop/start.
                     room.govee.due = prior.govee.due
+                if same_target and prior.ddp_backoff and o["enabled"]:
+                    # Changing effects must not bypass a busy destination's delay.
+                    room.ddp_backoff = prior.ddp_backoff
+                    room.ideal = room.next = prior.next
                 if (
                     same_target
                     and prior.o["enabled"]
@@ -614,6 +642,7 @@ class Engine:
                 if (
                     same_target
                     and prior.previous is not None
+                    and not prior.ddp_backoff
                     and prior.last
                     and now - prior.last < 0.25
                     and prior.look.master == opts["master"] * 0.01

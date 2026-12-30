@@ -36,6 +36,8 @@ class SendHealth:
         )
         self.total = self.red = self.stalls = self.releases = self.errors = 0
         self.stall_ms = None
+        self.stall_parts = None
+        self.prior_errors = 0
         self.released = False
         self.dark = False
 
@@ -55,7 +57,7 @@ class SendHealth:
             self.errors += 1
             self.failure_at = now
 
-    def sent(self, now, image, same):
+    def sent(self, now, image, same, started=None, rendered=None):
         red = all_red(image)
         dark = not image.any()
         with self.lock:
@@ -65,6 +67,19 @@ class SendHealth:
                     self.stalls += 1
                     self.stall_at = now
                     self.stall_ms = round(gap * 1000, 2)
+                    # Split a gap at two monotonic timestamps on the same
+                    # thread. These are elapsed intervals, not CPU or Wi-Fi
+                    # measurements. A failed attempt precedes the final try.
+                    self.stall_parts = None
+                    if (started is not None and rendered is not None
+                            and self.last <= started <= rendered <= now):
+                        self.stall_parts = dict(
+                            before_ms=round((started - self.last) * 1000, 2),
+                            render_ms=round((rendered - started) * 1000, 2),
+                            dispatch_ms=round((now - rendered) * 1000, 2),
+                            errors=self.errors - self.prior_errors,
+                        )
+            self.prior_errors = self.errors
             self.recent.append((now, same and not self.released))
             self.released = False
             self.last = now
@@ -107,6 +122,7 @@ class SendHealth:
                 stalls=self.stalls,
                 last_stall_ms=self.stall_ms,
                 last_stall_s=age(self.stall_at),
+                last_stall_parts=self.stall_parts.copy() if self.stall_parts else None,
                 releases=self.releases,
                 last_release_s=age(self.release_at),
                 send_errors=self.errors,

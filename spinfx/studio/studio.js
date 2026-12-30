@@ -2314,6 +2314,12 @@
         'Full-strip red frames': count(t.red_frames, t.last_red_s),
         'Gaps ≥ 100 ms': count(t.stalls, t.last_stall_s),
         'Last long gap': t.last_stall_ms == null ? '—' : t.last_stall_ms + ' ms',
+        ...(t.protocol === 'wled' && t.last_stall_parts ? {
+          'Before drawing': t.last_stall_parts.before_ms + ' ms',
+          'Drawing the frame': t.last_stall_parts.render_ms + ' ms',
+          'Handing off to UDP': t.last_stall_parts.dispatch_ms + ' ms',
+          'Errors during gap': t.last_stall_parts.errors,
+        } : {}),
         'Silence releases': count(t.releases, t.last_release_s),
         'Output errors': count(t.send_errors, t.last_error_s),
         'Repeated frames': (t.repeats || 0) + ' / ' + (t.frames || 0),
@@ -2337,7 +2343,7 @@
         rows('send', output);
         txt('timingHint', t.protocol === 'govee'
           ? 'Govee receives one colour for the whole lamp, up to five changes per second. The count shows commands sent. Check the lamp itself for confirmation.'
-          : 'Frame rate, gaps and repeats cover the last five seconds of sending. Event totals cover this output run. Red counts frames where every pixel was strongly red. Use Check under Outputs to see WLED status.');
+          : 'Frame rate, gaps and repeats cover five seconds. Totals cover this run. A long gap shows where time passed on the sender. The wait before drawing includes any retries. If sends stay steady while the lights freeze, check WLED and the connection. Ping cannot confirm frame arrival.');
         last = { input, output, controller_latency: t.latency || null,
           version: meta.version, updated: performance.now() };
         $('report').disabled = false;

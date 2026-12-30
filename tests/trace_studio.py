@@ -21,9 +21,9 @@ def main():
         closed_studio.Sink.datagram_received,
     )
 
-    def log_sent(self, now, image, same):
+    def log_sent(self, now, image, same, *parts):
         sent.append(now)
-        return sent0(self, now, image, same)
+        return sent0(self, now, image, same, *parts)
 
     def log_render(self, a, dt, preview=False):
         if preview:

@@ -2,6 +2,9 @@
 
 ## 1.4.0 · Independent strip effects
 
+- Keep buffered audio and scheduled cues when a running Sendspin stream changes format. Short final blocks now have their own playback deadline.
+- Ignore old transients on individual bands while keeping intentional effect delays. If a WLED send queue is briefly full, try a fresh frame at the next interval. Repeated failures back off independently for each output.
+- Diagnostics splits long gaps into time before drawing, drawing the frame and handing it to UDP. The optional feedback summary includes those times and any intervening errors. The measurements end at the sender.
 - Choose a separate look on up to eight controllers. Within a single WLED output, give two to eight runs their own effects, directions and sound bands. Leave unused pixels dark.
 - SpinFX skips expired blocks after a delay and avoids replaying stale hits. Diagnostics separates late audio from queue overflow. Use the silence hold for track changes and watch the real controller during setup.
 - Add the optional [SpinFX Companion](https://github.com/Him-696/SpinFX-Companion) for Home Assistant controls, per-output effects, presets, brightness and WLED latency warnings.

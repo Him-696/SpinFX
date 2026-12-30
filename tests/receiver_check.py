@@ -121,9 +121,9 @@ async def _test_audio(folder, report):
                 costs.append((wall, now(), thread_time() - cpu))
             room.tick = timed_tick
             dispatch = health.sent
-            def stamp(when, frame, same):
+            def stamp(when, frame, same, *parts):
                 sent.append(when)
-                dispatch(when, frame, same)
+                dispatch(when, frame, same, *parts)
             health.sent = stamp
             await until(lambda: status()["connected"])
             peer = status()["player_id"]

@@ -55,9 +55,9 @@ async def player(folder, port):
         health = studio.engine.rooms[output["id"]].health
         original = health.sent
 
-        def observe(when, image, same):
+        def observe(when, image, same, *parts):
             sent.append(when)
-            original(when, image, same)
+            original(when, image, same, *parts)
 
         health.sent = observe
         await until(lambda: status()["connected"])

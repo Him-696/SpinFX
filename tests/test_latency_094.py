@@ -238,7 +238,8 @@ class ClockControls(unittest.TestCase):
         o = engine.Output(fixture(fps=60))
         sink = Mock()
         with patch(
-            "engine.time", SimpleNamespace(monotonic=Mock(side_effect=[20.0, 20.014]))
+            # Before draw, after draw and after dispatch. Same 14 ms budget.
+            "engine.time", SimpleNamespace(monotonic=Mock(side_effect=[20.0, 20.014, 20.014]))
         ):
             o.tick(sink, dsp.reference(1, 0.02), 20.0, False)
         self.assertGreaterEqual(o.next - 20.014, 0.01249)

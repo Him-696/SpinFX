@@ -58,6 +58,10 @@
       metric('Longest recent gap',t.max_gap_ms,' ms');
       metric('Gaps ≥ 100 ms',t.stalls);
       metric('Last long gap',t.last_stall_ms,' ms');
+      metric('Before drawing',t.last_stall_parts?.before_ms,' ms');
+      metric('Drawing the frame',t.last_stall_parts?.render_ms,' ms');
+      metric('Handing off to UDP',t.last_stall_parts?.dispatch_ms,' ms');
+      metric('Errors during gap',t.last_stall_parts?.errors);
       metric('Red frames',t.red_frames);
       metric('Repeated frames',t.repeats);
       const l = t.latency || {};

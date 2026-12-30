@@ -289,7 +289,7 @@ class AudioInput:
             "queue_drops": self._drops - self._late_hops,
             "peak_playout_late_ms": round(self._peak_late_us / 1000, 2),
             "decode_errors": self._decode_errors,
-            "queued": len(self._queue),
+            "queued": len(self._queue) + int(self._tail is not None),
             "mic_state": self._mic_state,
             "udp_listening": self._udp is not None,
             "error": " ".join(x for x in (self._error, self._local_error) if x),
@@ -326,12 +326,24 @@ class AudioInput:
             self._remainder = self._remainder[2 * HOP :]
             self._emit("udp", _mono(block), RATE)
 
-    def _flush(self, from_us=None):
-        self.timing.clear(from_us)
+    def _flush(self, from_us=None, *, clear_timing=True):
+        if clear_timing:
+            self.timing.clear(from_us)
         if from_us is None:
             self._queue.clear()
         else:
-            self._queue[:] = [x for x in self._queue if x[0] < from_us]
+            # A Sendspin clear falls on a packet boundary, but our 60 Hz
+            # analysis blocks can span that boundary. Keep just the prefix.
+            if self._tail is not None:
+                self._queue.append(self._tail)
+            retained = []
+            for ts, seq, rate, block in self._queue:
+                count = round((from_us - ts) * rate / 1_000_000)
+                if count > 0:
+                    if count < len(block):
+                        block = block[:count].copy()
+                    retained.append((ts, seq, rate, block))
+            self._queue[:] = retained
             heapq.heapify(self._queue)
         self._decoder = self._fmt = self._tail = self._last_rx = None
         self._wake.set()
@@ -345,7 +357,9 @@ class AudioInput:
             self._stream_starts += 1
             self._mark_stream("Start")
             self.intervals.mark("Start", self._event_at)
-            self._flush()
+            # Start can also update an active stream (Sendspin §12.4).
+            # Already decoded samples still belong to the same timeline.
+            self._decoder = self._fmt = None
 
         fmt = getattr(getattr(msg, "payload", None), "visualizer", None)
         if self.timing.enabled and fmt is not None:
@@ -358,17 +372,18 @@ class AudioInput:
             self._stream_ends += 1
             self._mark_stream("End")
             self.intervals.mark("End", self._event_at)
-            self._flush()
+            self._flush(clear_timing=False)
 
     def _stream_clear(self, msg):
-        roles = msg.payload.roles
-        if not roles or "player" in {str(x).split("@")[0] for x in roles}:
+        roles = {str(x).split("@")[0] for x in msg.payload.roles or ()}
+        from_us = getattr(msg.payload, "from_timestamp", None)
+        if not roles or "visualizer" in roles:
+            self.timing.clear(from_us)
+        if not roles or "player" in roles:
             self._stream_clears += 1
             self._mark_stream("Clear")
-            self._flush(getattr(msg.payload, "from_timestamp", None))
+            self._flush(from_us, clear_timing=False)
             self.intervals.mark("Clear", self._event_at, self._queue)
-        elif "visualizer" in {str(x).split("@")[0] for x in roles}:
-            self.timing.clear(getattr(msg.payload, "from_timestamp", None))
 
     def _group(self, update):
         # The server can send partial updates. Keep the name on play/pause,
@@ -402,10 +417,8 @@ class AudioInput:
             if p.sample_rate not in (44100, 48000) or p.channels not in (1, 2):
                 raise ValueError("Unsupported stream format")
             if self._fmt != fmt:
-                # A timestamped clear may leave valid earlier hops queued.
-                # Decoder restarts must preserve that prefix of the old track.
-                if self._fmt is not None:
-                    self._flush()
+                # aiosendspin may signal an in-place format update only on
+                # this packet. Replace the decoder, preserving buffered PCM.
                 self._decoder = create_decoder(
                     fmt.codec.value,
                     sample_rate=p.sample_rate,
@@ -428,42 +441,61 @@ class AudioInput:
             if self._decode_errors % 100 == 1:
                 LOG.warning("Ignored malformed Sendspin audio block", exc_info=True)
 
+    def _head(self):
+        # A short final block can still be extended by a contiguous packet
+        # until its own deadline. It must also play if no more packets arrive.
+        if not self._queue:
+            return self._tail
+        if self._tail is not None and self._tail[0] < self._queue[0][0]:
+            return self._tail
+        return self._queue[0]
+
     def _buffer(self, stamp, mono, rate):
-        # Split arbitrary codec packet boundaries into 60 exact blocks per second.
-        head = self._queue[0] if self._queue else None
+        head = self._head()
         hop = rate // 60
-        if self._tail:
-            first, tail, prev_rate = self._tail
-            if prev_rate == rate and abs(stamp - first - len(tail) * 1e6 / rate) < 2000:
-                stamp, mono = first, np.concatenate((tail, mono))
-        self._tail = None
-        for pos in range(0, len(mono), hop):
-            ts = stamp + round(pos * 1e6 / rate)
-            block = mono[pos : pos + hop]
-            if len(block) < hop:
-                self._tail = (ts, block.copy(), rate)
-            elif len(self._queue) < 2160:
-                heapq.heappush(
-                    self._queue, (ts, next(self._sequence), rate, block.copy())
-                )
+        first, carried = stamp, 0
+        if self._tail is not None:
+            prev_ts, _, prev_rate, tail = self._tail
+            # Compare to the nearest sample to allow timestamp rounding.
+            if prev_rate == rate and round((stamp - prev_ts) * rate / 1e6) == len(tail):
+                first, carried = prev_ts, len(tail)
+                mono = np.concatenate((tail, mono))
             else:
+                heapq.heappush(self._queue, self._tail)
+            self._tail = None
+        for pos in range(0, len(mono), hop):
+            if len(self._queue) >= 2160:
                 self._drops += 1
+                continue
+            # Anchor each new hop to the current packet, avoiding cumulative
+            # microsecond rounding drift over a long stream.
+            ts = first if not pos else stamp + round((pos - carried) * 1e6 / rate)
+            block = mono[pos : pos + hop]
+            item = (ts, next(self._sequence), rate, block.copy())
+            if len(block) < hop:
+                self._tail = item
+            else:
+                heapq.heappush(self._queue, item)
         # Normal append-only traffic must not cancel the timer for an earlier
         # hop. A reordered packet can still bring the deadline forward.
-        if self._queue and self._queue[0] is not head:
+        new_head = self._head()
+        if new_head is not None and (head is None or new_head[0] != head[0]):
             self._wake.set()
 
     def _deliver_due(self):
         """Play only current PCM and return seconds to the next clock check."""
-        while self._running and self._queue:
+        while self._running and (head := self._head()) is not None:
             client = self._client
             if client is None or not client.is_time_synchronized():
                 return 0.01
-            ts, seq, rate, block = self._queue[0]
+            ts, seq, rate, block = head
             remaining = client.compute_play_time(ts) + self.offset_us - client.now_us()
             if remaining > 0:
                 return min(remaining / 1e6, 0.1)
-            heapq.heappop(self._queue)
+            if head is self._tail:
+                self._tail = None
+            else:
+                heapq.heappop(self._queue)
             self._peak_late_us = max(self._peak_late_us, -remaining)
             # The newest hop is still useful until its successor is due.
             if remaining <= -round(1e6 * len(block) / rate):
@@ -594,7 +626,7 @@ class AudioInput:
                 if (
                     self._last_rx
                     and time.monotonic() - self._last_rx > 20
-                    and not self._queue
+                    and self._head() is None
                 ):
                     raise TimeoutError("No audio arrived during playback")
                 if (
