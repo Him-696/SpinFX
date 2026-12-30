@@ -1,8 +1,42 @@
 # SpinFX 1.4.0 test report
 
-**1.4.0 remains a test build.** Three of six track-change trials on the revised code failed the timing checks. The longest pause at the receiver was 1.361 seconds. All six stayed connected and reported zero red frames. The [regular app](https://github.com/Him-696/SpinFX) remains on 1.3.0. These tests used no live installations.
+**1.4.0 remains a test build.** All five [hosted playback jobs](https://github.com/Him-696/SpinFX/actions/runs/52817741018) passed for [7a5c927](https://github.com/Him-696/SpinFX/commit/7a5c927c4f59133e2d7a0424bdf99fd8b4dc367e). A separate local test still had a visible pause. No physical controller or speaker took part in these simulations. The [regular app](https://github.com/Him-696/SpinFX) remains on 1.3.0.
 
-## Retest on 30 December 2026
+## Playback fixes and retest on 30 December 2026
+
+A format update used to discard already decoded audio. A 44.1 to 48 kHz test kept only 6 of 66 blocks and lost a scheduled cue without counting a drop. Now it plays all 66 blocks and the cue. A seek still cancels the requested portion of the queue, and ending playback cancels its remaining audio. The tests cover a partial FLAC block, independent player and visualizer streams, and a change in the types of cues advertised. See [Sendspin §12.4 and §19.3](https://www.sendspin-audio.com/spec/1.0.0-rc3/).
+
+A controller listening to one band could turn a stale spectrum into a new beat. The same 80 ms freshness check now applies to individual bands and custom detectors before any intentional effect delay. The 200 ms delay test still plays the intended beat once.
+
+A temporary full UDP send queue used to pause an output for one second. One injected failure at 60 fps now leaves 33.33 ms between completed frames in the simulated clock test. A fresh frame starts at the first pixel. Repeated failures increase the wait for that controller up to one second. Other outputs continue. This only helps when the operating system reports a failure. A successful UDP send cannot confirm reception.
+
+### Results on separate hosted Linux runners
+
+| Check | Result |
+|---|---|
+| Automated tests | 277 passed, including format changes, late transients, output pressure, and gap accounting |
+| 48 kHz FLAC and visualizer | Three modes, each matching all 105,984 samples. Each ended with 384 samples after 132 full blocks. No late drops or missing scheduled beats. |
+| 44.1 kHz FLAC, two sets of three track-change trials | All six passed the unchanged 350 ms limit. Both Energy runs averaged 60 fps. Keyhole received 1,881 frames per run with maximum gaps of 17.3 and 18.0 ms. |
+| Keyhole with a separate player process, included above | Maximum receive intervals of 17.16 and 17.25 ms, zero audio drops in both runs |
+| Other hold checks | With timing markers disabled, the longest received gap was 17.2 ms. A five-second hold correctly handed back control once during a 6.6-second pause. |
+| Simulated Bluetooth and ToothSpin | Three 32-second trials, each 1,920 frames. Largest interval across the trials was 17.18 ms. |
+| Other tests | Cadence, CPU, eight outputs, mixed WLED and Govee, and continuous playback passed. Separate local Linux checks covered the desktop ZIP, Diagnostics and feedback forms. |
+
+The [earlier hosted run](https://github.com/Him-696/SpinFX/actions/runs/52815636520) also passed the standard track-change trials. Those trials cannot demonstrate that the transition fixes caused the low gaps. A separate local run at [853e3b4](https://github.com/Him-696/SpinFX/commit/853e3b47d31c6d6b710fc9c20e10f014b0351e57) received all 1,778 frames but recorded 28 expired audio blocks, 257.28 ms between sends and 288.73 ms between receives at worst. One earlier test assumed every block was full. Its replacement checks every delivered sample at the scheduled position, accepts only the calculated final partial block and accounts for expired blocks. The source of long scheduling pauses on some hosts remains open.
+
+### How to isolate a pause at home
+
+1. Play a known section twice on one output. Keep the effect, brightness, source and hold unchanged. Open Diagnostics during playback. Check late blocks, releases and output errors. Gaps cover successful sends from SpinFX. For the last gap of at least 100 ms, compare the wait before drawing, drawing time and UDP handoff time. The first figure includes failed attempts and time spent on other work.
+2. If those intervals stay steady but the LEDs freeze, check the controller's own status and connection. Compare 60 and 40 fps in SpinFX. If possible, repeat on Ethernet with the same controller. Ping measures a round trip. It cannot tell when the controller displayed the frame.
+3. An intentional silence release or a slow source restart can look like a connection problem. Check stream changes and time since the last block. A scene returning on the controller does not by itself identify the cause.
+
+[Offline WLED timing model](docs/wled161_sensitivity.py) · Run `python docs/wled161_sensitivity.py --repeat`. Based on [WLED 16.1.0 UDP handling](https://github.com/wled/WLED/blob/v16.1.0/wled00/udp.cpp#L529-L541) and [DDP handling](https://github.com/wled/WLED/blob/v16.1.0/wled00/e131.cpp#L78-L93). Twenty simulated minutes per case used 180 RGBW pixels, a 16 ms display interval and ±2 ms arrival jitter. The model combined no frames from jitter alone. When one in four controller service opportunities was randomly skipped, it combined 50–60 frames per minute at 62 fps, 0–1 at 60 fps and none at 40 fps. A 120 ms delivery stall still produced 131–143 ms display gaps at all three rates. These are assumed loads in a simple model of display scheduling, not a measurement of WLED, Wi-Fi or the LEDs.
+
+## Previous test environment
+
+Three of six track-change trials on the revised code failed the timing checks. The longest pause at the receiver was 1.361 seconds. All six stayed connected and reported zero red frames. The [regular app](https://github.com/Him-696/SpinFX) remains on 1.3.0. These tests used no live installations.
+
+### Earlier run on 30 December 2026
 
 [Code under test](https://github.com/Him-696/SpinFX/commit/848caeeb37256e1d78c122c4dada5ed38e5a8116) · [Test installation](README.md#install-on-home-assistant-os) · [Companion requirements](https://github.com/Him-696/SpinFX-Companion#start-with-the-app)
 

@@ -1,6 +1,6 @@
 # SpinFX 1.4.0 · Release candidate
 
-**Test build for SpinFX Companion.** Some playback tests still show pauses longer than a second. See the [timing results](VALIDATION.md). The [regular app](https://github.com/Him-696/SpinFX) remains on 1.3.0. The installation button on this page adds the **1.4.0 test branch** as a separate app.
+**Test build for SpinFX Companion.** All five hosted playback jobs passed after the transition fixes. Another computer still showed a noticeable pause in a local test. Real controller testing is outstanding. See the [timing results](VALIDATION.md). The [regular app](https://github.com/Him-696/SpinFX) remains on 1.3.0. The installation button on this page adds the **1.4.0 test branch** as a separate app.
 
 ![SpinFX Studio showing Keyhole with a simulated audio input](docs/hero.png)
 
@@ -40,7 +40,7 @@ This is an **experimental community app** for Home Assistant OS on 64-bit x86 or
 
 **Already running a local SpinFX app?** This repository installs a **separate app** with its own data and Sendspin player. The local app's presets and settings do not transfer automatically. Read [Switching installations](#switching-installations) before you start either copy.
 
-**Timing in 1.4.0.** The scheduler skips expired audio after a pause. Diagnostics separates late blocks from queue overflow. The [test report](VALIDATION.md) includes track changes and frame gaps. Check your own lights before a show.
+**Timing in 1.4.0.** SpinFX keeps queued audio through a format change and skips expired blocks after a pause. For a gap of at least 100 ms, Diagnostics shows the wait before drawing, time spent drawing and time spent handing the frame to UDP. Ping and send speed cannot confirm when the LEDs changed. The [test report](VALIDATION.md) includes track changes and frame gaps. Check your own lights before a show.
 
 ## Install on Home Assistant OS
 
