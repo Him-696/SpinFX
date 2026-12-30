@@ -29,6 +29,7 @@ from aiosendspin.server.roles.metadata import Metadata
 from app import BASE, SpinFX, VERSION, validate_config
 from send_health import all_red
 from track_gap import Sink, until
+from clock_probe import clock_probe
 
 
 def check_guide():
@@ -77,6 +78,11 @@ def check_guide():
 
 
 async def test_audio(folder):
+    async with clock_probe() as report:
+        await _test_audio(folder, report)
+
+
+async def _test_audio(folder, report):
     loop = asyncio.get_running_loop()
     server = SendspinServer(loop, Identity.generate(), "Loopback test",
                             pairing_store=InMemoryServerPairingStore())
@@ -95,7 +101,8 @@ async def test_audio(folder):
         port, sink = await loop.create_datagram_endpoint(
             Sink, local_addr=(output["host"], 4048))
         status = studio.audio.status
-        # Independent loopback receipt, render-thread dispatch and event-loop progress.
+        # Loopback receipt and heartbeat share the event loop. The render thread
+        # and separate clock process are observed independently.
         # The observer is confined to the scratch project and leaves the app untouched.
         sent, clock, costs = [], [], []
         async def heartbeat():
@@ -161,6 +168,8 @@ async def test_audio(folder):
             await asyncio.sleep(0.3)
             packets = list(sink.frames)
             ts = np.array([t for t, _ in packets])
+            dispatch_times = tuple(sent)
+            print("Independent process clock (ms)", json.dumps(await report(ts)), flush=True)
             assert all(len(data) == 730 and data[0] == 65 and data[2] == 27
                        for _, data in packets)
             lit = np.array([any(data[10:]) for _,data in packets])
@@ -197,7 +206,6 @@ async def test_audio(folder):
             first, last = ts[index:index+2]
             ages = [(a,b) for a,b in zip(clock,clock[1:]) if a<=last and b>=first]
             print("Largest receive interval during", next((k for k,a,b,_ in intervals if a<=last<=b), "boundary"))
-            dispatch_times = tuple(sent)
             send_gaps = np.diff(dispatch_times)
             send_peak = float(send_gaps.max())
             print("Across run, maximum send interval in ms", round(send_peak*1000,1))

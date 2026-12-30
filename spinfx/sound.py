@@ -493,6 +493,9 @@ class Response:
             return frame
         # Preserve short attacks across render jitter. A held frame must not
         # fire its onset twice when the next sample has not arrived yet.
+        # Focus is already resolved. Don't retain unused full spectra for
+        # several seconds on outputs configured with a visual delay.
+        frame.pop("focus_lanes", None)
         self.buffer.append((self.clock + self.delay, frame))
         hit = False
         while self.buffer and self.buffer[0][0] <= self.clock + 1e-9:

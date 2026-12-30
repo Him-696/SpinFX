@@ -235,8 +235,14 @@ def display(rgb, mode):
     if mode == "rgb":
         return rgb
     if mode == "rgbw":
-        white = rgb.min(axis=1, keepdims=True)
-        return np.hstack((rgb - white, white))
+        # All frames have exactly three colour lanes. Reduce them directly
+        # into W, avoiding a second allocation and concatenation per range.
+        out = np.empty((len(rgb), 4), dtype=rgb.dtype)
+        white = out[:, 3]
+        np.minimum(rgb[:, 0], rgb[:, 1], out=white)
+        np.minimum(white, rgb[:, 2], out=white)
+        np.subtract(rgb, white[:, None], out=out[:, :3])
+        return out
     # Preserve a bright part of every saturated colour in white-only mode.
     # Neutral RGB leaves WLED's white extraction to the controller. W uses explicit RGBW.
     y = (0.75 * rgb.max(axis=1) + 0.25 * rgb.mean(axis=1))[:, None]
@@ -278,6 +284,11 @@ class Look:
             return
         self.params = {**o, "palette": colour(o)}
         self.state = {}
+        self.mirror_index = None
+        if o["mirror"]:
+            width = o["pixels"] // o["rows"]
+            index = np.arange(width)
+            self.mirror_index = np.minimum(index, index[::-1]) * 2
         self.sound = sound.Response(o["sound"], o["react_bands"], o["gains"])
         self.fx = finish.Finish(o["finish"])
         self.style = styling.Style(o["style"])
@@ -347,9 +358,8 @@ class Look:
             z = z[::-1]
         if shift:
             z = np.roll(z, round(shift * z.shape[1]), axis=1)
-        if o["mirror"]:
-            w = z.shape[1]
-            z = z[:, np.minimum(np.arange(w), np.arange(w - 1, -1, -1)) * 2]
+        if self.mirror_index is not None:
+            z = z[:, self.mirror_index]
         if o["flip"]:
             z = z[:, ::-1]
         if o["serpentine"] and not preview and r > 1:
@@ -417,7 +427,9 @@ class Output:
         # A queued onset is useful between two output ticks, never as a
         # second beat after the host has paused. Keep a fresh onset at wake.
         if a["onset"]:
-            self.pending = now
+            # Analysis and earlier outputs can take time. The beat's age
+            # starts at capture, even for the last controller in a group.
+            self.pending = min(now, a.get("attack_at", now))
         if now < self.next:
             return
         # A control-only edit keeps the running animation, sequence and clock.
@@ -669,6 +681,7 @@ class Engine:
                         self.tabstamp = now
                         self.data = dict(
                             onset=hit,
+                            attack_at=sample[0],
                             beat=math.exp(-(now - self.tabonset) * 6.7),
                             level=float(x.mean()),
                             kick=float(x[:2].max()),

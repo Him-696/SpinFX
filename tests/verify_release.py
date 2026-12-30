@@ -68,6 +68,7 @@ def main():
         run(f"energy{n}","tests/track_gap.py")
         run(f"keyhole{n}","tests/receiver_check.py")
     run("no-markers","tests/receiver_check.py","--audio-only","--no-timing")
+    run("separate","tests/separate_playback.py")
     run("short-hold","tests/track_gap.py","--short")
     if failed:
         raise SystemExit("Failed checks: " + ", ".join(failed))

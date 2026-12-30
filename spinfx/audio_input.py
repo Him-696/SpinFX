@@ -47,7 +47,9 @@ def _mono(data: bytes, depth: int = 16, channels: int = 1) -> np.ndarray:
     if channels == 1:
         return a
     stereo = a.reshape(-1, 2)
-    mono = stereo.mean(axis=1)
+    # A two-channel sum has the same float32 rounding as the row mean.
+    # Avoid invoking a general reduction for each individual sample.
+    mono = (stereo[:, 0] + stereo[:, 1]) * np.float32(0.5)
     # Opposite-phase channels cancel on summation. For this exceptional
     # case analyse one channel. Original stereo sent to speakers is untouched.
     if mono @ mono < 0.005 * (a @ a):

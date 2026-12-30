@@ -15,6 +15,7 @@ from unittest.mock import patch
 import numpy as np
 from aiohttp.test_utils import TestClient, TestServer
 from closed_studio import SpinFX, application, validate_config, Sink, until
+from clock_probe import clock_probe
 import bt_feed
 import bt_pair
 
@@ -31,6 +32,11 @@ async def signal(node):
 
 
 async def run(root):
+    async with clock_probe() as report:
+        await _run(root, report)
+
+
+async def _run(root, report):
     loop = asyncio.get_running_loop()
     with ExitStack() as stack:
         radio = stack.enter_context(
@@ -80,29 +86,35 @@ async def run(root):
                 await until(lambda: not studio.clients)
                 cutoff = time.monotonic()
                 await asyncio.sleep(32)
-                assert not studio.clients and studio.engine.worker.is_alive()
-                assert studio.audio.status()["source"] == "bluetooth"
+                running = not studio.clients and studio.engine.worker.is_alive()
+                source = studio.audio.status()["source"]
                 await studio.bluetooth.command({"action": "off"})
-                radio.open.assert_not_awaited()
-                assert not studio.bluetooth.status()["enabled"]
+                disabled = not studio.bluetooth.status()["enabled"]
                 active = [t for t, d in sink.frames if t < cutoff]
                 frames = [(t, d) for t, d in sink.frames if t >= cutoff]
-                gaps = np.diff([t for t, _ in frames])
+                arrivals = [t for t, _ in frames]
+                gaps = np.diff(arrivals)
                 distinct = len(set(d[10:] for _, d in frames))
-                assert all(len(data) == 550 and data[0] & 1 for _, data in frames)
-                assert len(frames) > 1440 and distinct > 120
+                observer = await report(arrivals)
                 print(
                     json.dumps(
                         dict(
                             frames=len(frames),
                             distinct=distinct,
                             before_fps=round(1 / np.mean(np.diff(active)), 2),
-                            after_fps=round(1 / np.mean(gaps), 2),
-                            p95_gap_ms=round(1000 * np.percentile(gaps, 95), 2),
-                            max_gap_ms=round(1000 * max(gaps), 2),
+                            after_fps=round(1 / np.mean(gaps), 2) if gaps.size else None,
+                            p95_gap_ms=round(1000 * np.percentile(gaps, 95), 2) if gaps.size else None,
+                            max_gap_ms=round(1000 * max(gaps), 2) if gaps.size else None,
+                            observer=observer,
                         )
-                    )
+                    ), flush=True
                 )
+                assert running and source == "bluetooth"
+                radio.open.assert_not_awaited()
+                assert disabled
+                assert all(len(data) == 550 and data[0] & 1 for _, data in frames)
+                assert len(frames) > 1440, f"Received {len(frames)} frames after closing Studio"
+                assert distinct > 120, f"Received {distinct} distinct frames after closing Studio"
         finally:
             await studio.close()
             receiver.close()
