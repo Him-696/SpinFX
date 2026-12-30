@@ -69,4 +69,6 @@ Use the form that best fits your idea or question. For timing issues include the
 
 [LedFx](https://github.com/LedFx/LedFx) inspired SpinFX. Thank you to A. Hodges and the LedFx community for showing how much music you can bring out of a strip of lights. SpinFX has its own lighting engine and runs independently.
 
+The Bluetooth input in the Home Assistant app uses [ToothSpin](https://github.com/eknoes/toothspin). Thanks to [eknoes](https://github.com/eknoes) and the ToothSpin contributors for making it possible to send audio from a phone, tablet or TV box to SpinFX over Bluetooth. See the [source credits and changes](spinfx/NOTICE.md#embedded-toothspin-080).
+
 SpinFX is distributed under the [GNU General Public License v3](LICENSE.txt). See [Notices](spinfx/NOTICE.md) for the embedded ToothSpin code, fonts and project credits.
