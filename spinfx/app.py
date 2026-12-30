@@ -1,4 +1,4 @@
-"""SpinFX 1.3 • local application and optional Home Assistant ingress."""
+"""SpinFX 1.4 • local application and optional Home Assistant ingress."""
 
 import asyncio, json, os, copy, logging, time, base64
 from pathlib import Path
@@ -21,13 +21,13 @@ from audio_input import _server_url
 from bluetooth_bridge import BluetoothBridge
 from receivers import Receivers, TOOTHSPIN_NAME
 from dsp import KEYS
-import composer, govee
+import composer, govee, companion
 from discovery import discover_addresses
 from retired import RETIRED
 import collection
 from latency import Latency
 
-VERSION = "1.3.0"
+VERSION = "1.4.0"
 ROOT = Path(__file__).parent / "studio"
 NAMES = {e["id"]: e["name"] for e in EFFECTS}
 PRESET_KEYS = (
@@ -208,29 +208,33 @@ class SpinFX:
         )
 
     async def commit(self, data):
-        validate_config(data)
         async with self.lock:
-            if self.cfg["revision"] != data["revision"]:
-                raise web.HTTPConflict(
-                    text="This project changed in another tab. Reload and try again."
-                )
-            locked = [o for o in self.cfg["outputs"] if o["native"]]
-            for o in data["outputs"]:
-                for prev in locked:
-                    if o["id"] == prev["id"] or (o["host"] and o["host"] == prev["host"]):
-                        require(not o["enabled"], "Leave WLED native mode before starting output.")
-                        require(o["host"] == prev["host"] and o["protocol"] == "wled",
-                                "Leave WLED native mode before changing the controller.")
-            data["revision"] += 1
-            await asyncio.to_thread(write_file, self.path, data)
-            old = self.cfg
-            self.cfg = data
-            self.migration = None
-            self.engine.update(data["outputs"], data["analysis"])
-            if data["audio"] != old["audio"]:
-                await self.audio.reconfigure(self.audio_settings(data))
-                if self.ingress:
-                    await self.bluetooth.change_server(data["audio"]["server_url"])
+            await self.commit_locked(data)
+
+    async def commit_locked(self, data):
+        """Serialise Studio drafts and companion read/modify/write operations."""
+        validate_config(data)
+        if self.cfg["revision"] != data["revision"]:
+            raise web.HTTPConflict(
+                text="This project changed in another tab. Reload and try again."
+            )
+        locked = [o for o in self.cfg["outputs"] if o["native"]]
+        for o in data["outputs"]:
+            for prev in locked:
+                if o["id"] == prev["id"] or (o["host"] and o["host"] == prev["host"]):
+                    require(not o["enabled"], "Leave WLED native mode before starting output.")
+                    require(o["host"] == prev["host"] and o["protocol"] == "wled",
+                            "Leave WLED native mode before changing the controller.")
+        data["revision"] += 1
+        await asyncio.to_thread(write_file, self.path, data)
+        old = self.cfg
+        self.cfg = data
+        self.migration = None
+        self.engine.update(data["outputs"], data["analysis"])
+        if data["audio"] != old["audio"]:
+            await self.audio.reconfigure(self.audio_settings(data))
+            if self.ingress:
+                await self.bluetooth.change_server(data["audio"]["server_url"])
 
     async def bluetooth_control(self, r):
         if not self.ingress or r.remote != "172.30.32.2" or not r.app[INGRESS]:
@@ -519,7 +523,7 @@ def application(studio, ingress=False):
             "plex-regular.woff2", "plex-bold.woff2", "barlow-bold.woff2",
             "console.css",
             "inspector.js", "inspector.css",
-            "connections.js", "connections.css",
+            "connections.js", "connections.css", "feedback.js", "feedback.css", "strips.js", "strips.css",
             "performance.js", "performance.css",
             "logo.svg",
             "gallery.js",
@@ -539,6 +543,7 @@ def application(studio, ingress=False):
 
     app.add_routes(
         [
+            *companion.routes(studio, VERSION),
             web.get("/", asset),
             web.get("/{asset}", asset),
             web.get("/api/state", studio.state),

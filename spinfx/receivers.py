@@ -162,6 +162,9 @@ class Receivers:
                 "sample_rate",
                 "blocks",
                 "drops",
+                "late_drops",
+                "queue_drops",
+                "peak_playout_late_ms",
                 "queued",
                 "decode_errors",
             ):

@@ -1,12 +1,26 @@
-# SpinFX 1.3.0 · Community beta
+# SpinFX 1.4.0 · Release candidate
+
+**Testing in progress.** This branch contains the next build. Timing checks are still open. The [current public app](https://github.com/Him-696/SpinFX) and [test results](VALIDATION.md) are available separately. The installation button below follows the public app.
 
 ![SpinFX Studio showing Keyhole with a simulated audio input](docs/hero.png)
 
 Send a beam along a strip on each kick. Give the bass a second strip and let the vocals change the colour of a lamp. SpinFX listens to one audio feed and lets you choose what each light follows.
 
-[Read the full manual here](docs/README.md) · [Illustrated PDF](docs/SpinFX-1.3.0-Manual.pdf) · [Offline manual (HTML)](docs/SpinFX-1.3.0-Manual.html) · [Desktop source (ZIP)](desktop/SpinFX-Desktop-1.3.0-Source.zip) · [Release notes](spinfx/CHANGELOG.md)
+[Read the full manual here](docs/README.md) · [Illustrated PDF](docs/SpinFX-1.4.0-Manual.pdf) · [Offline manual (HTML)](docs/SpinFX-1.4.0-Manual.html) · [Desktop source (ZIP)](desktop/SpinFX-Desktop-1.4.0-Source.zip) · [Release notes](spinfx/CHANGELOG.md)
 
 Download the HTML file and open it in a browser to use the offline manual. The desktop download contains source code for a separate installation. Home Assistant users can install the app directly from this repository.
+
+## One controller, three different effects
+
+Say your Dig-Quad drives three 60-LED runs. Choose **Outputs → Strip effects → Split into strips**, add a third strip and select **Divide evenly**. Now try this.
+
+| LEDs | Effect | Listen for |
+|---|---|---|
+| 1–60 | Crossfire in Studio | Kick |
+| 61–120 | Energy | Bass |
+| 121–180 | Wet Ink | Mids and treble |
+
+Reverse the middle strip if the wiring runs the other way. Gaps stay dark. Strip 1 follows Studio and Creator. Up to seven more strips can each use a built-in strip effect. They share the controller’s palette, gains and brightness. For separate palettes, pick a different controller at the top of Studio and apply a look there.
 
 ## What you can make
 
@@ -18,7 +32,7 @@ Studio includes 86 strip effects and 14 matrix effects. Creator lets you combine
 
 ## Try it on a computer
 
-The [desktop source preview](desktop/SpinFX-Desktop-1.3.0-Source.zip) uses the same Studio and lighting engine. Extract it and read its README before launching. It requires 64-bit Python 3.12. Linux x86-64 passed local tests with the dependencies already installed. Windows and macOS still need native testing. The Home Assistant edition is the route for ToothSpin hosting and mobile control.
+The [desktop source preview](desktop/SpinFX-Desktop-1.4.0-Source.zip) uses the same Studio and lighting engine. Extract it and read its README before launching. It requires 64-bit Python 3.12. Linux x86-64 passed local tests with the dependencies already installed. Windows and macOS still need native testing. The Home Assistant edition is the route for ToothSpin hosting and mobile control.
 
 ## Before installing
 
@@ -26,7 +40,7 @@ This is an **experimental community app** for Home Assistant OS on 64-bit x86 or
 
 **Already running a local SpinFX app?** This repository installs a **separate app** with its own data and Sendspin player. The local app's presets and settings do not transfer automatically. Read [Switching installations](#switching-installations) before you start either copy.
 
-**Timing is still under test.** A local test recorded a 351.6 ms gap between received lighting packets during a session that included pauses. That measures traffic at the receiver. It cannot tell you the delay at a physical strip. Test your own track changes before relying on this build for a show.
+**Timing in 1.4.0.** The scheduler skips expired audio after a pause. Diagnostics separates late blocks from queue overflow. The [test report](VALIDATION.md) includes track changes and frame gaps. Check your own lights before a show.
 
 ## Install on Home Assistant OS
 
@@ -40,6 +54,12 @@ The button opens the repository dialogue. You can also add it manually with `htt
 4. Choose **Start**, then **Open Web UI**. Set up audio and lights inside SpinFX. **Start on boot** is off by default.
 
 The repository installs the app only. You can use Studio without installing a Home Assistant Core integration. See the [Home Assistant repository guide](https://contributors.home-assistant.io/apps/guides/repository/) for how the app store handles repository addresses.
+
+## Add dashboard controls
+
+[![Add SpinFX Companion to Home Assistant](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Him-696&repository=SpinFX-Companion&category=integration)
+
+Run the app first. On Home Assistant 2026.11 or later, add the separate [SpinFX Companion](https://github.com/Him-696/SpinFX-Companion) as a custom Marketplace repository. Choose **Devices & services → Add integration → SpinFX Companion**. Keep the local address. Add a preset selector, brightness slider and output switch for each room. See the companion guide for automations and controller latency alerts.
 
 ## Try one track
 
@@ -63,7 +83,7 @@ If you are moving from a local install or another repository, first save your dr
 
 [Report a bug](https://github.com/Him-696/SpinFX/issues/new?template=01-bug.yml) · [Request an effect](https://github.com/Him-696/SpinFX/issues/new?template=02-effect.yml) · [Suggest a feature](https://github.com/Him-696/SpinFX/issues/new?template=03-feature.yml) · [Share feedback](https://github.com/Him-696/SpinFX/issues/new?template=04-feedback.yml) · [Get help](https://github.com/Him-696/SpinFX/issues/new?template=05-support.yml)
 
-Use the form that best fits your idea or question. For timing issues include the effect, controller type, audio route and steps that reproduce the problem. Issues are public. Please keep full diagnostic reports, network addresses and pairing details private.
+Open **Feedback** in the app to prepare a draft with an optional timing summary. Copy it, review it and submit it yourself on GitHub. Issues are public. Please keep full diagnostic reports, network addresses and pairing details private.
 
 ## Licence and credits
 

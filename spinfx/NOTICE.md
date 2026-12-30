@@ -1,4 +1,4 @@
-# SpinFX 1.3.0
+# SpinFX 1.4.0
 
 This distribution is provided under the GNU General Public License version 3. See LICENSE.txt. The interface ships offline webfonts derived from IBM Plex Sans (repacked under the internal name Spin Console Text) and Barlow Condensed. The copyright notices and SIL Open Font License are in studio/ibm-plex-sans-OFL.txt and studio/barlow-condensed-OFL.txt.
 
@@ -6,7 +6,11 @@ SpinFX renders its own frames. The native WLED interpretations follow the concep
 
 The separate Python packages, system utilities, codecs and container components installed at build time retain their respective licences and copyright notices.
 
-Historical attribution retained from the predecessor distribution — LedFx, Copyright (C) 2018 A. Hodges. SpinFX 1.3.0 has its own executable, renderer, scheduler, settings and UI. The predecessor's engine, build overlay, server and web app are absent. The project preserves the earlier SpinFX licence and attribution.
+## Inspiration and project history
+
+[LedFx](https://github.com/LedFx/LedFx) inspired SpinFX. Thank you to A. Hodges and the LedFx community for showing how much music you can bring out of a strip of lights. SpinFX has its own lighting engine and runs independently.
+
+Historical attribution retained from the predecessor distribution — LedFx, Copyright (C) 2018 A. Hodges. SpinFX 1.4.0 has its own executable, renderer, scheduler, settings and UI. The predecessor's engine, build overlay, server and web app are absent. The project preserves the earlier SpinFX licence and attribution.
 
 ## Embedded ToothSpin 0.8.0
 

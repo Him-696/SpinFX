@@ -10,6 +10,7 @@ from dsp import Analyser, mix
 MODS = (fx_original, fx_studio, fx_wled, fx_linear, fx_panel, fx_ensemble)
 EFFECTS = [e for m in MODS for e in m.EFFECTS]
 DRAW = {e["id"]: m.render for m in MODS for e in m.EFFECTS}
+STRIP_EFFECTS = frozenset(e["id"] for e in EFFECTS if e["layout"] == "strip")
 assert len(DRAW) == len(EFFECTS)
 COLOURS = ["#6352ff", "#bf60ff", "#ff719c", "#ffa070", "#ffeca9"]
 DEFAULT = dict(
@@ -87,7 +88,8 @@ def local(addr):
 
 def validate(o):
     require(
-        type(o) is dict and o.keys() == DEFAULT.keys(), "Incomplete output settings."
+        type(o) is dict and o.keys() - {"strips"} == DEFAULT.keys(),
+        "Incomplete output settings.",
     )
     require(
         type(o["protocol"]) is str and o["protocol"] in ("wled", "govee"),
@@ -120,7 +122,7 @@ def validate(o):
         require(type(o[key]) is int and lo <= o[key] <= hi, f"Check {key} ({lo}–{hi}).")
     require(o["pixels"] % o["rows"] == 0, "Rows must divide the pixel count exactly.")
     require(
-        o["effect"] in DRAW and o["mode"] in PROFILES,
+        type(o["effect"]) is str and o["effect"] in DRAW and o["mode"] in PROFILES,
         "Unknown effect or colour profile.",
     )
     require(
@@ -162,7 +164,65 @@ def validate(o):
         require(o["host"] == "", "Check host.")
     composer.validate(o["composition"])
     tune.validate(o)
+    if "strips" in o:
+        _validate_strips(o)
     return o
+
+
+def _validate_strips(o):
+    parts = o["strips"]
+    require(type(parts) is list, "Check the strip list.")
+    if not parts:
+        return
+    require(2 <= len(parts) <= 8, "Use two to eight strips or turn off the split.")
+    require(
+        o["protocol"] == "wled" and not o["native"] and o["rows"] == 1,
+        "Split strips require a single row in WLED streaming mode.",
+    )
+    require(not o["device"]["segments"].strip(), "Clear the existing strip ranges first.")
+    used = []
+    for i, part in enumerate(parts):
+        require(
+            type(part) is dict and part.keys() == {"start", "end", "effect", "bands"},
+            "Each strip needs two endpoints, an effect and a band selection.",
+        )
+        require(
+            all(type(part[k]) is int and 1 <= part[k] <= o["pixels"] for k in ("start", "end")),
+            f"Check both endpoints for strip {i+1}.",
+        )
+        lo, hi = sorted((part["start"], part["end"]))
+        require(
+            all(hi < left or lo > right for left, right in used),
+            f"Strip {i+1} overlaps another strip.",
+        )
+        used.append((lo, hi))
+        require(
+            type(part["bands"]) is int and 1 <= part["bands"] <= 15,
+            f"Select at least one sound band for strip {i+1}.",
+        )
+        key = part["effect"]
+        if i == 0:
+            require(key == "studio", "The first strip follows Studio.")
+        else:
+            require(type(key) is str and key in STRIP_EFFECTS,
+                    f"Choose an LED strip effect for strip {i+1}.")
+
+
+def _strip_fade_ok(old, new):
+    """Never replay a split frame across a remap, mute or lower brightness."""
+    before, after = old.get("strips", ()), new.get("strips", ())
+    if not before and not after:
+        return True
+    return (
+        len(before) == len(after)
+        and new["brightness"] >= old["brightness"]
+        and new["gains"] == old["gains"]
+        and all(
+            a[k] == b[k]
+            for a, b in zip(before, after)
+            for k in ("start", "end", "bands")
+        )
+    )
 
 
 def colour(o):
@@ -200,6 +260,22 @@ def view(frame):
 class Look:
     def __init__(self, o):
         self.o = validate(o)
+        self.master = 1.0
+        self.elapsed = 0.0
+        self.parts = []
+        if o.get("strips"):
+            # Each range has its own motion, detector, delay, trails and RNG.
+            # Plan slices once. All ranges share one device and one DDP clock.
+            base = dict(o)
+            del base["strips"]
+            for part in o["strips"]:
+                start, end = part["start"], part["end"]
+                lo, hi = sorted((start, end))
+                local = dict(base, pixels=hi - lo + 1, react_bands=part["bands"])
+                if part["effect"] != "studio":
+                    local.update(effect=part["effect"], composition={}, details={})
+                self.parts.append((slice(lo - 1, hi), start > end, Look(local)))
+            return
         self.params = {**o, "palette": colour(o)}
         self.state = {}
         self.sound = sound.Response(o["sound"], o["react_bands"], o["gains"])
@@ -209,11 +285,38 @@ class Look:
         self.motion = tune.Motion(o, self.params["palette"])
         self.mapping = tune.indices(o)
         self.turns = int(o["device"]["rotate"]) // 90 if o["rows"] > 1 else 0
-        self.master = 1.0
-        self.elapsed = 0.0
+
+    def controls(self, o):
+        """Apply live control changes without resetting any animation."""
+        self.o = o
+        controls = dict(brightness=o["brightness"], fps=o["fps"], device=o["device"])
+        if self.parts:
+            for _, _, look in self.parts:
+                look.controls(dict(look.o, **controls))
+        else:
+            self.params.update(controls)
+
+    def skip(self, seconds):
+        if self.parts:
+            for _, _, look in self.parts:
+                look.skip(seconds)
+        else:
+            self.sound.skip(seconds)
 
     def render(self, a, dt, preview=False):
         o = self.o
+        if self.parts:
+            image = None
+            for section, reverse, look in self.parts:
+                look.master = self.master
+                pixels = look.render(a, dt, preview)
+                if image is None:
+                    # Keep the Studio meters local to the first strip. Never
+                    # reuse the previous frame as the background for gaps.
+                    self.mixed, self.elapsed = look.mixed, look.elapsed
+                    image = np.zeros((o["pixels"], pixels.shape[1]), dtype=np.uint8)
+                image[section] = pixels[::-1] if reverse else pixels
+            return image
         n, r, key = o["pixels"], o["rows"], o["effect"]
         tuned = self.sound.apply(a, dt)
         # With a custom selection the gains have already been applied to
@@ -292,7 +395,7 @@ class Output:
         self.previous = None
         self.next = self.ideal = self.draw_floor = 0.0
         self.last = None
-        self.pending = False
+        self.pending = None
         self.govee = None
         if self.o["protocol"] == "govee":
             from govee import Sender
@@ -306,10 +409,15 @@ class Output:
         if o["native"] or not o["enabled"]:
             return
         if held:
-            self.pending = False
+            self.pending = None
+            if o.get("strips"):
+                self.fading = self.previous = None
             self.health.release(now)
             return
-        self.pending |= a["onset"]
+        # A queued onset is useful between two output ticks, never as a
+        # second beat after the host has paused. Keep a fresh onset at wake.
+        if a["onset"]:
+            self.pending = now
         if now < self.next:
             return
         # A control-only edit keeps the running animation, sequence and clock.
@@ -317,12 +425,10 @@ class Output:
         if self.look.o is not o:
             if self.look.o["brightness"] != o["brightness"]:
                 self.fading = None
-            self.look.o = o
-            self.look.params.update(
-                brightness=o["brightness"], fps=o["fps"], device=o["device"]
-            )
-        a = dict(a, onset=self.pending)
-        self.pending = False
+            self.look.controls(o)
+        a = dict(a, onset=self.pending is not None and now - self.pending <= 0.08)
+        self.pending = None
+        gap = now - self.last if self.last is not None else None
         interval = 1 / o["fps"]
         # Keep a phase clock separate from the guard on actual dispatch.
         # Never accumulate work when the host misses more than one frame.
@@ -340,13 +446,17 @@ class Output:
             correction = (0.006 - age + interval / 2) % interval - interval / 2
             self.next += max(-0.00032, min(0.00032, correction * 0.075))
         self.ideal = self.next
-        dt = min(0.08, now - self.last) if self.last else interval
-        if self.last and now - self.last > 0.25:
-            # A delayed frame resets the animation's state, but global dimming persists.
+        dt = min(0.08, gap) if gap is not None else interval
+        if gap is not None and (gap >= 1 or (self.health.released and gap > 0.25)):
+            # Reinitialise after a real stop or a long suspension, not a
+            # brief scheduling stall in the middle of a continuous effect.
             fresh = Look(o)
             fresh.master = self.look.master
             self.look = fresh
             self.previous = None
+        elif gap is not None and gap > dt:
+            # Bound the animation step, but keep audio delay in wall time.
+            self.look.skip(gap - dt)
         try:
             started = time.monotonic()
             image = self.look.render(a, dt)
@@ -443,7 +553,9 @@ class Engine:
 
     @staticmethod
     def same_animation(a, b):
-        mutable = {"brightness", "name", "fps", "device"}
+        if a.get("strips", []) != b.get("strips", []):
+            return False
+        mutable = {"brightness", "name", "fps", "device", "strips"}
         if any(a[k] != b[k] for k in a if k not in mutable):
             return False
         return all(
@@ -494,6 +606,7 @@ class Engine:
                     and now - prior.last < 0.25
                     and prior.look.master == opts["master"] * 0.01
                     and o["device"]["fade_ms"]
+                    and _strip_fade_ok(prior.o, o)
                     and o["enabled"]
                     and prior.o["enabled"]
                     and all(

@@ -115,7 +115,7 @@
       const o=api.target(),p=copy(work),panel=p.composition.layout==='matrix';
       p.composition.name=usable(p.composition.name)?p.composition.name.trim():'New effect';
       if(solo>=0)p.composition.layers.forEach((l,i)=>l.mute=i!==solo);
-      return {...o,...p,host:'',enabled:false,
+      return {...o,...p,host:'',enabled:false,strips:[],
         pixels:panel?(o.rows>1?o.pixels:512):(o.rows===1?o.pixels:180),rows:panel?(o.rows>1?o.rows:16):1,
         device:{...o.device,segments:'',rotate:'0',vertical:false},serpentine:false};
     }

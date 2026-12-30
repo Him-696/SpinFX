@@ -15,6 +15,9 @@
   const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
   const audible = o => o.gains.reduce((mask, gain, i) => gain ? mask | (1 << i) : mask, 0) & o.react_bands;
 
+  // The strip 1 mask drives the band buttons. Mute acts on the entire output.
+  const anyAudible = o => audible(o) || o.strips?.slice(1).some(part =>
+    o.gains.some((gain,i)=>gain && (part.bands & (1<<i))));
   function element(tag, parent, className, text) {
     const e = document.createElement(tag);
     if (className) e.className = className;
@@ -238,7 +241,7 @@
       const name = o.composition?.name || effect?.name || o.effect;
       id.setAttribute('aria-describedby', 'mx-caption-' + o.id);
       caption.id = 'mx-caption-' + o.id;
-      const label = element('span', caption, 'mxEffect', kind + ' · ' + name);
+      const label = element('span', caption, 'mxEffect', kind + (o.strips?.length?' · Strip 1 of '+o.strips.length:'') + ' · ' + name);
       label.title = name;
       if (!o.host) element('span', identity, 'mxProblem', 'Set up address ↘');
       const bank = element('div', row, 'mxBank');
@@ -265,12 +268,15 @@
       });
       const tools = element('div', row, 'mxTools');
       const mute = button(tools, 'mxMute', 'Mute', () => {
-        if (audible(o)) {
+        if (anyAudible(o)) {
           priorGains.set(o.id, [...o.gains]);
           o.gains = [0, 0, 0, 0];
         } else {
           if (!o.gains.some(Boolean)) o.gains = [...(priorGains.get(o.id) || unity)];
-          if (!audible(o)) for (const lane of indices(o.react_bands)) o.gains[lane] = 1;
+          if (!anyAudible(o)) {
+            const selected = (o.strips || []).slice(1).reduce((m,part)=>m|part.bands,o.react_bands);
+            for (const lane of indices(selected)) o.gains[lane] = 1;
+          }
         }
         change();
       });
@@ -329,13 +335,16 @@
         adjust.hidden = !active;
         levels.setAttribute('aria-expanded', String(active));
         gains.forEach((f, k) => f(o.gains[k]));
-        mute.textContent = mask ? 'Mute' : 'Unmute';
-        mute.classList.toggle('mxOff', !mask);
-        mute.title = mask ? 'Set all four light response gains to zero' :
+        const live = anyAudible(o);
+        mute.textContent = live ? 'Mute' : 'Unmute';
+        mute.classList.toggle('mxOff', !live);
+        mute.title = live ? 'Set all four light response gains to zero' :
           priorGains.has(o.id) ? 'Restore previous gains in this tab' : 'Restore light response at 100% gain';
         route = mask ? routing(o, effect, mask, defaults) : null;
         const notes = [];
-        if (!mask) notes.push(o.protocol === 'govee' ? 'Band response muted. The lamp can keep its last colour.' :
+        if(o.strips?.length) notes.push('Bands and roles affect strip 1. Gains and brightness affect all '+o.strips.length+' strips.');
+        if (!mask && live) notes.push('Strip 1 has zero gain. Other strips can still respond.');
+        else if (!mask) notes.push(o.protocol === 'govee' ? 'Band response muted. The lamp can keep its last colour.' :
           'Band response muted. Background light may remain.');
         else {
           const silent = o.react_bands & ~mask;

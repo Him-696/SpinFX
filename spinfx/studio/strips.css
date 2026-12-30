@@ -1,0 +1,43 @@
+#controllerGuide,#stripPanel p {font-size:14px;line-height:1.5;color:var(--muted);margin:6px 0 0}
+#controllerGuide {margin:0 0 15px}
+#controllerActions {margin-top:15px;gap:14px}
+#stripPanel,#stripHint {scroll-margin-top:104px;margin-top:14px;padding:19px;border:1px solid var(--rule);border-radius:10px;background:var(--slate)}
+#stripHint,.stripHead,.stripTools {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+#stripHint {margin:0 0 13px;padding:10px 14px;color:var(--label);font-size:14px}
+#stripHint span {flex:1 1 180px}
+#stripEdit,#stripToggle,#stripAdd {color:var(--signal)}
+#stripPanel button,#stripEdit,#controllerActions button {min-height:44px}
+#stripTitle {display:flex;align-items:center;gap:9px;font:700 23px/1.1 var(--display);text-transform:uppercase;margin:0}
+#stripTitle svg {width:21px;height:21px;color:var(--signal)}
+#stripPanel>.stripHead>div {flex:1 1 300px}
+#stripToggle {flex:0 1 auto}
+#stripRail {position:relative;margin:18px 0 10px;overflow:hidden;height:27px;border-radius:5px;background:repeating-linear-gradient(-45deg,var(--rule) 0 2px,var(--black) 2px 8px)}
+#stripRail span {position:absolute;top:0;bottom:0;text-align:center;line-height:27px;font-size:13px;font-weight:700;color:var(--black);border-right:2px solid var(--slate);overflow:hidden;white-space:nowrap}
+#stripStatus {font-size:14px;color:var(--label);font-variant-numeric:tabular-nums}
+#stripStatus.rangeError {color:var(--kick);font-weight:700}
+#stripRows {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,306px),1fr));gap:12px;margin:13px 0}
+.stripCard {background:var(--carbon);border:1px solid var(--rule);border-top:3px solid var(--run);border-radius:8px;padding:12px 14px;min-width:0;display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.stripCard .stripHead {justify-content:start;min-height:44px}
+.stripCard strong {font-size:17px;color:var(--run)}
+.stripCount {color:var(--muted);font-size:13px}
+.stripCard .stripRemove {margin-left:auto;background:none;border-color:transparent;padding:6px 3px;color:var(--label)}
+.stripBounds {display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}
+.stripBounds label {display:grid;gap:5px;color:var(--muted);font-size:13px;min-width:0}
+.stripBounds input {min-width:0;width:100%;font:400 16px Studio,sans-serif;letter-spacing:0;min-height:44px;padding:7px;border:1px solid var(--stroke);background:var(--slate);border-radius:6px;color:var(--white)}
+.stripBounds input:invalid {border-color:var(--kick)}
+.stripBounds .stripReverse {padding:7px 9px}
+.stripCard .choiceTrigger,.stripPrimary {width:100%;max-width:100%;min-width:0;min-height:44px;line-height:1.4}
+.stripPrimary {font-size:14px;font-weight:700;display:flex;align-items:center;overflow-wrap:anywhere;padding:8px 11px;border:1px dashed var(--stroke);border-radius:6px;color:var(--label)}
+.stripBank {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.stripBank button {min-width:0;padding:5px 1px;font-size:13px}
+.stripBank button[aria-pressed=true] {color:var(--signal);border-color:var(--signal-line);background:var(--signal-bed)}
+#stripPanel #stripTip {font-size:13px}
+body.large #stripHint {display:none}
+@media (max-width:540px) {
+  #stripPanel {padding:12px}
+  #stripToggle,.stripTools {width:100%}
+  .stripTools button {flex:1;padding-inline:4px;font-size:13px}
+  .stripCard {padding:8px}
+  .stripBank button {font-size:12px}
+  .stripCard .stripHead {gap:7px}
+}

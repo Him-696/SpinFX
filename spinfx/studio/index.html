@@ -2,11 +2,14 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#101012"><title>SpinFX • Studio</title>
 <link rel="icon" href="logo.svg"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="advanced.css"><link rel="stylesheet" href="design.css"><link rel="stylesheet" href="studio-one.css"><link rel="stylesheet" href="studio-next.css"><link rel="stylesheet" href="creator.css"><link rel="stylesheet" href="mixer.css">
-<link rel="stylesheet" href="console.css"><link rel="stylesheet" href="connections.css"><link rel="stylesheet" href="inspector.css"><link rel="stylesheet" href="performance.css"></head>
+<link rel="stylesheet" href="console.css"><link rel="stylesheet" href="connections.css"><link rel="stylesheet" href="inspector.css"><link rel="stylesheet" href="performance.css"><link rel="stylesheet" href="feedback.css"><link rel="stylesheet" href="strips.css"></head>
 <body>
-<header><div class="wrap bar"><div class="brand"><img src="logo.svg" alt="" width="36" height="36"><b>Spin<span>FX</span></b><small aria-label="Version 1.3.0">1.3.0</small></div>
+<header><div class="wrap bar"><div class="brand"><img src="logo.svg" alt="" width="36" height="36"><b>Spin<span>FX</span></b><small aria-label="Version 1.4.0">1.4.0</small></div>
 <nav id="nav" aria-label="SpinFX"><button class="on" data-page="studio" aria-current="page"><i data-icon="layers"></i>Studio</button><button data-page="creator"><i data-icon="pen"></i>Creator</button><button data-page="audio"><i data-icon="wave"></i>Audio</button><button data-page="advanced" id="advancedToggle"><i data-icon="settings"></i>Advanced</button><button data-page="lights"><i data-icon="lamp"></i>Outputs</button><button data-page="signal"><i data-icon="pulse"></i>Diagnostics</button></nav>
-<div class="connection" id="connect">Starting</div></div></header>
+<div class="connectTools"><div class="connection" id="connect">Starting</div>
+<button type="button" id="feedbackOpen" aria-label="Feedback and support" aria-haspopup="dialog" title="Feedback and support">
+<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M6 19H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3h-7l-6 3zM6 11h2l2-4 3 8 2-4h3"/></svg><span>Feedback</span></button>
+</div></div></header>
 <main class="wrap">
 <aside id="migration" hidden role="status"><strong>Effect library updated</strong><p id="migrationMessage"></p><button id="dismissMigration">Dismiss</button></aside>
 <div class="toolbar"><div class="row"><span class="eyebrow" id="topLabel">OUTPUT</span><select id="target" aria-label="Select output"></select><span id="outputSummary" class="sub"></span><button id="setup" class="icon" aria-label="Edit output" title="Edit output"><i data-icon="settings"></i></button></div>
@@ -17,6 +20,7 @@
   <button id="linkFix">How to fix it</button>
 </aside>
 <section id="studio">
+<div id="stripHint" hidden><span></span><button type="button" id="stripEdit">Edit strips</button></div>
 <div class="workspace">
 <div class="monitor">
 <div class="monitorTop"><div class="row"><i data-icon="screen"></i><strong>Preview</strong><span id="viewNote"></span></div>
@@ -170,6 +174,7 @@
 </section>
 <section id="lights" hidden>
 <div class="heading"><div><h1>Outputs</h1><p id="outSub"></p></div><button id="add">+ Add output</button></div>
+<p id="controllerGuide">Each controller can have its own look. Select an output above, choose an effect in Studio and apply it. To run several effects on one WLED controller, use Strip effects below.</p>
 <div id="roomMixer"></div>
 <details class="panel" id="nativeMode" hidden>
 <summary>WLED native effects <span id="nativeStatus"></span></summary>
@@ -202,7 +207,20 @@
 <details class="tuningSheet"><summary>Advanced output settings</summary><div id="deviceSettings"></div>
 <label>Strip ranges<input id="segments" maxlength="384" placeholder="All LEDs"></label>
 <small>Count from 1. Try 1-60,120-61 for two opposite runs. Unlisted LEDs receive black. Leave blank for panels.</small></details>
-<div class="row spread"><button id="remove" class="danger">Remove</button><button class="primary" id="saveOutput">Save output</button></div></div></div>
+</div></div>
+<section id="stripPanel" class="panel" aria-labelledby="stripTitle">
+<div class="stripHead"><div><h2 id="stripTitle"><i data-icon="wave"></i>Strip effects</h2>
+<p id="stripInfo">Use a different effect and sound mix on each run of LEDs.</p></div>
+<button id="stripToggle" type="button" aria-expanded="false" aria-controls="stripWorkspace">Split into strips</button></div>
+<div id="stripWorkspace" hidden>
+<div id="stripRail" aria-hidden="true"></div>
+<div class="stripHead"><span id="stripStatus" role="status" tabindex="-1"></span>
+<div class="stripTools"><button type="button" id="stripEven">Divide evenly</button><button type="button" id="stripAdd">+ Add strip</button></div></div>
+<div id="stripRows"></div>
+<p id="stripTip">Count LEDs from 1 in WLED order. The start and end LEDs both light up. Reverse a run to change its direction. Unassigned LEDs stay dark. Save output, then start the lights again.</p>
+</div>
+</section>
+<div class="row spread" id="controllerActions"><button id="remove" class="danger">Remove</button><button class="primary" id="saveOutput">Save output</button></div>
 </section>
 <section id="audio" hidden><div class="heading"><h1>Audio</h1><span class="tag" id="audioState">Idle</span></div>
 <div class="panel inputBar"><div><small>Live input</small><strong id="inputRead">Waiting for sound</strong></div><div id="levels"></div></div>
@@ -299,6 +317,8 @@
 <button id="share">Share tab audio</button><small id="shareHint"></small>
 </div></div></section>
 <section id="signal" hidden><div class="heading"><h1>Diagnostics</h1><button id="report">Copy report</button></div>
+<div id="feedbackStrip"><span><b>Sharing a problem?</b> Copy report can include device names and addresses. For a public issue, use the short timing summary instead.</span>
+<button type="button" id="feedbackBug" aria-haspopup="dialog">Report a bug</button></div>
 <div class="stats" id="health"><div>Input<strong id="inputStat">—</strong></div><div>Sending<strong id="fpsStat">—</strong></div><div>Longest gap<strong id="gapStat">—</strong></div><div>Audio drops<strong id="dropStat">—</strong></div></div>
 <section class="panel sheet" id="linkPanel" aria-labelledby="linkTitle">
 <div class="linkTop"><h2 id="linkTitle"><i data-icon="pulse"></i>Controller latency</h2>
@@ -318,7 +338,7 @@
 <li><b>Check the controller.</b> Open Outputs → Check. Confirm the address and look for live DDP from this host. Stop any second lighting sender. A slow WLED web page alone does not prove that frames are late.</li>
 <li><b>Test the connection.</b> For Wi-Fi, check the access point near the strip. If WLED offers it, try Disable WiFi sleep. For 2.4 GHz, test a less busy channel at 20 MHz. Compare 1, 6 and 11 where available. Note the original setting first. Wi-Fi devices may disconnect briefly. Use Ethernet if your controller supports it.</li>
 <li><b>Reduce the load.</b> If you normally use 60 fps, try setting Target FPS to 40 under Outputs. Save the output and compare the same effect. If it makes no difference, restore your previous rate.</li>
-<li><b>Retest one change at a time.</b> Wait for two full sets of 20 checks. Compare the median and slow replies. If movement is still uneven, use Copy report and include the effect name and WLED version.</li>
+<li><b>Retest one change at a time.</b> Wait for two full sets of 20 checks. Compare the median and slow replies. If movement is still uneven, choose Report a bug and add the effect name and WLED version.</li>
 </ol>
 <p>Each active music output is checked separately. Ping measures the return trip to its controller. It cannot measure LED presentation time or speaker sync. If ping is unavailable or filtered, leave network protection in place.</p>
 <p>To pause checks for this output, open Outputs → Advanced output settings → Playback and turn off Check controller latency.</p>
@@ -334,8 +354,37 @@
 <div class="pair"><div class="panel sheet"><h2><i data-icon="wave"></i>Audio input</h2><div id="receive"></div></div>
 <div class="panel sheet"><h2><i data-icon="pulse"></i>Output timing</h2><div id="send"></div>
 <canvas id="wire" aria-label="Last sent pixels"></canvas><p id="timingHint"></p></div></div></section>
-<footer><span>SpinFX &nbsp; / &nbsp; 1.3.0</span><span id="foot">Standalone lighting engine</span></footer>
+<footer><span>SpinFX &nbsp; / &nbsp; 1.4.0</span><span id="foot">Standalone lighting engine</span></footer>
 </main>
+<dialog id="feedback" aria-labelledby="feedbackTitle" aria-describedby="feedbackIntro">
+  <div class="fbTop">
+    <div><div class="eyebrow">SPINFX &nbsp; / &nbsp; COMMUNITY</div><h2 id="feedbackTitle">Feedback &amp; support</h2></div>
+    <button type="button" id="feedbackClose" aria-label="Close feedback" autofocus><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="fbBody">
+    <p id="feedbackIntro">Pick a topic. You can draft notes here or go straight to the GitHub form.</p>
+    <div id="feedbackTopics" role="group" aria-label="Feedback topic"></div>
+    <div class="fbRow"><label for="feedbackNote" id="feedbackPrompt">Your notes</label><button type="button" id="feedbackClear">Clear</button></div>
+    <textarea id="feedbackNote" rows="4" maxlength="4000" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="sentences" aria-describedby="feedbackLocal"></textarea>
+    <small id="feedbackLocal">Notes stay in this tab until you clear them or reload Studio.</small>
+    <section id="feedbackTiming" aria-label="Optional timing summary">
+      <label><input type="checkbox" id="feedbackInclude">Include a timing summary</label>
+      <p id="feedbackHelp">Capture one reading from the selected output. Device names, addresses and track details are left out.</p>
+      <div id="feedbackSnapshot" hidden><div class="fbRow"><b>Captured reading</b><button type="button" id="feedbackRefresh">Refresh</button></div>
+      <pre id="feedbackData"></pre></div>
+    </section>
+    <p id="feedbackPrivacy"><b>GitHub issues are public.</b> Copy your notes, open the form, sign in and paste them into Your notes. Remove private details before you submit. SpinFX never posts for you.</p>
+    <div id="feedbackManual" hidden><label for="feedbackFallback">Select this draft and copy it manually</label>
+    <textarea id="feedbackFallback" readonly rows="4"></textarea></div>
+    <div class="fbActions"><button type="button" id="feedbackCopy">Copy notes</button>
+    <a id="feedbackLink" rel="noopener noreferrer" referrerpolicy="no-referrer" target="_blank">Open GitHub form ↗</a></div>
+    <div id="feedbackStatus" role="status" aria-live="polite"></div>
+    <div class="fbMore">
+      <a href="https://github.com/Him-696/SpinFX/issues" target="_blank" rel="noopener noreferrer">Browse issues ↗</a>
+      <a href="https://github.com/Him-696/SpinFX/blob/main/docs/README.md" target="_blank" rel="noopener noreferrer">Read the manual ↗</a>
+    </div>
+  </div>
+</dialog>
 <dialog id="ask" aria-labelledby="askTitle"><form method="dialog">
 <h2 id="askTitle"></h2><p id="askHelp"></p><input id="renameField" aria-label="New preset name" maxlength="48" hidden>
 <div class="row"><button type="button" id="dismiss">Cancel</button><button class="primary" id="acceptChoice" value="ok">Confirm</button></div></form></dialog>
@@ -346,4 +395,4 @@
 <input id="choiceFind" type="search" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Search choices" aria-label="Search choices" hidden>
 <div id="paletteIndex" aria-label="Palette collections" role="group" hidden></div><div id="choiceItems"></div><p id="choiceEmpty" role="status" hidden>No matches. Try a shorter search.</p>
 </dialog>
-<script src="fieldguide.js"></script><script src="palettes.js"></script><script src="gallery.js"></script><script src="creator.js"></script><script src="mixer.js"></script><script src="inspector.js"></script><script src="connections.js"></script><script src="performance.js"></script><script src="studio.js"></script></body></html>
+<script src="fieldguide.js"></script><script src="palettes.js"></script><script src="gallery.js"></script><script src="creator.js"></script><script src="mixer.js"></script><script src="inspector.js"></script><script src="connections.js"></script><script src="performance.js"></script><script src="feedback.js"></script><script src="strips.js"></script><script src="studio.js"></script></body></html>

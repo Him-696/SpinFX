@@ -1,5 +1,13 @@
 # SpinFX release notes
 
+## 1.4.0 · Independent strip effects
+
+- Choose a separate look on up to eight controllers. Within a single WLED output, give two to eight runs their own effects, directions and sound bands. Leave unused pixels dark.
+- SpinFX skips expired blocks after a delay and avoids replaying stale hits. Diagnostics separates late audio from queue overflow. Use the silence hold for track changes and watch the real controller during setup.
+- Add the optional [SpinFX Companion](https://github.com/Him-696/SpinFX-Companion) for Home Assistant controls, per-output effects, presets, brightness and WLED latency warnings.
+- Open **Feedback** on any screen to suggest an effect or feature, report a problem, share your experience or ask for help. Review the optional timing summary before posting.
+- Fixed a mixer error after saving with no Studio draft. When several strips share a controller, mute now checks the other strips too.
+
 ## 1.3.0 · Community beta
 
 ### New in Studio

@@ -1,0 +1,47 @@
+name: SpinFX playback simulation
+
+on:
+  push:
+    branches: [main, candidate-1.4.0]
+    paths: ['spinfx/**', 'tests/**', '.github/workflows/playback.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  playback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install engine dependencies
+        run: python -m pip install --only-binary=:all: -r spinfx/requirements.txt
+      - name: Check frame timing, controller routing and track changes in sequence
+        shell: bash
+        run: |
+          failed=0
+          for check in cadence_review strip_cpu eight_loopback multi_output timing_loopback soak direct_studio closed_studio trace_studio; do
+            echo "::group::$check"
+            python "tests/$check.py" || failed=1
+            echo "::endgroup::"
+          done
+          for n in 1 2; do
+            echo "::group::Track change trial $n"
+            python tests/track_gap.py || failed=1
+            python tests/receiver_check.py --audio-only || failed=1
+            echo "::endgroup::"
+          done
+          python tests/receiver_check.py --audio-only --no-timing || failed=1
+          python tests/track_gap.py --short || failed=1
+          exit "$failed"

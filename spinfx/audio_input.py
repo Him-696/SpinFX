@@ -194,6 +194,7 @@ class AudioInput:
         self._disconnect_at = self._event_at = None
         self._event = ""
         self._rate = self._blocks = self._drops = self._decode_errors = 0
+        self._late_hops = self._peak_late_us = 0
         self._flush()
         self._title = self._artist = self._codec = self._server = self._id = ""
         self._group_id = self._group_name = ""
@@ -282,6 +283,9 @@ class AudioInput:
             "sample_rate": self._rate,
             "blocks": self._blocks,
             "drops": self._drops,
+            "late_drops": self._late_hops,
+            "queue_drops": self._drops - self._late_hops,
+            "peak_playout_late_ms": round(self._peak_late_us / 1000, 2),
             "decode_errors": self._decode_errors,
             "queued": len(self._queue),
             "mic_state": self._mic_state,
@@ -424,6 +428,7 @@ class AudioInput:
 
     def _buffer(self, stamp, mono, rate):
         # Split arbitrary codec packet boundaries into 60 exact blocks per second.
+        head = self._queue[0] if self._queue else None
         hop = rate // 60
         if self._tail:
             first, tail, prev_rate = self._tail
@@ -441,34 +446,58 @@ class AudioInput:
                 )
             else:
                 self._drops += 1
-        self._wake.set()
+        # Normal append-only traffic must not cancel the timer for an earlier
+        # hop. A reordered packet can still bring the deadline forward.
+        if self._queue and self._queue[0] is not head:
+            self._wake.set()
 
-    async def _playout(self):
-        while self._running:
-            self._wake.clear()
+    def _deliver_due(self):
+        """Play only current PCM and return seconds to the next clock check."""
+        while self._running and self._queue:
             client = self._client
-            if not self._queue or client is None:
-                await self._wake.wait()
-                continue
-            if not client.is_time_synchronized():
-                await asyncio.sleep(0.01)
-                continue
+            if client is None or not client.is_time_synchronized():
+                return 0.01
             ts, seq, rate, block = self._queue[0]
             remaining = client.compute_play_time(ts) + self.offset_us - client.now_us()
             if remaining > 0:
-                with contextlib.suppress(TimeoutError):
-                    async with asyncio.timeout(min(remaining / 1e6, 0.1)):
-                        await self._wake.wait()
-                continue
+                return min(remaining / 1e6, 0.1)
             heapq.heappop(self._queue)
+            self._peak_late_us = max(self._peak_late_us, -remaining)
             # The newest hop is still useful until its successor is due.
             if remaining <= -round(1e6 * len(block) / rate):
                 self._drops += 1
+                self._late_hops += 1
                 continue
             if self.intervals.interrupted is not None:
                 self.intervals.delivered(seq, time.monotonic())
             self.timing.play(ts)
             self._emit("sendspin", block, rate)
+
+    async def _playout(self):
+        # Dispatch from the deadline callback itself. Cancelling a timed
+        # Event.wait used to require another trip through the loop before
+        # delivering each block, behind any newly ready HTTP or codec work.
+        loop = asyncio.get_running_loop()
+        timer = None
+
+        def pump():
+            nonlocal timer
+            timer = None
+            delay = self._deliver_due()
+            if delay is not None:
+                timer = loop.call_later(delay, pump)
+
+        try:
+            while self._running:
+                self._wake.clear()
+                if timer is not None:
+                    timer.cancel()
+                pump()
+                # A flush, offset edit or new queue head invalidates the timer.
+                await self._wake.wait()
+        finally:
+            if timer is not None:
+                timer.cancel()
 
     def _set_delay(self, ms):
         # Music Assistant's device delay is separate from the user's visual trim.

@@ -1,6 +1,6 @@
-# SpinFX 1.3.0 user manual
+# SpinFX 1.4.0 user manual
 
-[Illustrated PDF](SpinFX-1.3.0-Manual.pdf) · [Downloadable offline HTML](SpinFX-1.3.0-Manual.html) · [Back to SpinFX](../README.md)
+[Illustrated PDF](SpinFX-1.4.0-Manual.pdf) · [Downloadable offline HTML](SpinFX-1.4.0-Manual.html) · [Back to SpinFX](../README.md)
 
 The offline edition includes live search, the full gallery and palette swatches. This text edition opens directly on GitHub.
 
@@ -35,6 +35,8 @@ You need three things for the full experience. A computer or Home Assistant host
 | Put a beam on every kick | Try **Crossfire** and its **Band roles**. For a single beam open **Creator**, choose **Light beam** and set **Kick** with **On hit**. |
 | Leave space between movements | Choose **Advanced → Lit sections & glitter → Islands**. Set the **Background level** to zero. |
 | Use several rooms | In **Outputs**, add one destination per controller. Use the mixer to give each one a different band or look. |
+| Run two looks on one controller | In **Outputs → Strip effects**, choose **Split into strips**. Put the kick on the first run and choose a second effect for the vocals. |
+| Use a scene from Home Assistant | Install **SpinFX Companion** and add a preset selector for each controller. See the installation chapter. |
 | Follow the music with a panel | Set total pixels and rows in **Outputs**. Try a **Matrix** effect. Check the direction of the second row before tuning the effect. |
 | Stop a scene appearing between songs | Read **Track changes** in this chapter, then check **Diagnostics → Stream changes**. |
 | Look up one control | Use the manual’s search, your PDF reader’s Find command or the **Find a control** box inside Advanced. |
@@ -105,18 +107,53 @@ Enter Studio through Home Assistant’s authenticated interface. Keep the local 
 
 ### Moving from a local Home Assistant build
 
-A local app and a GitHub repository app have separate identities and private data. Even if both display **1.3.0**, adding the repository does not migrate the local installation’s presets. The two copies also use the same local port.
+A local app and a GitHub repository app have separate identities and private data. Even if both display **1.4.0**, adding the repository does not migrate the local installation’s presets. The two copies also use the same local port.
 
 1. Save unfinished work. Record the selected player, names, output profiles, LED counts, zones, offsets, brightness limits and hold times. Back up the current app **including its data** and verify that the backup finished.
 2. For an established system, staying on the working local copy is a valid choice. If testing the repository edition, stop the local app and prevent it from starting automatically while the other copy is in use. Leave the previous copy installed.
 3. Open the repository edition. Recreate the required setup and check the new player in Music Assistant. Start with a single low-brightness strip. Check any automation that sends commands to SpinFX before enabling it again.
 4. To revert, stop the repository build and restore the old startup preferences. Restart the local copy. Check your original player, preset and controller before enabling outputs. Use the matching backup if you need to restore older app data.
 
-The optional **Core integration** supplied separately with earlier local packages is independent of the app. It can provide output switches, enabled count and DDP sender rates. It is absent from the community package. An existing local link can still point to the old app while a local automation can reach whichever engine is listening on that port. Use **Open Web UI** on the correct app and review those automations.
+If you use an earlier local integration, review the upgrade notes under **Control SpinFX from Home Assistant** before starting the repository app.
+
+## Control SpinFX from Home Assistant
+
+The optional [SpinFX Companion](https://github.com/Him-696/SpinFX-Companion) adds a device to Home Assistant. The device gives you a switch, a brightness slider, an effect picker and a preset picker for each configured output. You can use it in a dashboard, scene, script or automation. The SpinFX app still draws every frame. You can leave Studio closed.
+
+### Install and connect
+
+1. Use Home Assistant 2026.11.0 or later and start SpinFX 1.4.0 or later on the same host. Test one controller in Studio and save your changes first.
+2. As a Home Assistant administrator, open the [companion in Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Him-696&repository=SpinFX-Companion&category=integration). If you prefer to use **Add from link**, enter `https://github.com/Him-696/SpinFX-Companion`. Connect GitHub if asked. Add the repository as an integration, install it and follow the restart prompt.
+3. In **Settings → Devices & services**, select **Add integration → SpinFX Companion**. Keep `http://127.0.0.1:8876`. This is the local address on the Home Assistant machine even if you are holding a phone. The companion cannot connect to a desktop installation on a different computer.
+4. Open the SpinFX device. With output stopped, set a modest brightness and reopen Studio to check the saved value. Start music and use the output switch to let SpinFX take over. A controller reserved for **WLED native effects** must be released in the app first.
+
+### Put a different look in every room
+
+In Studio, select a controller and save a preset. Choose whether to include brightness. Repeat with another controller. In the Home Assistant dashboard editor, add the preset selectors for both controllers, then add their switches. Changing the lounge preset leaves the bedroom alone. To recall both at once, add one **Select option** action per controller to a script. Enter each preset name exactly as shown and keep the activation switches separate if you want the choice to take effect only the next time someone starts the lights.
+
+The effect selector offers compatible built-ins. Choosing one replaces a Creator design on the selected output. The preset selector can also recall a saved Creator design. With **Split into strips**, both selectors choose the look for strip 1. Strip assignments and extra effects stay in **Outputs**. A preset can still change settings shared across that controller, including the palette, gain and optional brightness.
+
+### Read the state before making an automation
+
+| Control or reading | How to use it |
+|---|---|
+| Output switch | Pauses or starts sending to this controller. WLED can resume a scene after a stop. Use the light’s own power control when it must stay dark. |
+| Brightness | Sets 0–100% without toggling the output. Device ceilings and the master level still apply. |
+| Effect, preset and current look | A custom design can leave **Effect** unknown. An edited look may have no matching preset. **Current look** still names the design. |
+| Sender state and outgoing rate | Check whether the engine is sending, waiting or holding. The gap attribute measures packet dispatch. Measure the LEDs themselves to confirm physical refresh. |
+| Controller latency and latency warning | WLED only. A warning requires two sustained windows. Wait for valid readings after startup. A missing sample does not prove a good connection. |
+| Input source, connection, audio received and synchronisation | Use **Audio received** to follow playback. A player can stay connected and synchronised between tracks. |
+| Enabled outputs | Shows how many controllers can send, including those waiting for music. Check the app itself if the entities go unavailable. |
+
+For a practical warning, make an automation with the WLED **Latency warning** turning on for 30 seconds as its trigger. Choose your phone notification as the action. If it fires, compare the controller’s signal and radio channel with **Diagnostics → Longest gap**. A delayed response from the controller and a late frame leaving the host call for different fixes. Find two complete automation examples in the [companion guide](https://github.com/Him-696/SpinFX-Companion#automations).
+
+### Updating an earlier local integration
+
+Back up Home Assistant and save your Studio drafts. An earlier local integration uses the same `spinfx` domain. Keep a single copy and review its automations before switching. Update the app and companion separately. Reuse the existing entry if it connects. If Studio reports a changed project after a dashboard edit, copy any unsaved adjustments, reload and reapply them. This protects changes made by someone else.
 
 ## Install the desktop source preview
 
-Extract **SpinFX-Desktop-1.3.0-Source.zip** into a writable folder. Keep the files together. Install 64-bit CPython 3.12 with pip and venv. Use a normal user account. The first launch needs internet access and a compatible prebuilt package for each dependency. The first run creates a private Python environment beside the launcher.
+Extract **SpinFX-Desktop-1.4.0-Source.zip** into a writable folder. Keep the files together. Install 64-bit CPython 3.12 with pip and venv. Use a normal user account. The first launch needs internet access and a compatible prebuilt package for each dependency. The first run creates a private Python environment beside the launcher.
 
 | Platform | Start from the extracted folder |
 |---|---|
@@ -136,7 +173,7 @@ Keep the old application folder and a matching profile backup before switching v
 
 ### Updates and support
 
-Save drafts and make a fresh backup before Home Assistant updates too. **Check for updates** refreshes the app catalogue. Review the changelog before installation and verify the player group, lights, timings and saved looks afterwards. When reverting from 1.3.0 to 1.2.0 restore the matching previous data. The older version cannot read all the newer saved fields. A copy of the source code alone cannot restore presets.
+Save drafts and make a fresh backup before Home Assistant updates too. **Check for updates** refreshes the app catalogue. Review the changelog before installation and verify the player group, lights, timings and saved looks afterwards. When reverting from 1.4.0 to 1.2.0 restore the matching previous data. The older version cannot read all the newer saved fields. A copy of the source code alone cannot restore presets.
 
 
 <a id="chapter-3"></a>
@@ -731,6 +768,34 @@ The first output starts stopped, with Spectrum, 240 pixels, one row, RGB and 60 
 
 Saving the name, frame rate, latency check or silence hold alone can leave a running output active. Changes to the address, protocol, layout, channel profile, brightness ceiling, transition or wiring stop the output when saved. Check the confirmation, then restart it when ready. **Remove** deletes the selected output and releases that destination after confirmation. You must keep one output. Save any look you want to reuse as a preset first.
 
+## Different effects on different lights
+
+### One look per controller
+
+Use **Outputs → Add output** for each separate controller, up to eight in total. Use each address once. Select the controller at the top of Studio, choose an effect or preset, then apply it. Repeat for each controller. Each output keeps its own look, band selection and brightness. **Start output** controls only the selected controller.
+
+### Several strips on one WLED controller
+
+Use one output for the whole controller. Look up the LED count and order in WLED first. SpinFX counts from 1 across all the controller’s LEDs. A strip can be a physical run or just part of a longer run.
+
+1. In **Outputs**, select the WLED controller. Enter its total LED count and set **Rows** to 1. Release any WLED native reservation. Leave **Advanced output settings → Strip ranges** empty.
+2. Under **Strip effects**, select **Split into strips**. This starts with two equal runs. **Add strip** fills the largest gap or splits the longest run. **Divide evenly** redistributes all LEDs across the current strips and keeps each direction. You can use two to eight strips.
+3. Set **Start LED** and **End LED** for each run. Both endpoints count. **Reverse** swaps them. The diagram shows numbered runs and direction. Gaps stay dark. Overlaps or endpoints beyond the LED count prevent saving.
+4. Strip 1 follows Studio, including presets and Creator designs. For each other strip, search the built-in LED strip effects. Tap a sound band to isolate it, tap others to combine them, or choose **All**. Each strip keeps its own selection.
+5. Select **Save output**. A layout change stops this controller. Review **Studio → Auto** or **Output layout** to see the assembled strip before starting it again. A virtual preview layout shows only the Studio look.
+
+For example, on a 180-LED controller try this arrangement.
+
+| Strip | Start LED | End LED | Effect | Bands |
+|---|---:|---:|---|---|
+| 1 | 1 | 60 | Energy in Studio | Kick and Bass |
+| 2 | 120 | 61 | Aftershock | Mids |
+| 3 | 121 | 180 | Wet Ink | Treble |
+
+Strip 2 runs backwards. The three effects share the controller’s palette, brightness, gains and common styling. Studio’s band switches and the output mixer’s band buttons change strip 1. Its effect roles and preview band meters also refer to strip 1. A gain set to zero silences that band on every strip. Use **Edit strips** in Studio to adjust the remaining strips.
+
+**Remove** on an extra strip leaves a dark gap. Use **Divide evenly** to fill it. **Use one effect** returns to a single look after saving. Before saving, **Restore split** recovers the draft. Save a single look before reserving WLED native mode. Strip effects require a single row of WLED pixels. Govee LAN controls the whole light in one colour.
+
 ## Advanced output settings
 
 ### Playback
@@ -886,6 +951,8 @@ Timing availability relies on recent or queued events. If no next marker is queu
 | **Sample rate** | Audio samples per second. Common values are 44,100 and 48,000. A tab supplies precomputed levels, so an earlier sample-rate value may remain. |
 | **Audio blocks** | Delivered blocks for the reported receiver. Sendspin divides its stream into roughly 60 analysis blocks per second. This is independent of LED frame rate. |
 | **Dropped blocks** | Blocks skipped when too late or when the queue is full. Recheck a large negative visual offset, host load and delivery from the server. |
+| **Late blocks / queue drops** | The first count is audio too old to use by the time it was due for analysis. The second counts audio that could not be queued. Compare the change over a minute. A one-off skip after a seek has a different cause from a count that rises steadily during a song. |
+| **Peak playout lateness** | Largest delay after the receiver's scheduled processing time in milliseconds, including expired blocks. A previous pause can leave a high peak. Check whether the late count is still rising. This number does not measure Wi-Fi latency to WLED. |
 | **Decode errors** | Audio packets the decoder could not use. Compare another permitted recording and format. Check whether the count rises on one source or every source. |
 | **Microphone** | State of the optional host microphone. If enabled, it can take over when higher-priority audio ends. |
 | **UDP receiver** | **Listening** means the local PCM receiver is open. Check sender address, packet format and current Source to confirm actual audio. |
@@ -981,6 +1048,40 @@ For a short recurring gap, increase the hold just beyond the observed gap, up to
 ### The meters move but one output stays dark
 
 Check **Live effect**, the selected address and **State**. Confirm the output is enabled and free of a WLED reservation. Compare **Input levels** with **After mix**. Check zero gains, muted Creator layers, strict marker triggers, opacity, brightness ceiling and master brightness. Try a simple All sound look at modest brightness. If outgoing pixels change while the strip stays dark, inspect WLED power, live override, realtime reception and mapping. For Govee, check its own power, LAN Control and last RGB command.
+
+## Feedback and support
+
+Open **Feedback** beside the connection indicator on any of the six screens. On smaller displays, look for the yellow speech bubble with a waveform. **Diagnostics → Report a bug** opens the same window with the bug form selected. Opening feedback leaves the lights, music and unsaved look alone.
+
+### Pick the right topic
+
+| Topic | When to use it | Helpful details |
+|---|---|---|
+| Report a bug | A control fails, an effect stutters or a track change interrupts the lights. | What you expected, what happened, which effect and how to reproduce it. Say whether the preview and the physical lights behaved the same way. |
+| Request an effect | You have an idea for a new movement. | Strip or matrix, approximate size, where light starts and how each sound should change it. A written description is enough. |
+| Suggest a feature | You want a new setting, workflow, device or connection. | What you are trying to achieve and which steps you use today. |
+| Beta feedback | Share an overall impression of the release. | A detail worth keeping and the first thing you would change. |
+| Get help | You need help with a setup or a particular step. | Your host, input type, controller model, the last successful step and what you tried next. |
+
+### Write and submit a report
+
+1. **Browse issues** opens existing reports in a new tab. If there is already a matching issue, add your observations there. **Read the manual** opens the user guide on GitHub.
+2. Write up to 4,000 characters in the notes box, or leave it empty and go straight to the GitHub form. Each topic has its own draft in this tab. Switching topics or closing feedback keeps your notes. **Clear** removes the selected topic’s draft and its timing summary. Reloading or closing Studio discards all drafts.
+3. For a bug, beta feedback or help, you can select **Include a timing summary**. Check the reading before sharing it. If you only want the summary, leave your notes empty.
+4. Choose **Copy notes** or **Copy summary**. The clipboard receives your notes, the SpinFX version and any selected timing summary. If the browser blocks automatic copying, Studio selects the draft in a second box. Use the device’s normal Copy command.
+5. Choose **Open GitHub form**. Sign in to GitHub if prompted. Add a descriptive title, paste the draft into **Your notes** and fill in any extra information. Check for private details, then submit the issue on GitHub when ready.
+
+Opening the form sends no notes or diagnostics in the link. Copying a draft leaves it on your device’s clipboard, which may sync to your other devices. Changes after copying require another copy. A submitted GitHub issue and any attachments are public.
+
+### What the timing summary contains
+
+The summary takes a single reading from the selected output. **Refresh** captures another reading. Switching topics, clearing or closing the window removes this reading. If Studio has no recent data for the correct project and output, wait until the connection is healthy and try again. You can always type a report without the summary.
+
+- For Sendspin, look for audio block, drop, decode error and disconnect counts. When timing events are available, you can compare the wait for the first decoded block with the interval after a gap.
+- For WLED, the summary can include target and actual frame rates, gaps, repeats, red frames, hold time, releases and controller latency. For Govee, the change rate is more useful because it only receives a command when its colour changes.
+- The summary omits addresses, group names, device names, song information, custom designs and raw error messages. You can add a built-in effect name yourself. Review anything you type, paste or attach.
+
+**Copy report** in Diagnostics still produces the full report for private troubleshooting. It can contain network addresses, group names and other identifying details. Keep that copy private. For a public issue, use the shorter timing summary and remove personal details from screenshots.
 
 
 <a id="chapter-9"></a>
@@ -3899,7 +4000,9 @@ Give the version, host platform, controller type, firmware, LED count, rows, inp
 
 ## Credits and further reading
 
-This edition describes SpinFX 1.3.0. The screen examples use an offline demonstration. The effect illustrations come from Studio. The reference pairs the released control definitions with listening notes and practical adjustments. Control availability can depend on the selected effect, host and controller.
+[LedFx](https://github.com/LedFx/LedFx) inspired SpinFX. Thank you to A. Hodges and the LedFx community for showing how much music you can bring out of a strip of lights. SpinFX has its own lighting engine and runs independently.
+
+This edition describes SpinFX 1.4.0. The screen examples use an offline demonstration. The effect illustrations come from Studio. The reference pairs the released control definitions with listening notes and practical adjustments. Control availability can depend on the selected effect, host and controller.
 
 The project includes its GNU GPL v3 licence and credits in LICENSE.txt and spinfx/NOTICE.md. Embedded ToothSpin includes its upstream licence and attribution. The manual uses Barlow Condensed, copyright 2017 The Barlow Project Authors, and a repacked IBM Plex Sans, copyright 2017 IBM Corp. Both are supplied under the SIL Open Font License 1.1. The font notices are included with the app.
 

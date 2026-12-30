@@ -124,13 +124,14 @@
     changed = false,
     saving = false,
     latestInfo,
+    receivedAt = 0,
     warning = false;
   let deep = false,
     compareSaved = false,
     section = '',
     deviceDraft,
     analysisDraft;
-  let creator, mixer, advancedBefore=null;
+  let creator, mixer, strips, advancedBefore=null;
   const composed = o=>!!o?.composition?.layers?.length;
   const myKey = name=>'custom:'+name;
   function descriptor(o,title){
@@ -164,12 +165,14 @@
         if(Object.hasOwn(c,k))dest[k]=clone(c[k]);
       }
     }
-    const collisions=updated&&changed&&Object.keys(updated).filter(k=>k!=='id'
-      && JSON.stringify(draft[k])!==JSON.stringify(chosen()[k]) && JSON.stringify(draft[k])!==JSON.stringify(updated[k]));
+    for (const o of next.outputs) if (o.strips?.length) o.strips[0].bands = o.react_bands;
+    const collisions=updated&&changed ? Object.keys(updated).filter(k=>k!=='id'
+      && JSON.stringify(draft[k])!==JSON.stringify(chosen()[k]) && JSON.stringify(draft[k])!==JSON.stringify(updated[k])) : [];
     if(collisions?.length && !await promptPreset('Mix overlaps a Studio draft',
       'The saved output will use this mix. Keep your Studio draft separate? Applying it later can replace the new mix.','Keep draft and mix'))return false;
     const before=clone(chosen());
     await commit(next,'Output mix saved');
+    strips.sync();
     if(updated){
       for(const k of Object.keys(updated)){
         if(k==='id'||collisions?.includes(k))continue;
@@ -183,12 +186,14 @@
   function nativePanel() {
     const o=chosen(), panel=$('nativeMode');
     panel.hidden=o.protocol!=='wled' || ($('protocol').value!=='wled' && !o.native);
-    const saved=!!o.host && o.host===$('host').value.trim() && $('protocol').value==='wled';
+    const split=o.strips?.length || strips.active();
+    const saved=!split && !!o.host && o.host===$('host').value.trim() && $('protocol').value==='wled';
     panel.classList.toggle('locked',o.native);
     txt('nativeStatus',o.native?'Reserved · direct output locked':'Optional · Music Assistant');
     txt('nativeToggle',o.native?'Release reservation':'Reserve for WLED');
     $('nativeToggle').disabled=!o.native && !saved;
     txt('nativeHint',o.native?'SpinFX is holding back its frames for '+o.name+'. Other outputs can run normally.':
+      split?'Use one effect in Strip effects and save the output before reserving it.':
       !saved?'Save the WLED address first, then return here.':'Use this when WLED will draw its own effects. For SpinFX Creator designs, leave direct output available.');
   }
   async function toggleNative(){
@@ -204,11 +209,11 @@
     output.enabled=false;output.native=!o.native;
     await commit(next,output.native?'Reserved for WLED · direct output stopped':'Reservation released · output stopped');
     if(draft.id===o.id){draft.native=output.native;draft.enabled=false;}
-    syncMixer();nativePanel();
+    syncMixer();nativePanel();strips.update();
   }
   function showProtocol(proto) {
     const ambient=proto==='govee';
-    $('protocol').value=proto;nativePanel();
+    $('protocol').value=proto;nativePanel();strips.update();
     for(const b of all('[data-protocol]'))b.setAttribute('aria-pressed',String(proto===b.dataset.protocol));
     for(const key of ['check','discover','ddpHelp','wireHelp'])$(key).hidden=ambient;
     $('goveeHelp').hidden=!ambient;
@@ -221,6 +226,9 @@
   }
   const resetKeys=['details','focus','motion','style','finish','sound','stops'];
   function bindNext(){
+    strips=window.spinStrips({catalogue:meta.effects,chosen,effectName:o=>descriptor(o).name,picker:attachPick});
+    $('stripToggle').addEventListener('click',nativePanel);
+    click('stripEdit',()=>{setPage('lights');strips.focus();});
     mixer=window.spinMixer($('roomMixer'),{apply:applyRoomMix,edit:selectRoom});
     creator=window.spinCreator($('creator'),{
       keys:meta.preset_keys,spec:meta.composer,palettes,defaults:meta.default,notify:note,icon,confirm:promptPreset,
@@ -418,7 +426,7 @@
     sheet.dataset.kind = el.id || 'control';
     txt('choiceTitle',opener.dataset.label);
     txt('choiceContext', palette ? 'COLOUR' : el.id === 'sectionPicker' ? 'ADVANCED' :
-        el.id === 'geometry' ? 'PREVIEW ONLY' : el.id === 'target' || el.id === 'mode' ? 'OUTPUTS' : 'STUDIO');
+        el.id === 'geometry' ? 'PREVIEW ONLY' : el.id === 'target' || el.id === 'mode' || el.id.startsWith('stripEffect') ? 'OUTPUTS' : 'STUDIO');
     query.value = '';
     query.hidden = el.options.length < 7;
     query.placeholder = ({scheme:"Find a palette",geometry:"Find a layout",sectionPicker:"Find a group"})[el.id] || "Search choices";
@@ -458,11 +466,15 @@
         } else fig.innerHTML = icon(value === 'auto' ? 'layers' : 'screen');
         btn.append(fig);
         words.append(node('small',layoutNames[value]));
+      } else if (el.id.startsWith('stripEffect')) {
+        const effect = meta.effects.find(e=>e.id===value);
+        if(effect?.description) words.append(node('small',effect.description));
       } else if (el.id === 'target') {
         const o = cfg.outputs.find(o => o.id === value);
         if (o) {
           const type = o.protocol === 'govee' ? 'Govee LAN · whole light' : o.pixels + ' LEDs · ' + profiles[o.mode];
-          words.append(node('small', type + (o.enabled ? ' · Armed' : ' · Stopped')));
+          words.append(node('small', type + (o.enabled ? ' · Armed' : ' · Stopped') +
+            ' · '+descriptor(o).name+(o.strips?.length?' · '+o.strips.length+' strips':'')));
         }
       }
       btn.append(words);
@@ -993,7 +1005,7 @@
     const o = compareSaved ? chosen() : draft,
       e = descriptor(o);
     let layout = $('geometry').value;
-    if (layout === 'auto') layout = e.layout === 'matrix' && o.rows === 1 ? 'panel' : 'device';
+    if (layout === 'auto') layout = !o.strips?.length && e.layout === 'matrix' && o.rows === 1 ? 'panel' : 'device';
     const dims = { panel: [32, 16], square: [16, 16], wide: [64, 32], tall: [16, 32], strip: [180, 1] }[layout];
     txt(
       'viewNote',
@@ -1005,9 +1017,16 @@
           ? 'Strip version'
           : '',
     );
-    if (!dims) return o;
+    if (!dims) {
+      if (!o.strips?.length) return o;
+      txt('viewNote','All strips');
+      const parts=o.strips.slice();
+      parts[0]={...parts[0],bands:o.react_bands};
+      return {...o,strips:parts};
+    }
     return {
       ...o,
+      strips: [],
       pixels: dims[0] * dims[1],
       rows: dims[1],
       serpentine: false,
@@ -1246,7 +1265,9 @@
   }
 
   function loadLook(p, title) {
+    const firstBands = draft.react_bands;
     Object.assign(draft, clone(p));
+    if(draft.strips?.length)draft.react_bands=firstBands;
     advancedBefore=null;
     remember(effect().id);
     if(filter!=='Favourites'||!favourite.has(effect().id)){
@@ -1454,6 +1475,7 @@
   }
   function topBar() {
     const o = chosen();
+    strips.show(o);
     staleLink();
     $('target').replaceChildren();
     cfg.outputs.forEach((z) => option('target', z.id, z.name));
@@ -2181,6 +2203,7 @@
     }
     if (f.preview_id !== seq) return;
     latestInfo = f;
+    receivedAt = performance.now();
     if (!f.compact) {meters(f); if(deep) scopeFrame(raw(f.pixels),f.rows);}
     if (!$('mix').hidden && selectPage === 'studio' && !f.compact) {
       txt('quickLevels', 'After mix  ·  ' + f.tuned.map((x) => Math.round(100 * x) + '%').join('   '));
@@ -2270,6 +2293,8 @@
         'Sample rate': a.sample_rate || '—',
         'Audio blocks': a.blocks,
         'Dropped blocks': a.drops,
+        'Late blocks / queue drops': [selected.late_drops, selected.queue_drops].map(v => v ?? 0).join(' / '),
+        'Peak playout lateness': selected.peak_playout_late_ms == null ? '—' : selected.peak_playout_late_ms + ' ms',
         'Decode errors': a.decode_errors,
         Microphone: a.mic_state,
         'UDP receiver': a.udp_listening ? 'Listening' : 'Off',
@@ -2358,7 +2383,7 @@
     $('add').disabled=cfg.outputs.length>=8;
     $('remove').disabled = cfg.outputs.length < 2;
     if (outputFormId === active) {
-      nativePanel();viewMap();
+      strips.sync();nativePanel();viewMap();
       return;
     }
     invalidateCheck();
@@ -2366,6 +2391,7 @@
       outputForms.set(outputFormId, {
         values: outputFields.map((k) => $(k).value),
         serpentine: $('serpentine').checked,
+        strips: strips.draft(),
         layouts: protocolLayouts,
         device: clone(deviceDraft),
       });
@@ -2383,6 +2409,7 @@
       outputFields.forEach((k, i) => ($(k).value = previous.values[i]));
       $('serpentine').checked = previous.serpentine;
     }
+    strips.load(o,previous?.strips);
     $('found').replaceChildren();showProtocol($('protocol').value);
     syncPick($('mode'));
     modeHint();
@@ -2676,6 +2703,15 @@
     return false;
   }
   function setup() {
+    // Prepare a snapshot only on request. Never upload the live report or the config.
+    window.spinFeedback?.(() => {
+      const f = latestInfo;
+      if (!f || f.preview_id !== seq || f.revision !== cfg.revision ||
+          performance.now() - receivedAt > 4500) return null;
+      const t = f.outputs.find(o => o.id === active);
+      if (!t) return null;
+      return {audio: f.audio, output: t};
+    });
     setupBluetooth();
     setupAdvanced();
     bindMix();
@@ -2781,6 +2817,7 @@
         dest = next.outputs.find((x) => x.id === active);
       for (const k of meta.preset_keys) dest[k] = clone(draft[k]);
       dest.brightness = draft.brightness;
+      if(dest.strips?.length)dest.strips[0].bands=dest.react_bands;
       if (compareSaved) {
         compare(false);
         note('Review the draft before applying it.');
@@ -2870,7 +2907,7 @@
               : ' · realtime idle'),
         );
         if (d.pixels > 0 && d.pixels <= 4096) $('pixels').value = d.pixels;
-        viewMap();
+        viewMap();strips.update();
       } catch (e) {
         if (current()) txt('checked', e.message);
       }
@@ -2896,6 +2933,14 @@
         serpentine: $('serpentine').checked,
         enabled: false,
       });
+      const routes=strips.read();
+      if (routes.length) {
+        if(changed && draft.react_bands!==before.react_bands && draft.react_bands!==routes[0].bands){
+          note('Apply or discard your Studio band changes before saving this split.');return;
+        }
+        o.strips = routes;
+        o.react_bands = routes[0].bands;
+      } else delete o.strips;
       // Keep playback only for edits that cannot affect the wiring or pixel limits.
       const safeEdit = item => {
         const {name, fps, enabled, device, ...fixed} = item;
@@ -2905,6 +2950,8 @@
       o.enabled = chosen().enabled && safeEdit(o) === safeEdit(chosen());
       await commit(next, o.enabled ? 'Output saved · still running' : 'Output saved and stopped');
       outputForms.delete(o.id);
+      if(o.strips?.length && draft.id===o.id)draft.react_bands = o.react_bands;
+      if(outputFormId===o.id)strips.load(chosen());
       refresh(true);
       setPage('studio');
     });
@@ -2989,6 +3036,8 @@
   (async () => {
     meta = await api('state');
     cfg = clone(meta.config);
+    // Each split has one editable Studio band mix. Old projects have no strips.
+    for(const o of cfg.outputs)if(o.strips?.length)o.react_bands=o.strips[0].bands;
     const keys = new Set([...meta.effects,...personal()].map(e => e.id));
     for (const key of favourite) if (!keys.has(key)) favourite.delete(key);
     recent = recent.filter(key => keys.has(key));

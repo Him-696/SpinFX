@@ -125,7 +125,9 @@ class _Bank:
 
     def read(self, freq):
         if self.name == "peak":
-            return np.array([freq[i:j].max() for i, j in zip(self.starts, self.ends)])
+            # One reduction for all 16 bands. Coincident starts use a single
+            # bin, exactly like the legacy slices on short FFT windows.
+            return np.maximum.reduceat(freq[: self.ends[-1]], self.starts)
         power = freq**2
         if self.name != "rms":
             filters = self._project(power[self.select]) / self.weights
@@ -334,10 +336,15 @@ class Analyser:
             data.fill(0.0)
         self.auto = max(rms, 0.015, self.auto * math.exp(-dt * 0.65))
         level = min(1, rms / self.auto * 0.9) if audible else 0.0
-        freq = np.abs(np.fft.rfft(data * self.window))
         if self.bank is None or self.bank.rate != rate:
             self.bank = _Bank(len(data), rate, cfg["bank"], cfg["resolution"])
-        bands = self.bank.read(freq)
+        # Silent streams and the hold between songs still need envelope
+        # decay and output frames. A zero window has an exact zero FFT.
+        if rms == 0:
+            bands = np.zeros(16)
+        else:
+            freq = np.abs(np.fft.rfft(data * self.window))
+            bands = self.bank.read(freq)
         pitch = 0.0
         if audible:
             if cfg["pitch_method"] == "peak":

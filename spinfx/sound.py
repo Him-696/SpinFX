@@ -473,6 +473,16 @@ class Response:
             out[key] = float(v[16 + i])
         return out
 
+    def skip(self, seconds):
+        """Advance past a missed interval without replaying expired attacks."""
+        if self.bypass:
+            return
+        self.clock += seconds
+        if self.delay:
+            self.last = None
+            while self.buffer and self.buffer[0][0] <= self.clock + 1e-9:
+                self.buffer.popleft()
+
     def apply(self, a, dt):
         if self.bypass:
             return a

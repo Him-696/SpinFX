@@ -1,4 +1,4 @@
-# SpinFX 1.3.0
+# SpinFX 1.4.0
 
 Let the bass fill a strip behind the TV, send a beam down the wall on each kick and give a lamp the vocals. SpinFX turns one live audio feed into separate looks for up to eight outputs. Use WLED strips and matrices alongside compatible Govee LAN lamps.
 
@@ -10,9 +10,49 @@ On Home Assistant OS, go to **Settings → Apps → Install app**. In the top-ri
 
 SpinFX uses the host network to find players and reach lights, host audio for optional microphone capture and the system D-Bus for the optional Bluetooth receiver. Keep these on a trusted local network. For ToothSpin, use a Bluetooth Classic adapter on the host that supports media audio.
 
-Timing can vary. In one local test the longest gap between received lighting packets was 351.6 ms across a session that included pauses. Use **Diagnostics** and check the physical lights during real track changes.
+Check **Diagnostics** and watch the lights during real track changes. A high average frame rate can hide occasional long gaps.
 
-## New in 1.3.0
+## 1.4.0 · Independent strip effects
+
+- Choose a separate look on up to eight controllers. Within a single WLED output, give two to eight runs their own effects, directions and sound bands. Leave unused pixels dark.
+- SpinFX skips expired blocks after a delay and avoids replaying stale hits. Diagnostics separates late audio from queue overflow. Use the silence hold for track changes and watch the real controller during setup.
+- Add the optional [SpinFX Companion](https://github.com/Him-696/SpinFX-Companion) for Home Assistant controls, per-output effects, presets, brightness and WLED latency warnings.
+- Open **Feedback** on any screen to suggest an effect or feature, report a problem, share your experience or ask for help. Review the optional timing summary before posting.
+- Fixed a mixer error after saving with no Studio draft. When several strips share a controller, mute now checks the other strips too.
+
+## Different effects on different lights
+
+### One look per controller
+
+Use **Outputs → Add output** for each separate controller, up to eight in total. Use each address once. Select the controller at the top of Studio, choose an effect or preset, then apply it. Repeat for each controller. Each output keeps its own look, band selection and brightness. **Start output** controls only the selected controller.
+
+### Several strips on one WLED controller
+
+Use one output for the whole controller. Look up the LED count and order in WLED first. SpinFX counts from 1 across all the controller’s LEDs. A strip can be a physical run or just part of a longer run.
+
+1. In **Outputs**, select the WLED controller. Enter its total LED count and set **Rows** to 1. Release any WLED native reservation. Leave **Advanced output settings → Strip ranges** empty.
+2. Under **Strip effects**, select **Split into strips**. This starts with two equal runs. **Add strip** fills the largest gap or splits the longest run. **Divide evenly** redistributes all LEDs across the current strips and keeps each direction. You can use two to eight strips.
+3. Set **Start LED** and **End LED** for each run. Both endpoints count. **Reverse** swaps them. The diagram shows numbered runs and direction. Gaps stay dark. Overlaps or endpoints beyond the LED count prevent saving.
+4. Strip 1 follows Studio, including presets and Creator designs. For each other strip, search the built-in LED strip effects. Tap a sound band to isolate it, tap others to combine them, or choose **All**. Each strip keeps its own selection.
+5. Select **Save output**. A layout change stops this controller. Review **Studio → Auto** or **Output layout** to see the assembled strip before starting it again. A virtual preview layout shows only the Studio look.
+
+For example, on a 180-LED controller try this arrangement.
+
+| Strip | Start LED | End LED | Effect | Bands |
+|---|---:|---:|---|---|
+| 1 | 1 | 60 | Energy in Studio | Kick and Bass |
+| 2 | 120 | 61 | Aftershock | Mids |
+| 3 | 121 | 180 | Wet Ink | Treble |
+
+Strip 2 runs backwards. The three effects share the controller’s palette, brightness, gains and common styling. Studio’s band switches and the output mixer’s band buttons change strip 1. Its effect roles and preview band meters also refer to strip 1. A gain set to zero silences that band on every strip. Use **Edit strips** in Studio to adjust the remaining strips.
+
+**Remove** on an extra strip leaves a dark gap. Use **Divide evenly** to fill it. **Use one effect** returns to a single look after saving. Before saving, **Restore split** recovers the draft. Save a single look before reserving WLED native mode. Strip effects require a single row of WLED pixels. Govee LAN controls the whole light in one colour.
+
+## Connect Home Assistant controls
+
+Install the [optional companion](https://github.com/Him-696/SpinFX-Companion) on Home Assistant 2026.11 or later after the SpinFX app is running. Add SpinFX Companion in Devices & services and keep the local address. Selecting an effect or preset changes strip 1 on a split controller. The additional strips keep their assignments.
+
+## Connections and music timing
 
 - **Find the right input.** In **Audio → Connection guide**, choose your source or light. Three steps show what to do and where to check the signal. Some routes require a separate Music Assistant plugin. The guide never installs a plugin or changes an account.
 - **Make one movement tell you where the bar starts.** In **Audio → Input routing**, enable **Sendspin music timing** and save. The player reconnects. Open **Creator → Designs → Barline express** for a strip or **Orbital bloom** for a matrix. In **Sound**, use **Stay dark** to require a real marker or **Follow local hits** for tracks without one. Existing looks and the timing switch keep their original behaviour until you opt in.
@@ -145,6 +185,8 @@ The command only feeds the light analyser. Use a real-time PCM split from your p
 
 ## Feedback and licence
 
-Report beta issues through the GitHub repository's Issues tab if available. Include the SpinFX version, host architecture, audio route, output type, effect and steps to reproduce. Remove private details from screenshots and logs. Keep backups and pairing codes private.
+Use **Feedback** or [open a form](https://github.com/Him-696/SpinFX/issues/new/choose). Review your notes before sharing. Reports are public. Never post a backup, full diagnostics, personal addresses or pairing codes.
+
+[LedFx](https://github.com/LedFx/LedFx) inspired SpinFX. Thank you to A. Hodges and the LedFx community for showing how much music you can bring out of a strip of lights. SpinFX has its own lighting engine and runs independently.
 
 SpinFX is distributed under the GNU General Public License version 3. The repository includes LICENSE.txt and spinfx/NOTICE.md with project, ToothSpin and font credits.
