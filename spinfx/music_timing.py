@@ -42,17 +42,12 @@ class MusicTiming:
         self.snapshot = None
 
     def start(self, fmt):
-        # A stream can gain beat data after the server finishes analysis.
-        # Keep queued peaks across that visualizer-only format update.
+        # New types govern incoming messages only. Cues decoded under
+        # the previous format still belong to the playout timeline.
         types = [k for k in ("peak", "beat") if k in fmt.types]
         if "beat" in types and fmt.tracks_downbeats:
             types.append("bar")
         self.types = tuple(types)
-        self.pending = [p for p in self.pending if p[1] in types]
-        heapify(self.pending)
-        self.queued = {p[:2] for p in self.pending}
-        self.last = {k: v for k, v in self.last.items() if k in types}
-        self.snapshot = None
 
     def receive(self, frames):
         for frame in frames:
@@ -100,10 +95,12 @@ class MusicTiming:
         # Keep a little longer between first beats of a bar or transients.
         def observed(kind):
             ttl = {"beat": 2_500_000, "bar": 12_000_000, "peak": 5_000_000}[kind]
+            if kind not in self.types:
+                ttl = _VISIBLE_US
             return ((kind in self.last and 0 <= timestamp - self.last[kind][0] <= ttl)
                     or any(p[1] == kind for p in self.pending))
 
-        available = tuple(k for k in self.types if observed(k))
+        available = tuple(k for k in ("peak", "beat", "bar") if observed(k))
         if "bar" in available and "beat" not in available:
             available = tuple(k for k in available if k != "bar")
         self.snapshot = dict(

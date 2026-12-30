@@ -13,6 +13,7 @@ from time import monotonic
 import numpy as np
 from aiohttp import web
 from aiohttp.test_utils import TestServer
+from aiosendspin.audio.codecs import create_encoder
 from aiosendspin.models.visualizer import BeatAvailability, BeatTiming
 from aiosendspin.noise import Identity, InMemoryServerPairingStore
 from aiosendspin.server import SendspinServer, AudioFormat
@@ -27,6 +28,28 @@ async def wait_for(test):
             await asyncio.sleep(.01)
 
 
+def verify_audio(source, first_stamp, playheads, played, status):
+    # Until the producer flushes, only whole FLAC frames have gone on the
+    # wire. The last one may leave a short, playable 60 Hz analysis block.
+    assert status["codec"] == "FLAC"
+    frame = create_encoder("flac", sample_rate=48000, bit_depth=16, channels=1).frame_samples
+    source = np.concatenate(source)
+    sent = len(source) // frame * frame
+    hop = 48000 // 60
+    full, tail = divmod(sent, hop)
+    assert not status["queue_drops"] and not status["queued"]
+    assert len(played) + status["late_drops"] == full + bool(tail)
+    assert sum(len(x) == hop for x in played) >= 100
+    previous = -1
+    for stamp, samples in zip(playheads, played, strict=True):
+        pos = round((stamp - first_stamp) * 48000 / 1e6)
+        assert previous < pos < sent and pos % hop == 0, (previous, pos, sent)
+        assert len(samples) == min(hop, sent - pos), (pos, len(samples), sent)
+        np.testing.assert_array_equal(samples * 32768, source[pos:pos + len(samples)])
+        previous = pos
+    print("FLAC samples", sent, "full hops", full, "tail", tail, "late", status["late_drops"])
+
+
 async def exercise(scheduled, bars):
     server = SendspinServer(asyncio.get_running_loop(), Identity.generate(),
                             "Timing test", pairing_store=InMemoryServerPairingStore())
@@ -35,8 +58,10 @@ async def exercise(scheduled, bars):
     async with TestServer(app, host="127.0.0.1") as http:
         with tempfile.TemporaryDirectory() as directory:
             delivered, playheads = [], []
+            source, played = [], []
             def consume(samples, rate):
                 playheads.append(receivers.main.timing.playhead)
+                played.append(samples.copy())
                 delivered.append((len(samples), rate, receivers.markers(monotonic())))
             settings = dict(sendspin=True, visualizer=True, data_dir=directory,
                             offset_ms=250, server_url=f"ws://127.0.0.1:{http.port}/sendspin")
@@ -59,11 +84,15 @@ async def exercise(scheduled, bars):
                 fmt = AudioFormat(48000,16,1)
                 rng = np.random.default_rng(101)
                 start = monotonic()
+                # Auto-scheduling rebases a slow producer's clock, inserting
+                # real gaps. Supply one continuous timeline for this fixture.
+                first_stamp = server.clock.now_us() + 700000
                 for i in range(45):
                     amplitude = 15000 if i in (5, 12, 17, 26, 38, 41) else 40
                     buf = rng.integers(-amplitude, amplitude, 2400, dtype="<i2")
+                    source.append(buf)
                     stream.prepare_audio(buf.tobytes(), fmt)
-                    stamp = await stream.commit_audio()
+                    stamp = await stream.commit_audio(play_start_us=first_stamp + i * 50000)
                     if i == 0:
                         requested = [BeatTiming(stamp+300000+j*250000, j%4==0) for j in range(6)]
                         viz.append_beat_schedule(requested)
@@ -74,7 +103,8 @@ async def exercise(scheduled, bars):
                 beats = {m["beat"][0] for _, _, m in delivered if m and m.get("beat")}
                 downbeats = {m["bar"][0] for _, _, m in delivered if m and m.get("bar")}
                 print(f"Scheduled {scheduled}, bars {bars}, audio hops {len(delivered)}, {marks}")
-                assert all(n == rate//60 for n, rate, _ in delivered) and len(delivered) >= 100
+                assert all(rate == 48000 for _, rate, _ in delivered)
+                verify_audio(source, first_stamp, playheads, played, status)
                 assert not status["decode_errors"]
                 assert status["stream_timing"]["start_decode_count"] == 1
                 assert status["stream_timing"]["start_decode_ms"] >= 0

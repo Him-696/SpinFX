@@ -75,6 +75,21 @@ class Timing(unittest.TestCase):
         c.play(15000000)
         self.assertFalse(c.status(True)["available"])
 
+    def test_visualizer_update_keeps_pending_downbeat_but_rejects_new_ones(self):
+        c = self.clock
+        c.receive([cue(50000, True)])
+        c.start(NS(types=("peak",), tracks_downbeats=False))
+        c.receive([cue(80000, True), cue(100000, peak=153)])
+        c.play(50000)
+        self.assertEqual(c.snapshot["bar"], (50000, 1.0))
+        self.assertEqual(c.snapshot["bar"], c.snapshot["beat"])
+        c.play(100000)
+        self.assertEqual(c.totals["bars"], 1)
+        self.assertEqual(c.totals["beats"], 1)
+        self.assertEqual(c.snapshot["peak"], (100000, .6))
+        c.play(250001)
+        self.assertEqual(c.snapshot["available"], ("peak",))
+
     def test_late_and_clear(self):
         c = self.clock
         c.receive([cue(1), cue(210000), cue(250000, True)])
