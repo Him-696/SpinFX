@@ -12,6 +12,20 @@ SpinFX uses the host network to find players and reach lights, host audio for op
 
 Timing can vary. In one local test the longest gap between received lighting packets was 351.6 ms across a session that included pauses. Use **Diagnostics** and check the physical lights during real track changes.
 
+## Update notifications
+
+Home Assistant checks the SpinFX app repository automatically. A newer app version appears in [Settings → System → Updates](https://my.home-assistant.io/redirect/updates/). To refresh now, open the menu there and select **Check for updates**. Keep your existing repository and branch to update in place. The test branch and the regular branch have separate installations. A ZIP copied into local apps does not track GitHub automatically.
+
+**Want a message under Notifications too?** [Import the SpinFX update blueprint](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FHim-696%2FSpinFX%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fspinfx_updates.yaml) · [View the YAML](https://github.com/Him-696/SpinFX/blob/main/blueprints/automation/spinfx_updates.yaml)
+
+1. Select **Import blueprint**. In **Settings → Automations & scenes → Blueprints**, select **SpinFX update notifications** to open the automation editor. If the import link does not open, paste the YAML page link into **Import blueprint** on that screen.
+2. Search for **SpinFX** in the update picker. Select the app, the optional Marketplace Companion, or both. Save the automation. The app works without Companion.
+3. To show an update that was already pending when you created the automation, open its menu and choose **Run actions**. If everything is current, it stays quiet.
+
+The notice shows the installed and available versions and links to the updates page. A newer release replaces the older notice for that item. Installing or skipping clears it. Home Assistant checks pending updates again at startup. The automation never installs software, sends phone messages or contacts GitHub.
+
+The app follows the version in its repository. Companion follows its own published Marketplace releases. If you added Companion by link, keep GitHub connected in Marketplace. Custom repositories check at startup and every 48 hours, so the two updates can appear at different times. [How Marketplace releases work](https://contributors.home-assistant.io/marketplace/guides/releases/).
+
 ## New in 1.3.0
 
 - **Find the right input.** In **Audio → Connection guide**, choose your source or light. Three steps show what to do and where to check the signal. Some routes require a separate Music Assistant plugin. The guide never installs a plugin or changes an account.

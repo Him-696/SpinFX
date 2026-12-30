@@ -1,0 +1,76 @@
+blueprint:
+  name: SpinFX update notifications
+  description: >-
+    Show a notification in Home Assistant for each selected update. Select
+    SpinFX from Supervisor, SpinFX Companion from Marketplace, or both. An
+    available update replaces the older notice for that item. Installing or
+    skipping the update clears the notice. This automation never installs
+    anything. To check for an existing update after saving, run the actions once.
+  domain: automation
+  source_url: https://github.com/Him-696/SpinFX/blob/main/blueprints/automation/spinfx_updates.yaml
+  homeassistant:
+    min_version: "2024.10.0"
+  input:
+    watched:
+      name: SpinFX updates
+      description: >-
+        Search for SpinFX and select the update entries for your installation.
+        Only select the items you want to hear about.
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: update
+
+mode: queued
+max: 10
+variables:
+  watched: !input watched
+triggers:
+  - trigger: homeassistant
+    event: start
+  - trigger: state
+    entity_id: !input watched
+conditions:
+  # Ignore unrelated attribute changes. A new version can arrive while
+  # the older update is still pending and the entity stays on.
+  - condition: template
+    value_template: >-
+      {{ trigger is not defined or trigger.platform | default('') != 'state'
+         or trigger.from_state is none or trigger.to_state is none
+         or trigger.from_state.state != trigger.to_state.state
+         or trigger.from_state.attributes.get('latest_version') != trigger.to_state.attributes.get('latest_version')
+         or trigger.from_state.attributes.get('installed_version') != trigger.to_state.attributes.get('installed_version')
+         or trigger.from_state.attributes.get('in_progress') != trigger.to_state.attributes.get('in_progress') }}
+actions:
+  - repeat:
+      for_each: >-
+        {{ [trigger.entity_id] if trigger is defined and trigger.platform | default('') == 'state' else watched }}
+      sequence:
+        - variables:
+            item_id: "{{ repeat.item }}"
+            notice: "{{ 'spinfx_' ~ (repeat.item | replace('.', '_')) }}"
+            installed: "{{ state_attr(repeat.item, 'installed_version') }}"
+            available: "{{ state_attr(repeat.item, 'latest_version') }}"
+            product: >-
+              {{ state_attr(repeat.item, 'title') or state_attr(repeat.item, 'friendly_name') or 'SpinFX' }}
+        - choose:
+            - conditions: "{{ is_state(item_id, 'off') }}"
+              sequence:
+                - action: persistent_notification.dismiss
+                  data:
+                    notification_id: "{{ notice }}"
+            - conditions: >-
+                {{ is_state(item_id, 'on') and installed and available
+                   and installed != available
+                   and available != state_attr(item_id, 'skipped_version')
+                   and not state_attr(item_id, 'in_progress') }}
+              sequence:
+                - action: persistent_notification.create
+                  data:
+                    notification_id: "{{ notice }}"
+                    title: "{{ product }} · {{ available }} available"
+                    message: >-
+                      You're running **{{ installed }}**.
+                      [Review {{ available }} in Home Assistant](/config/updates)
+                      to see what's changed and decide when to update.

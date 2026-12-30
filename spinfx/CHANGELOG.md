@@ -1,6 +1,8 @@
 # SpinFX release notes
 
-## 1.3.0 · Community beta
+## 1.3.0
+
+**Community beta**
 
 ### New in Studio
 
