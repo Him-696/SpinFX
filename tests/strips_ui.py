@@ -39,9 +39,23 @@ def check():
         q("#choiceFind").fill("energy")
         tap("#choiceItems [data-value=energy]")
         tap('[aria-label="Reverse strip 2"]')
-        band(1,"Kick")
-        band(1,"Bass")
+        band(2,"Solo")
         band(2,"Treble")
+        # The Studio range has a saved mix summary, never a local mix draft.
+        expect(q(".stripMainCard .stripBank")).to_have_count(0)
+        expect(q(".stripSources")).to_have_text("Kick + Bass + Mids + Treble")
+        tap(".stripMixJump")
+        expect(q("#bandSwitches")).to_be_focused()
+        tap('button[aria-label="Solo Kick"]')
+        tap('#bandSwitches [data-mask="2"]')
+        tap("#apply")
+        expect(q("#apply")).to_be_disabled()
+        assert output()["react_bands"] == 3 and not output().get("strips")
+        form()
+        expect(q(".stripSources")).to_have_text("Kick + Bass")
+        expect(field(2,"start")).to_have_value("120")
+        expect(q("#stripEffect2")).to_have_value("energy")
+        expect(q('button[aria-label="Strip 2 Treble"]')).to_have_attribute("aria-pressed","true")
         field(1,"end").fill("61")
         tap("#saveOutput")
         expect(q("#stripStatus")).to_contain_text("overlap")
@@ -88,19 +102,30 @@ def check():
         expect(q("#viewNote")).to_have_text("Virtual 2D")
         tap("#choose-geometry")
         tap('#choiceItems [data-value="auto"]')
+        # Park the original split and change Studio's mask while it is hidden.
+        # Restoring it must never bring back the saved Kick+Bass mask.
+        tap("#stripEdit")
+        tap("#stripToggle")
+        expect(q("#stripWorkspace")).to_be_hidden()
+        tap('[data-page="studio"]')
+        tap('[data-tab="style"]')
         tap("#bandJump")
         tap("#bandSwitches [data-mask='15']")
-        tap("#bandSwitches [data-mask='4']")
+        tap('button[aria-label="Solo Mids"]')
         tap("#apply")
         expect(q("#apply")).to_be_disabled()
         assert output()["strips"][0]["bands"]==4
-        tap("#stripEdit")
+        form()
+        expect(q("#stripToggle")).to_have_text("Restore split")
+        tap("#stripToggle")
+        expect(q(".stripSources")).to_have_text("Mids")
         expect(q("#nativeToggle")).to_be_disabled()
         expect(q('.mxRow[data-output="main"]')).to_contain_text("strip 1")
         tap('.mxRow[data-output="main"] .mxBank button:first-child')
         tap(".mxApply")
         expect(q(".mxStatus")).to_contain_text("Mix saved")
         assert output()["strips"][0]["bands"]==5
+        expect(q(".stripSources")).to_have_text("Kick + Mids")
         # Muting acts across all strips even when strip 1 has no gain.
         row = q('.mxRow[data-output="main"]')
         row.locator(".mxExpand").tap()
@@ -114,12 +139,26 @@ def check():
         expect(row.locator(".mxMute")).to_have_text("Mute")
         expect(row.locator(".mxAdjust input").first).to_have_value("0")
         tap(".mxDiscard")
+        # Save geometry with a pending Studio edit. Keep the saved mask (5)
+        # on the output and the unsaved one (2) in Studio until Apply look.
+        tap(".stripMixJump")
+        tap('button[aria-label="Solo Bass"]')
+        form()
+        expect(q(".stripSources")).to_have_text("Kick + Mids")
         save()
-        assert output()["strips"][0]["bands"]==5
+        assert output()["strips"][0]["bands"]==output()["react_bands"]==5
+        assert output()["strips"][1]==expected[1]
+        expect(q("#apply")).to_be_enabled()
+        expect(q('#bandSwitches [data-mask="2"]')).to_have_attribute("aria-pressed","true")
+        tap("#apply")
+        expect(q("#apply")).to_be_disabled()
+        assert output()["strips"][0]["bands"]==output()["react_bands"]==2
+        assert output()["strips"][1]==expected[1]
         assert not outputs()[1].get("strips")
         p.reload()
         q(".card").first.wait_for()
         tap("#stripEdit")
+        expect(q(".stripSources")).to_have_text("Bass")
         tap("#stripAdd")
         expect(field(3,"start")).to_have_value("51")
         expect(field(3,"end")).to_have_value("60")
@@ -147,7 +186,7 @@ def check():
         assert not any(o["host"] or o["enabled"] for o in outputs())
         assert not errors, errors
         browser.close()
-        print("Strips passed · two controllers, 10 viewport widths, 2–8 strips, independent bands, mixer, Studio, geometry conflicts and persistence.")
+        print("Strips passed · two controllers, 10 viewport widths, 2–8 strips, independent bands, parked splits, pending Studio drafts, mixer, geometry conflicts and persistence.")
 
 
 if __name__ == "__main__":

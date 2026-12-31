@@ -25,9 +25,12 @@
   padding:4px 6px 7px; gap:6px; color:var(--label); font-weight:700;
 }
 #mix .sourceName::before {
-  content:''; width:8px; height:8px; flex:none; border-radius:50%; border:1px solid var(--dull);
+  content:''; width:12px; height:12px; flex:none; border-radius:3px; border:1px solid var(--dull);
 }
-#mix .sourceName[aria-pressed=true]::before {background:currentColor; border-color:currentColor}
+#mix .sourceName[aria-pressed=true]::before {
+  background:currentColor; border-color:currentColor; border-radius:0;
+  clip-path:polygon(0 51%,14% 37%,39% 62%,86% 15%,100% 29%,39% 90%);
+}
 #mix .sourceRow .sourceName[aria-pressed=true] {
   background:color-mix(in srgb,var(--channel) 10%,var(--slate));
   border-color:color-mix(in srgb,var(--channel) 62%,var(--slate));

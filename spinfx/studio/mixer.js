@@ -56,8 +56,8 @@
         const before = read();
         const isolate = solo.getAttribute('aria-pressed') === 'true';
         arm(false);
-        const next = shortcut || isolate || (before === 15 && key < 16)
-          ? key : (before ^ key) || 15;
+        const next = shortcut || isolate
+          ? key : (before ^ key) || before;
         if (next !== before) write(next);
       });
       b.setAttribute('aria-label', name + ' ' + label);
@@ -66,7 +66,7 @@
     }
     labels.forEach((label, i) => add(label, 1 << i, 'mxSwitch mxBand' + i +
       (i < 4 ? ' mxFrequency' : i < 7 ? ' mxPulse' : ' mxLevel')));
-    add('4 bands', 15, 'mxShortcut');
+    add('Bands only', 15, 'mxShortcut');
     add('All 9', 511, 'mxShortcut');
     const solo = button(parent, 'mxShortcut mxSolo', 'Solo', () => arm(solo.getAttribute('aria-pressed') !== 'true'));
     solo.setAttribute('aria-label', name + ' Solo');
@@ -120,12 +120,24 @@
     for (const key of editable) if (!equal(base[key], draft[key])) result[key] = copy(draft[key]);
     return Object.keys(result).length > 1 ? result : null;
   }
-  // Role assignment and the band's on/off switch are separate. Only the explicit
-  // Follow bands action rewrites roles. A muted custom layer stays exactly as saved.
+  // Letter codes use post-mix lanes. Numbered inputs are isolated sources,
+  // so neither a different music signal nor a batch remap can replace them.
   function routing(o, effect, mask, defaults) {
     const custom = o.composition?.layers?.length;
     if (!custom && !effect?.roles) return null;
     const order = o.details?.order || channels;
+    if (!custom && /[1-9]/.test(order)) {
+      const direct = [...order].reduce((bits, c) =>
+        /[1-9]/.test(c) ? bits | (1 << (Number(c) - 1)) : bits, 0);
+      const missing = direct & ~mask;
+      if (!missing) return null;
+      return {
+        text: 'Muted movement inputs · ' + bands(missing) +
+          '. Check the source switches and gains, or open Advanced → Movement inputs.',
+        warn: true,
+      };
+    }
+    if (!mask) return null;
     const followsStudio = layer => activeLayer(layer) && !layerMix(layer);
     const slots = custom
       ? o.composition.layers.filter(followsStudio).map(l => sourceMask[l.source])
@@ -136,14 +148,13 @@
         'No visible layers. Check opacity and mute in Creator.',
       warn: true,
     };
-    // Music signals feed the effect's internal lanes. Never rewrite a role
-    // with a signal index, or warn that a signal-only mix has no input.
+    // Music signals feed the effect’s four post-mix lanes.
     if (mask & ~15) return null;
     const quiet = slots.filter(m => !(m & mask)).length;
     const used = slots.reduce((m, bit) => m | bit, 0);
     const missed = mask & ~used;
     if (!quiet && !missed) return null;
-    const what = custom ? 'layer' : 'role';
+    const what = custom ? 'layer' : 'movement';
     const text = quiet === slots.length ? 'No active ' + what + ' uses ' + bands(mask) + '.'
       : quiet ? quiet + ' of ' + slots.length + ' ' + what + 's have no input.'
       : 'Unused by the ' + what + 's · ' + bands(missed);
@@ -175,7 +186,7 @@
     const intro = element('div', header);
     const title = element('h2', intro, '', 'Output mixer');
     glyph(title, 'M2 10h3m3 0h4m3 0h3M4 5v10m6-13v16m6-12v8');
-    element('p', intro, '', 'Mix bands and music signals per output. Tap Solo, then pick a source to use it on its own.');
+    element('p', intro, '', 'Tap a source to add or remove it. Keep at least one selected. To use just one, tap Solo and pick a source.');
     const plans = element('div', header, 'mxPlans');
     const rows = element('div', root, 'mxRows');
     const footer = element('div', root, 'mxFooter');
@@ -197,7 +208,7 @@
       let summary = '';
       if (patches.length) {
         const kinds = [];
-        for (const [key, label] of [['react_bands','sources'], ['gains','band gains'], ['signal_gains','signal gains'], ['brightness','brightness'], ['details','roles'], ['composition','layers']]) {
+        for (const [key, label] of [['react_bands','sources'], ['gains','band gains'], ['signal_gains','signal gains'], ['brightness','brightness'], ['details','movement inputs'], ['composition','layers']]) {
           if (patches.some(p => key in p)) kinds.push(label);
         }
         summary = plural(patches.length, 'output') + ' changed · ' + kinds.join(', ') + (count ? ' · ' + count + ' enabled' : '');
@@ -275,7 +286,7 @@
         b.prepend(chart);
         choices.push({b, masks: values});
       }
-      plan('4 bands', draft.map(() => 15));
+      plan('Bands only', draft.map(() => 15));
       plan('Split bands', masks);
       plan('Reverse split', [...masks].reverse());
     }
@@ -357,7 +368,8 @@
       row.setAttribute('aria-describedby', info.id);
       let route;
       const follow = button(notice, 'mxFollow', 'Follow bands', () => {
-        route?.follow?.();
+        if (conflicts.has(o.id) || !route?.follow) return;
+        route.follow();
         change();
         if (follow.hidden) levels.focus({preventScroll:true});
       });
@@ -389,9 +401,10 @@
         mute.classList.toggle('mxOff', !live);
         mute.title = live ? 'Set all nine light response gains to zero' :
           priorGains.has(o.id) ? 'Restore previous gains in this tab' : 'Restore light response at 100% gain';
-        route = mask ? routing(o, effect, mask, defaults) : null;
+        route = routing(o, effect, mask, defaults);
         const notes = [];
-        if(o.strips?.length) notes.push('Sources and roles affect strip 1. Gains and brightness affect all '+o.strips.length+' strips.');
+        if (o.native) notes.push('WLED controls the lights. This mix and brightness apply only in direct mode.');
+        if(o.strips?.length) notes.push('Sources and movement inputs affect strip 1. Gains and brightness affect all '+o.strips.length+' strips.');
         if (!mask && audible(o, independent(o))) notes.push('Studio mix muted. Layers with their own inputs can still light up.');
         else if (!mask && live) notes.push('Strip 1 has zero gain. Other strips can still respond.');
         else if (!mask) notes.push(o.protocol === 'govee' ? 'Response muted. The lamp can keep its last colour.' :
@@ -399,16 +412,16 @@
         else {
           const silent = o.react_bands & ~mask;
           if (silent) notes.push('Zero gain · ' + bands(silent) + '.');
-          if (route) notes.push(route.text);
           const detector = o.sound?.detector;
           if (!(mask & ~15) && ((detector === 'low' && !(mask & 3)) || (detector === 'high' && !(mask & 8)))) {
             notes.push('Beat detector has no input. Try Automatic in Sound & beats.');
           }
         }
+        if (route) notes.push(route.text);
         if (o.brightness === 0) notes.push(o.protocol === 'govee' ? 'At zero the lamp keeps its last colour.' :
           'Brightness is zero.');
         else if (100 * o.brightness > o.device?.limit + 0.001) notes.push('Output ceiling · ' + o.device.limit + '%.');
-        if (rerouted && !route) notes.push(o.composition?.layers?.length ? 'Layer sources changed.' : 'Band roles changed.');
+        if (rerouted && !route) notes.push(o.composition?.layers?.length ? 'Layer sources changed.' : 'Movement inputs changed.');
         info.textContent = conflict ? 'The saved mix changed. Use the saved version for this output to continue.' : notes.join(' ');
         info.classList.toggle('mxProblem', conflict || !mask || !!route?.warn || !o.brightness);
         follow.hidden = conflict || !route?.follow;
@@ -443,7 +456,7 @@
       }
       resetMessage();
       // Rebase edits when other pages save. Guard against overwriting a concurrent
-      // mix or applying a role assignment to a different effect or address.
+      // mix or applying a movement assignment to a different effect or address.
       const next = copy(cfg.outputs);
       draft = next.map((o, index) => {
         const i = original.findIndex(prev => prev.id === o.id);
@@ -467,4 +480,5 @@
     return {sync, discard, dirty};
   };
   window.spinMixer.sourceBank = sourceBank;
+  window.spinMixer.bandNames = bands;
 })();

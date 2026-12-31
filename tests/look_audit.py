@@ -35,6 +35,8 @@ def signal():
     t = np.arange(rate * 8) / rate
     pulses = np.sin(2*np.pi*65*t) * np.exp(-(t % .50)*24) * .55
     pulses += np.sin(2*np.pi*4500*t) * np.exp(-(t % .125)*140) * .04
+    # Add midrange content to drive Voice trail in the same stack.
+    pulses += np.sin(2*np.pi*620*t) * np.exp(-(t % .50)*9) * .09
     analyser, rhythm = dsp.Analyser(), Rhythm()
     for i, block in enumerate(pulses.reshape(-1, rate//60)):
         analyser.accept(block, rate)
@@ -48,13 +50,14 @@ def check_overlays():
             for hz in (60, 22):
                 opts = configuration(effect)
                 opts.update(react_bands=mask)
-                layers = ['spark', 'chase', 'islands']
+                opts["focus"].update(trail="mid", trail_mix=52, wash="pulse", wash_mix=22)
+                layers = ['spark', 'chase', 'trail', 'islands', 'wash']
                 inputs = [engine.Look(opts)]
                 for name in layers:
                     disabled = deepcopy(opts)
                     disabled['focus'][name] = 'off'
                     inputs.append(engine.Look(disabled))
-                peaks = np.zeros(3)
+                peaks = np.zeros(len(layers))
                 for i in range(8*hz):
                     data = samples[round(60*i/hz)]
                     frames = [look.render(data, 1/hz, preview=hz==22).astype(int) for look in inputs]

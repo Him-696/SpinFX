@@ -71,6 +71,11 @@ def check():
             (tuning[group] for group in ("sound", "finish", "motion", "style", "focus")),
             [],
         )
+        # Layers and dynamic palettes have a dedicated editor in Studio.
+        owned = [s for s in tuning["focus"] if s["group"] != "Lit sections"]
+        owned += [s for s in tuning["motion"] if s["group"] == "Live colour"]
+        assert len(owned) == 24, owned
+        fields = [s for s in fields if s not in owned]
         effect_fields = 0
         effects = sorted(meta["effects"], key=lambda e: e["layout"])
         prior = None

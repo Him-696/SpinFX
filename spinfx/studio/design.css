@@ -1468,16 +1468,6 @@ dialog .row {
 #migration { margin:10px 0 14px; padding:16px; overflow-wrap:anywhere; background:var(--key); border:1px solid var(--highlight); border-radius:12px }
 #migration p { margin:8px 0;color:var(--ink);font-size:14px }
 
-/* Reassign a visual role without disturbing band gains, wiring or other outputs. */
-#roleMap { margin:12px 0 15px;border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--inset);font-size:14px }
-#roleMap[hidden]{display:none}
-#restoreRoles { min-height:34px; background:transparent; border:1px solid var(--edge); color:var(--hot); font-size:12px; padding:6px 10px }
-#mix #roleHint {margin:5px 0 9px;font-size:12px}
-#roleRows [data-lane=k], #routeAll [data-lane=k] {--voice:var(--kick)}
-#roleRows [data-lane=b], #routeAll [data-lane=b] {--voice:var(--bass)}
-#roleRows [data-lane=m], #routeAll [data-lane=m] {--voice:var(--mids)}
-#roleRows [data-lane=h], #routeAll [data-lane=h] {--voice:var(--treble)}
-#roleChange {position:absolute;clip-path:inset(50%);overflow:hidden;width:1px;height:1px}
 
 /* Touch and keyboard pickers. Bindings live in studio.js. */
 select[hidden], #choiceSheet [hidden] {display:none!important}
@@ -1540,25 +1530,9 @@ body.choosing {overflow:hidden}
 #choiceSheet[data-kind=scheme] strong {font-size:13px}
 #choiceSheet[data-kind=scheme] .chosenMark {line-height:1}
 @media (hover:hover) {#choiceSheet .choiceOption:hover{border-color:var(--muted);background:var(--rule)}}
-#choiceSheet button:focus-visible,.choiceTrigger:focus-visible,#roleRows button:focus-visible,#restoreRoles:focus-visible,#choiceFind:focus-visible {outline:2px solid var(--white);outline-offset:1px}
+#choiceSheet button:focus-visible,.choiceTrigger:focus-visible,#choiceFind:focus-visible {outline:2px solid var(--white);outline-offset:1px}
 #choiceSheet .choiceOption:active {transform:scale(.99)}
-#roleMap {container-type:inline-size; padding:10px; background:var(--carbon)}
-#roleMap strong {font-size:14px}
-#roleRows {display:grid;gap:3px}
-.roleLine{display:grid;grid-template-columns:minmax(0,1fr) repeat(4,clamp(44px,15.5%,64px));gap:3px;align-items:center;min-width:0}
-.roleTitle {font-size:11.5px;color:var(--muted);font-weight:600;padding:6px 0 4px}
-.roleTitle [data-lane]{text-align:center;color:var(--voice)}
-.roleName {font-size:12px;color:var(--white);line-height:1.28;overflow-wrap:anywhere;hyphens:auto}
-.roleOff .roleName, .roleTitle .unheard[data-lane] {color:var(--muted)}
-#roleRows .roleSlot {min-height:44px;min-width:0;padding:0;width:100%;background:var(--raised);border:1px solid var(--rule);display:grid;place-items:center;border-radius:9px;touch-action:manipulation}
-#roleRows .roleSlot:before{content:'';width:6px;height:6px;border-radius:50%;background:var(--dull)}
-#roleRows .roleSlot[aria-pressed=true] {color:var(--voice);background:var(--rule);background:color-mix(in srgb,var(--voice) 18%,var(--carbon));border-color:var(--voice)}
-#roleRows .roleSlot[aria-pressed=true]:before{width:8px;height:14px;margin-top:-4px;background:none;border:solid currentColor;border-width:0 2.5px 2.5px 0;border-radius:1px;transform:rotate(45deg)}
-#roleRows .roleSlot.unheard{background:var(--carbon);border-style:dashed}
-#roleRows .roleSlot.unheard[aria-pressed=true]{color:var(--muted);border-color:var(--dull)}
-#roleRows .roleSlot:hover{border-color:var(--voice)}
-#restoreRoles,#bandSwitches button,#bandJump,#editTabs button,#advancedToggle,#applyRow button {min-height:44px}
-@container (max-width:277px) {.roleName {font-size:11.5px}.roleTitle{font-size:11px}.roleLine{gap:2px}}
+#bandSwitches button,#bandJump,#editTabs button,#advancedToggle,#applyRow button {min-height:44px}
 @media (max-width:720px), (max-height:490px) {
  #choiceSheet {inset:auto 0 var(--ime,0px);margin:0 auto; width:min(100%,540px);max-height:90dvh;max-height:min(90dvh,var(--usableHeight,90dvh));padding-bottom:env(safe-area-inset-bottom);border-radius:23px 23px 0 0}
  #choose-target {max-width:40vw}
@@ -1566,7 +1540,6 @@ body.choosing {overflow:hidden}
  #choose-geometry {max-width:34vw}
  #virtualRow {gap:4px;min-width:0}
  #viewNote {display:none}
- #roleMap {padding:9px 7px}
  .advbar {grid-template-columns:minmax(0,1fr)}
  .advbar .find {min-height:44px}
  .advbar .find input {font-size:16px}
@@ -1578,13 +1551,11 @@ body.choosing {overflow:hidden}
 }
 @media (max-width:295px){#choiceSheet[data-kind=scheme] #choiceItems{grid-template-columns:minmax(0,1fr)}}
 @media (max-height:440px) {#choiceSheet .choiceTop{padding-block:5px}#choiceContext{display:none}#choiceTitle{font-size:16px}}
-.roleTitle span[data-lane]::after {content:""; margin:5px 4px 0; display:block; height:3px; border-radius:2px; background:linear-gradient(to right,var(--voice) var(--bandLevel,0%),var(--stroke) var(--bandLevel,0%))}
-.roleTitle span.unheard::after {background:var(--stroke)}
 #choiceItems{grid-auto-rows:max-content}
 #choiceSheet[data-kind=scheme] .choiceOption{min-height:69px}
 #choiceSheet[data-kind=scheme] #choiceItems {padding-bottom:18px}
 #choiceSheet #choiceItems {align-content:start}
 @media(max-width:720px) {
   #setup,#enable {min-height:44px}
-  #editTabs button,#bandSwitches button,#choose-geometry,#choose-order,#choiceSheet button,.roleSlot {touch-action:manipulation}
+  #editTabs button,#bandSwitches button,#choose-geometry,#choose-order,#choiceSheet button {touch-action:manipulation}
 }

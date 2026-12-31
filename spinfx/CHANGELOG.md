@@ -1,5 +1,37 @@
 # SpinFX release notes
 
+## 1.5.0-beta.5
+
+**One sound mix and individual movement controls** · [Downloads and release notes](https://github.com/Him-696/SpinFX/releases/tag/v1.5.0-beta.5)
+
+This update includes the interface changes tested in beta.4. If you’re coming from beta.3, you can update directly.
+
+### Added
+
+- On 72 effects, open **Advanced**, choose the effect name and expand **Movement inputs**. Assign any of nine sources to each movement. Try Beat for **Film advance** and Downbeat for **Shutter** on Silver Screen. **Auto** keeps the effect’s original response. Muted movements point back to **Sound mix**.
+- **Studio → Look → After-effects** now has an On/Off switch, trigger, blend, expandable settings and live activity for each layer. Reset a layer while keeping it on, or switch off and reset all five.
+- **Advanced** groups the controls under Pattern, Colour & movement and Sound response. A diagram shows where the main effect can light up. Tap a bar in the 16-band EQ to adjust its gain. Search also finds the Studio tools.
+- **Connect** shows the signal path and a live check for each guide. Open **What should I check?** for troubleshooting. **Audio** links directly to Sendspin, ToothSpin, browser sharing, local inputs and shared analysis.
+
+### Changed
+
+- **Studio → Sound mix** replaces the old four-column Band roles grid with a single nine-source mixer. Tap a source to change just that one. A tick shows which sources are on. **Solo** isolates one input and a second tap restores the mix. Existing presets retain their assignments.
+- **Reset mix** affects sources and gains. **Reset movements** affects individual assignments. The full Advanced reset includes movement assignments and leaves Studio after-effects and dynamic palettes intact.
+- Studio is the home of after-effects and dynamic palettes. **Advanced → Pattern → Lit sections** shapes the main effect. Layers can still light the gaps.
+- Strip 1 shares Studio’s saved mix. **Edit in Studio** opens it directly. The other strips keep their own settings.
+- **Audio → ToothSpin** groups pairing, speaker playback and the optional lights-only player. **Input priority** explains which source gets through.
+- Live, Outputs and Diagnostics have section shortcuts. **Live mixer** in Studio opens the mixer directly. **Show intensity**, **Show colour rule** and **Spectrum centre** describe what each control changes. An output reserved for native WLED audio explains when mixer edits take effect.
+
+### Fixed
+
+- Saving strip geometry now preserves a newer saved mix and unapplied Studio selections. The output mixer keeps direct movement assignments.
+- A pending ToothSpin offset no longer blocks or changes a general audio save. Use **Set offset** to save it separately.
+- Aligned after-effect switches, enlarged small preview and Creator buttons and kept **Add output** readable beside long controller names on narrow screens.
+
+### Updating
+
+Save drafts, end shows and back up SpinFX with its app data. Older versions cannot read new direct movement assignments. To roll back, restore the matching app and data backup. Keep your current repository branch or update your local source manually. SpinFX Companion updates separately in Marketplace.
+
 ## 1.5.0-beta.3
 
 **Visible sliders and clearer colour and layer previews** · [Downloads and release notes](https://github.com/Him-696/SpinFX/releases/tag/v1.5.0-beta.3)

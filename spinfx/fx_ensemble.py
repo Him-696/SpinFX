@@ -1,12 +1,11 @@
 """SpinFX four-part originals. No I/O, music clock, global animation or random state.
 
-The four slots independently sample the post-mix meters. A separate quiet gate limits tails. All shapes are
+The four slots sample post-mix meters or individual sources. A separate quiet gate limits tails. All shapes are
 constructed in logical space. Brightness and palette coordinates are separate
 so the designs work on a single white channel too.
 """
 
 from functools import lru_cache
-from itertools import product
 from math import exp, tau, pi
 import numpy as np
 from fx_original import ramp
@@ -14,10 +13,32 @@ from fx_original import ramp
 EFFECTS = []
 _PAINTERS = {}
 _DEFAULTS = {}
-_KEYS = ("kick", "bass", "mid", "high")
-_ORDERS = {
-    "".join(p): tuple("kbmh".index(a) for a in p) for p in product("kbmh", repeat=4)
-}
+_METERS = dict(k="kick", b="bass", m="mid", h="high")
+_SILENT = (0.,) * 9
+
+
+@lru_cache(maxsize=256)
+def _route(order):
+    """Compile a validated assignment without enumerating its combinations.
+
+    Letters retain the old four post-mix readings (including music projected
+    into those meters). Digits index the isolated Kick through Loudness levels.
+    Only a complete set of legacy meters ever received the shared beat.
+    """
+    slots = tuple(_METERS[c] if c in _METERS else int(c) - 1 for c in order)
+    direct = frozenset(i for i in slots if isinstance(i, int))
+    return slots, direct, not direct and len(set(slots)) == 4
+
+
+def input_mask(o):
+    """Request one filter per distinct enabled, audible direct assignment."""
+    if o["effect"] not in _PAINTERS or not o["details"]:
+        return 0
+    _, direct, _ = _route(o["details"]["order"])
+    if not direct:
+        return 0
+    gains = o["gains"] + o["signal_gains"]
+    return o["react_bands"] & sum(1 << i for i in direct if gains[i])
 
 
 def instrument(title, description, roles, control1, control2, matrix=False):
@@ -50,8 +71,6 @@ def instrument(title, description, roles, control1, control2, matrix=False):
 
 
 def register_controls(register, number, amount, pick, toggle):
-    labels = ("Kick", "Bass", "Mids", "Treble")
-    routes = {k: " / ".join(labels[j] for j in order) for k, order in _ORDERS.items()}
     for effect in EFFECTS:
         key = effect["id"]
         _, one, two, _ = _PAINTERS[key]
@@ -92,12 +111,10 @@ def register_controls(register, number, amount, pick, toggle):
                 " ms",
                 "Ease each shape back after a hit.",
             ),
-            pick(
-                "order",
-                "Band roles",
+            (
                 "kbmh",
-                routes,
-                "Assign each movement separately in Sound mix. Several can use the same band.",
+                dict(key="order", type="motion_route", label="Movement inputs",
+                     help="Assign a source to a movement in Advanced. Auto follows the mix."),
             ),
         )
 
@@ -179,8 +196,12 @@ class _Music:
         d = self.dt = min(0.20, max(0.00001, dt))
         self.speed = 0.23 + 1.42 * p["speed"]
         self.depth = p["intensity"]
-        order = _ORDERS[c["order"]]
-        values = np.array([a[_KEYS[i]] for i in order], float)
+        slots, direct, shared_beat = _route(c["order"])
+        if direct:
+            levels = p.get("layer_inputs", _SILENT)
+            values = np.array([a[i] if isinstance(i, str) else levels[i] for i in slots], float)
+        else:
+            values = np.array([a[i] for i in slots], float)
         prev = s.get("prev", _ZERO)
         s["prev"] = values
         # Short and slow envelopes make accents visible even when a second
@@ -257,7 +278,7 @@ class _Music:
             c["punch"]
             * 0.01
             * (
-                0.84 * (a["beat"] if len(set(order)) == 4 else 0.0)
+                0.84 * (a["beat"] if shared_beat else 0.0)
                 + 0.51 * float(self.accent.max())
             ),
         )

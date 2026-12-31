@@ -41,6 +41,8 @@ def validate(key, settings):
         value = settings[field["key"]]
         if field.get("type") == "color":
             ok = type(value) is str and re.fullmatch(r"#[0-9a-fA-F]{6}", value)
+        elif field.get("type") == "motion_route":
+            ok = type(value) is str and re.fullmatch(r"[kbmh1-9]{4}", value)
         elif "options" in field:
             ok = type(value) is str and value in field["options"]
         elif "min" in field:

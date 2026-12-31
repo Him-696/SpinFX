@@ -123,6 +123,7 @@ async def check(p):
         await expect(apply).to_be_disabled()
         if n == 1:
             await expect(q(".mxPlans")).to_be_hidden()
+            await q('.mxSolo').click()
             await q('.mxSwitch[data-mask="1"]').click()
             await q('.mxSwitch[data-mask="2"]').click()
             expected = [3]
@@ -192,6 +193,7 @@ async def check(p):
     await apply.click()
     assert await run("state.outputs[0].gains") == first["gains"]
     await a.locator('[data-mask="15"]').click()
+    await a.locator('.mxSolo').click()
     await a.locator('[data-mask="1"]').click()
     await a.locator('[data-mask="8"]').click()
     await run("mode='error'")
@@ -209,12 +211,50 @@ async def check(p):
     await q(".mxDiscard").click()
     assert await run("!mix.dirty()")
 
+    # Direct source codes only respond to the selected source at nonzero gain.
+    # A signal-only mix can still drive any of the four legacy post-mix lanes.
+    await load(2)
+    await run("""state.outputs[0].react_bands=16;
+        Object.assign(state.outputs[1], {native:true, react_bands:511});
+        state.outputs[1].details.order='k789'; syncMixer()""")
+    await expect(a.locator(".mxNotice")).to_be_hidden()
+    await expect(b.locator(".mxNotice")).to_contain_text("only in direct mode")
+    await expect(b.locator(".mxFollow")).to_be_hidden()
+    await b.locator(".mxExpand").click()
+    await b.get_by_role("slider", name="Cinema · Spectrum gain").fill("0")
+    await expect(b.locator(".mxNotice")).to_contain_text("Muted movement inputs · Spectrum")
+    await b.locator('[data-mask="64"]').click()
+    await expect(b.locator(".mxNotice")).to_contain_text("Transient + Spectrum")
+    await expect(b.locator(".mxNotice")).to_contain_text("Advanced → Movement inputs")
+    await expect(b.locator(".mxFollow")).to_be_hidden()
+    await plan.click()
+    await expect(b.locator(".mxFollow")).to_be_hidden()
+    await apply.click()
+    native = await run("state.outputs[1]")
+    assert native["native"] and not native["enabled"]
+    assert native["details"] == dict(details.DEFAULT["mix_keyhole"], order="k789", glide=44)
+    assert all("details" not in patch for patch in await run("calls[0]"))
+    engine.validate(native)
+    # A newer movement edit wins over a stale Follow bands operation.
+    await load(2)
+    await plan.click()
+    await b.locator(".mxFollow").click()
+    await run("state.outputs[1].details.order='1234'; state.revision++; syncMixer()")
+    await expect(apply).to_be_disabled()
+    await expect(b.locator(".mxFollow")).to_be_hidden()
+    await b.locator(".mxRevert").click()
+    await expect(b.locator(".mxNotice")).to_be_hidden()
+    await apply.click()
+    assert await run("state.outputs[1].details.order==='1234'")
+    assert await run("calls[0].every(c=>c.id!=='output1')")
+
     # A single visible layer can follow both lows without rewriting hidden layers.
     await load(3)
     await run("""state.outputs[2].composition.layers.forEach((l,i)=>{
         l.opacity=i<2 ? 100 : 0;
         l.source='treble';
     }); syncMixer()""")
+    await c.locator('.mxSolo').click()
     await c.locator('[data-mask="1"]').focus()
     await p.keyboard.press("Enter")
     await c.locator('[data-mask="2"]').click()
@@ -249,7 +289,7 @@ async def check(p):
         assert not errors_at_width, (width, errors_at_width)
     assert not errors, errors
     print(
-        "Output mixer passed · 1–8 outputs, layer and role routing, schema, mute, conflicts and 11 widths"
+        "Output mixer passed · 1–8 outputs, layer and movement routing, native WLED, schema, mute, conflicts and 11 widths"
     )
 
 
@@ -276,7 +316,7 @@ async def integrated(browser):
                 tap = p.tap
                 q = p.locator
                 await tap("#bandJump")
-                await tap('#bandSwitches [data-mask="8"]')
+                await tap('button[aria-label="Solo Treble"]')
                 await tap('[data-page="lights"]')
                 await p.fill("#outName", "Uncommitted address form")
                 await q(".mxPlans").get_by_text("Split bands", exact=True).tap()

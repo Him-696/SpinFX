@@ -1,5 +1,5 @@
 name: SpinFX
-version: "1.5.0-beta.3"
+version: "1.5.0-beta.5"
 slug: spinfx
 stage: experimental
 description: Send beats, bass and vocals to WLED strips, matrices and Govee LAN lights. Build your own effects or start with 100 built in.

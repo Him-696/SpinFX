@@ -58,7 +58,7 @@ def check_guide():
             page.goto(url)
             page.locator(".card").first.wait_for()
             page.locator("[data-page=audio]").click()
-            page.locator("#cxGuide > summary").click()
+            page.locator("#cxAudioGuide").click()
             page.locator("[data-cx=spotify]").click()
             guide = page.locator("#cxSteps")
             expect(guide).to_be_visible()
@@ -71,6 +71,7 @@ def check_guide():
             print(f"{width}px: guide visible, no login or project change.")
         print(guide.inner_text())
         # Test a malformed Sendspin setup while leaving the fake project idle.
+        page.click("#cxJump")
         page.fill("#server", "http://127.0.0.1")
         page.click("#saveAudio")
         expect(page.locator("#notice")).to_contain_text("WebSocket address")
@@ -247,7 +248,7 @@ async def _test_audio(folder, report):
 
 
 if __name__ == "__main__":
-    assert VERSION == "1.5.0-beta.3" and __debug__
+    assert VERSION == "1.5.0-beta.5" and __debug__
     if "--audio-only" not in sys.argv:
         check_guide()
     with TemporaryDirectory() as folder:

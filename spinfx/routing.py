@@ -103,7 +103,8 @@ def describe():
         finish=finish.SCHEMA,
         style=styling.SCHEMA,
         focus=FOCUS_SCHEMA,
-        # A 4 x 4 grid handles routing. Never send 256 repeated menu entries per look.
+        # Advanced edits individual movement inputs. Keep the assignment in
+        # detail_defaults, without sending a menu of all combinations.
         details={
             key: [
                 s for s in specs if not (key.startswith("mix_") and s["key"] == "order")

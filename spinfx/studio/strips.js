@@ -10,7 +10,7 @@ window.spinStrips = function ({catalogue, chosen, effectName, picker}) {
   const length = r => Math.abs(r.end-r.start)+1;
   const copy = rows => rows.map(row => ({...row}));
   const validCount = n => Number.isInteger(n) && n >= 2 && n <= 4096;
-  let rows = [], parked = [], initial, owner;
+  let rows = [], parked = [], owner;
   function node(parent, tag, cls, value) {
     const x = document.createElement(tag);
     if (cls) x.className = cls;
@@ -55,7 +55,7 @@ window.spinStrips = function ({catalogue, chosen, effectName, picker}) {
     toggle.setAttribute('aria-expanded', String(active));
     el('stripWorkspace').hidden = !active;
     el('stripInfo').textContent = active ?
-      'Studio controls strip 1. All strips share its palette, brightness and gains. Tap Solo, then pick a source to use it on its own.' :
+      'Strip 1 follows Studio. Choose an effect and inputs here for each extra strip. All strips share the palette, brightness and gains.' :
       reason || (parked.length ? 'Save output to remove this split. Restore it before saving to keep your strip settings.' :
       'Give 2–8 runs of LEDs their own effects and sound mixes on one WLED controller.');
     if (!active) return;
@@ -145,16 +145,24 @@ window.spinStrips = function ({catalogue, chosen, effectName, picker}) {
         render();
         list.children[i].querySelector('.stripReverse').focus();
       });
-      if (!i) node(card,'div','stripPrimary','Studio · '+effectName(chosen()));
-      else {
-        const select = node(card,'select');
-        select.id = 'stripEffect'+num;
-        select.setAttribute('aria-label',title+' effect');
-        for (const effect of effects) select.add(new Option(effect.name,effect.id));
-        select.value = r.effect;
-        select.onchange = ()=>{r.effect=select.value;};
-        picker(select);
+      if (!i) {
+        const saved = chosen();
+        card.classList.add('stripMainCard');
+        const summary = node(card,'div','stripPrimary');
+        node(summary,'small','','Saved Studio look');
+        node(summary,'strong','',effectName(saved));
+        node(summary,'small','','Selected inputs');
+        node(summary,'span','stripSources',window.spinMixer.bandNames(saved.react_bands));
+        button(summary,'stripMixJump','Edit in Studio ↗','Edit in Studio · Strip 1 sound mix',()=>window.spinMixJump());
+        return;
       }
+      const select = node(card,'select');
+      select.id = 'stripEffect'+num;
+      select.setAttribute('aria-label',title+' effect');
+      for (const effect of effects) select.add(new Option(effect.name,effect.id));
+      select.value = r.effect;
+      select.onchange = ()=>{r.effect=select.value;};
+      picker(select);
       const bank = node(card,'div','stripBank');
       const sync = window.spinMixer.sourceBank(bank, title, () => r.bands, mask => {
         r.bands = mask;
@@ -168,7 +176,7 @@ window.spinStrips = function ({catalogue, chosen, effectName, picker}) {
     if (rows.length) {parked=rows;rows=[];render();}
     else if (parked.length) {rows=parked;parked=[];render();}
     else {
-      rows = [{start:1,end:1,effect:'studio',bands:chosen().react_bands}];
+      rows = [{start:1,end:1,effect:'studio'}];
       rows.push(newStrip());
       divide();
     }
@@ -178,9 +186,6 @@ window.spinStrips = function ({catalogue, chosen, effectName, picker}) {
   for (const id of ['pixels','rows','segments']) el(id).addEventListener('input',update);
   function sync() {
     if (owner!==chosen().id) return;
-    const first = rows[0] || parked[0];
-    if (first && first.bands===initial) first.bands = chosen().react_bands;
-    initial = chosen().react_bands;
     render();
   }
   return {
@@ -193,12 +198,15 @@ window.spinStrips = function ({catalogue, chosen, effectName, picker}) {
     },
     load(o, prior) {
       owner=o.id;
-      initial=prior?.initial ?? o.react_bands;
       rows=copy(prior?.rows ?? o.strips ?? []);
       parked=copy(prior?.parked || []);
+      // Only the geometry belongs to this draft. Strip 1 always follows
+      // the saved Studio inputs, even when reopening a parked split.
+      if (rows.length) delete rows[0].bands;
+      if (parked.length) delete parked[0].bands;
       sync();
     },
-    draft:()=>({rows:copy(rows),parked:copy(parked),initial}),
+    draft:()=>({rows:copy(rows),parked:copy(parked)}),
     active:()=>!!rows.length,
     read() {
       const issue = rows.length && (available() || problem());
@@ -208,7 +216,9 @@ window.spinStrips = function ({catalogue, chosen, effectName, picker}) {
         status.scrollIntoView({block:'center'});
         throw Error(issue);
       }
-      return copy(rows);
+      const routes = copy(rows);
+      if (routes.length) routes[0].bands = chosen().react_bands;
+      return routes;
     },
     focus() {
       panel.scrollIntoView({block:'start'});

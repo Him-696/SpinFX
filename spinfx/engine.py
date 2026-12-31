@@ -300,9 +300,10 @@ class Look:
             index = np.arange(width)
             self.mirror_index = np.minimum(index, index[::-1]) * 2
         self.sound = sound.Response(o["sound"], o["react_bands"], o["gains"], o["signal_gains"])
-        # Reuse one detector per isolated input across all eight layers. A
-        # design may listen to events that are off in Studio's main mix.
-        mask = composer.input_mask(o["composition"])
+        # Creator layers own their mix. Four-motion effects instead honour
+        # the local strip's mask. Both share one detector per distinct input.
+        mask = (composer.input_mask(o["composition"]) if o["composition"]
+                else fx_ensemble.input_mask(o))
         self.layer_inputs = {
             i: self.sound if o["react_bands"] == 1 << i else
             sound.Response(o["sound"], 1 << i, o["gains"], o["signal_gains"])
@@ -360,13 +361,13 @@ class Look:
         m = self.mixed = modulate(mixed, self.filtered)
         rt, multiplier, shift = self.motion.apply(m, dt, self.params)
         render_rows = n // r if self.turns % 2 else r
+        if self.layer_inputs:
+            inputs = [0.0] * 9
+            for i, response in self.layer_inputs.items():
+                sample = tuned if response is self.sound else response.apply(a, dt)
+                inputs[i] = sample["level"]
+            self.params["layer_inputs"] = tuple(inputs)
         if o["composition"]:
-            if self.layer_inputs:
-                inputs = [0.0] * 9
-                for i, response in self.layer_inputs.items():
-                    sample = tuned if response is self.sound else response.apply(a, dt)
-                    inputs[i] = sample["level"]
-                self.params["layer_inputs"] = tuple(inputs)
             self.params["composer_dt"] = dt
             cues = tuned.get("markers")
             if "local_cues" in tuned:

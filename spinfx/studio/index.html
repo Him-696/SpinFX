@@ -3,9 +3,9 @@
 <meta name="theme-color" content="#101012"><title>SpinFX • Studio</title>
 <link rel="icon" href="logo.svg"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="advanced.css"><link rel="stylesheet" href="design.css"><link rel="stylesheet" href="studio-one.css"><link rel="stylesheet" href="studio-next.css"><link rel="stylesheet" href="creator.css"><link rel="stylesheet" href="mixer.css">
 <link rel="stylesheet" href="console.css"><link rel="stylesheet" href="connections.css"><link rel="stylesheet" href="inspector.css"><link rel="stylesheet" href="performance.css"><link rel="stylesheet" href="feedback.css"><link rel="stylesheet" href="strips.css"><link rel="stylesheet" href="live.css"><link rel="stylesheet" href="pixelmap.css">
-<link rel="stylesheet" href="advanced-nav.css"><link rel="stylesheet" href="sound-mix.css"></head>
+<link rel="stylesheet" href="advanced-nav.css"><link rel="stylesheet" href="sound-mix.css"><link rel="stylesheet" href="layers.css"><link rel="stylesheet" href="polish.css"></head>
 <body>
-<header><div class="wrap bar"><div class="brand"><img src="logo.svg" alt="" width="36" height="36"><b>Spin<span>FX</span></b><small aria-label="Version 1.5.0-beta.3">1.5.0-beta.3</small></div>
+<header><div class="wrap bar"><div class="brand"><img src="logo.svg" alt="" width="36" height="36"><b>Spin<span>FX</span></b><small aria-label="Version 1.5.0-beta.5">1.5.0-beta.5</small></div>
 <nav id="nav" aria-label="SpinFX"><button class="on" data-page="studio" aria-current="page"><i data-icon="layers"></i>Studio</button><button data-page="live"><i data-icon="wave"></i>Live</button><button data-page="creator"><i data-icon="pen"></i>Creator</button><button data-page="audio"><i data-icon="wave"></i>Audio</button><button data-page="advanced" id="advancedToggle"><i data-icon="settings"></i>Advanced</button><button data-page="lights"><i data-icon="lamp"></i>Outputs</button><button data-page="connectors"><i data-icon="openlink"></i>Connect</button><button data-page="signal"><i data-icon="pulse"></i>Diagnostics</button></nav>
 <div class="connectTools"><div class="connection" id="connect">Starting</div>
 <button type="button" id="feedbackOpen" aria-label="Feedback and support" aria-haspopup="dialog" title="Feedback and support">
@@ -47,19 +47,22 @@
 <button id="invertPalette" class="icon" title="Reverse palette" aria-label="Reverse palette"><i data-icon="swap"></i></button><button id="shiftPalette" class="icon" title="Rotate colours" aria-label="Rotate colours"><i data-icon="rotate"></i></button><button id="shufflePalette" class="icon" aria-label="Shuffle colours" title="Shuffle colours"><i data-icon="shuffle"></i></button></div><details id="dynamicPanel"><summary>Dynamic palettes <span id="dynamicState"></span></summary>
 <div id="dynamicModes"></div><div id="dynControls"><label>Colour blend <output id="blendValue"></output><input type="range" id="dynBlend" aria-label="Colour blend" min="0" max="100"></label>
 <label>Glide <output id="glideValue"></output><input type="range" id="dynGlide" aria-label="Glide" min="0" max="2000" step="10"></label>
-<label class="check"><input type="checkbox" id="dynLock">Keep my colours</label></div>
+<label class="check"><input type="checkbox" id="dynLock">Keep my colours <span id="dynLockState" class="switchState" aria-hidden="true"></span></label></div>
 <div id="dynView" hidden><small>Effect palette</small><span id="dynRamp" aria-hidden="true"></span></div>
-<p id="dynHelp"></p></details>
-<details id="layerPanel"><summary>After-effects <span id="layerCount"></span></summary>
+<div id="dynFoot"><p id="dynHelp"></p><button type="button" id="dynReset" aria-label="Reset dynamic palette" class="flat"><i data-icon="rotate"></i>Reset</button></div></details>
+<details id="layerPanel"><summary>After-effects <span id="layerCount" aria-live="polite"></span></summary>
 <p id="layerNote">Turn on a layer, choose its trigger and adjust the blend.</p><div id="quickLayers"></div>
-<button id="focusJump"><i data-icon="spark"></i>Layer timing &amp; masks<i data-icon="openlink"></i></button></details><div id="sliders"></div>
+<div class="fxActions"><button type="button" id="resetLayers"><i data-icon="rotate"></i>Reset after-effects</button>
+<button type="button" id="focusJump" aria-describedby="fxMaskNote"><i data-icon="layers"></i>Lit sections<i data-icon="openlink"></i></button></div>
+<p id="fxMaskNote">Use Lit sections in Advanced to put dark gaps in the main effect. After-effects can still light those gaps.</p></details><div id="sliders"></div>
 <div class="row checks"><label><input type="checkbox" id="mirror">Mirror</label><label><input type="checkbox" id="flip">Reverse</label></div>
 </div>
 <div id="mix" hidden>
 <div id="bandSwitches" role="group" aria-label="React to sound" aria-describedby="mixGuide">
-<div class="mixBar"><strong>React to <span id="mixCount"></span></strong><button type="button" data-mask="15">4 bands</button><button type="button" data-mask="511">All 9</button></div>
+<div class="mixBar"><strong>React to <span id="mixCount"></span></strong><button type="button" data-mask="15" title="Select the four frequency bands without changing their levels">Bands only</button><button type="button" data-mask="511">All 9</button></div>
 <p id="mixGuide"></p>
 <p id="mixLayers" hidden></p>
+<button type="button" hidden id="movementJump"></button>
 <div class="sourceHeading"><strong>Frequency bands</strong><span>Light response</span></div>
 <div id="mixers" role="group" aria-label="Frequency bands"></div>
 <div class="sourceHeading"><strong>Music signals</strong><span id="mixTempo"></span></div>
@@ -67,19 +70,11 @@
 </div>
 <div class="mixFoot"><span id="quickLevels"></span><button type="button" id="unity">Reset mix</button></div>
 <details id="mixHelp"><summary>How do the nine sources work?</summary>
-<p>Tap a name to change the mix. The coloured bars show incoming sound, even when a source is off. Sliders change the light response only. Solo isolates a source. Tap it again to return to your previous selection.</p>
+<p>Tap a name to switch just that source on or off. Bands only and All 9 select groups without changing levels. The coloured bars show incoming sound, even when a source is off. Sliders change the light response only. Solo isolates a source. Tap it again to return to your previous selection.</p>
 <p><b>Kick, Bass, Mids and Treble</b> follow different frequency ranges. <b>Beat</b> pulses with the rhythm. <b>Downbeat</b> marks the first beat of each bar. <b>Transient</b> catches sharp attacks such as claps.</p>
 <p><b>Spectrum</b> follows the shape of all 16 frequency bins. <b>Loudness</b> follows the overall volume. These two can respond to frequencies outside your selected bands.</p>
 <p>Music signals use Sendspin when available and local analysis otherwise. Estimated downbeats assume four beats per bar and can drift. Try Kick + Beat + Transient for punchy drums.</p>
 <button type="button" id="mixLive">View music signals in Live ↗</button></details>
-<section id="roleMap" aria-label="Band roles" hidden>
-<div class="row spread"><strong>Band roles</strong><button type="button" id="restoreRoles">Restore roles</button></div>
-<p id="roleHint">Choose a band for each row. You can use the same band as often as you like.</p>
-<div id="routeAll" class="roleLine"><span>All rows</span></div>
-<div id="roleRows"></div>
-<div id="roleChange" class="visuallyHidden" role="status" aria-live="polite"></div>
-</section>
-
 <p>Use Apply look to send changes to the lights. Save a preset to reuse this mix.</p></div>
 <div id="saved" hidden>
 <button id="openWorkshop" class="openMaker"><i data-icon="pen"></i><span>Effect Creator<small>Build a new effect from layers</small></span><i data-icon="openlink"></i></button>
@@ -129,25 +124,34 @@
 <label>Fade in ms<input id="cueFade" type="number" min="0" max="5000" step="50" value="750"></label></div>
 </div>
 <div id="lvRules">
-<label>Colour rule<select id="cueColour"><option value="own">Each design’s colours</option><option value="keep">Keep output palette</option><option value="ratio">Low / high ratio</option><option value="dominant">Dominant frequency</option><option value="spectrum">Spectrum</option></select></label>
-<label>Intensity <output id="levelTxt">100%</output><input id="cueLevel" aria-label="Intensity" type="range" min="0" max="100" value="100"></label>
+<label>Show colour rule<select id="cueColour"><option value="own">Each design’s colours</option><option value="keep">Keep output palette</option><option value="ratio">Low / high ratio</option><option value="dominant">Dominant frequency</option><option value="spectrum">Spectrum</option></select></label>
+<label>Show intensity <output id="levelTxt">100%</output><input id="cueLevel" aria-label="Show intensity" type="range" min="0" max="100" value="100"></label>
 <label class="check"><input type="checkbox" id="adaptiveRate">Adaptive performance</label>
 <small>While a show runs, sustained rendering load can lower the target to 30 fps. It recovers automatically.</small></div>
 <div class="lvActions"><button id="saveSet">Save set</button><button id="startSet" class="primary">Run on output</button><button id="stopSet" hidden>End show</button></div>
 <p id="lvState"></p><div id="savedSets"></div>
 </div></div></section>
-<section id="connectors" hidden><div class="lvTitle"><h1>Connections</h1><span>Music in · Lights out</span></div>
-<div class="lvGrid">
-<div class="lvStack"><article class="panel lvPad"><div class="lvTitle"><h2>Sendspin</h2><span id="cxLive"></span></div><p id="cxPlayer"></p>
-<p>SpinFX listens as a player. Enable music timing to ask for all five signals. Check the Live screen for what the server actually supplies.</p>
-<div class="lvActions"><button id="cxTiming">Music timing</button><button id="cxOpenLive">See signals</button></div></article>
-<article class="panel lvPad" id="cliPanel"></article>
-<article class="panel lvPad"><h2>Other sources</h2><p>Pair over Bluetooth with ToothSpin or use Music Assistant with a compatible receiver. Availability depends on the sending app.</p><div class="lvActions"><button data-open-route="bluetooth">ToothSpin</button><button data-open-route="android">AriaCast</button><button data-open-route="air">AirPlay</button><button data-open-route="tab">Share tab</button></div></article></div>
-<div class="lvStack"><article class="panel lvPad"><h2>WLED</h2><p>Direct mode sends colour for each pixel. For native effects, use the experimental audio bridge to send analysis to WLED. Choose one sender per device.</p><div class="lvActions"><button id="connectBridge">WLED audio bridge</button><button id="connectMap">LED mapping</button><button id="connectCheck">Inspect WLED</button></div></article>
-<article class="panel lvPad"><h2>Hue Entertainment</h2><em>External · Music Assistant</em>
-<p>Music Assistant drives the Hue lamps separately. SpinFX cannot send its own designs to the Hue Bridge.</p>
-<ol><li>Create an Entertainment area in the Hue app.</li><li>Add the Hue Entertainment plugin in Music Assistant. Select the bridge, press its link button and continue within 30 seconds.</li><li>Play the Sendspin group. Use the group button to join the Hue area to it. One area per bridge can stream at a time.</li></ol><a href="https://www.music-assistant.io/plugins/hue-entertainment/" target="_blank" rel="noopener noreferrer">Hue setup guide ↗</a></article>
-<article class="panel lvPad"><h2>Govee LAN</h2><p>One colour per compatible lamp. Individual Govee segments are unavailable in this build.</p><button data-open-route="govee">Check setup</button></article></div></div></section>
+<section id="connectors" hidden>
+<div class="heading cxHeading"><h1>Connect</h1><button type="button" data-cx-jump="inputRead">Audio settings <i data-icon="openlink"></i></button></div>
+<div class="cxShortcuts" role="group" aria-label="Open settings">
+  <button type="button" data-cx-jump="sendspin"><span data-cx-icon="group"></span><span>Sendspin<small id="cxLive">Main player</small></span></button>
+  <button type="button" data-cx-jump="btTitle"><span data-cx-icon="bluetooth"></span><span>ToothSpin<small>Bluetooth &amp; pairing</small></span></button>
+  <button type="button" data-cx-jump="share"><span data-cx-icon="tab"></span><span>Browser tab<small>Share audio</small></span></button>
+  <button type="button" data-cx-jump="lights"><span data-cx-icon="govee"></span><span>Outputs<small>Set up lights</small></span></button>
+</div>
+<div id="connections"></div>
+<div class="cxTools">
+  <article class="panel"><h2>Sendspin player</h2><p id="cxPlayer">Waiting for the main player.</p>
+    <div><button id="cxTiming">Music timing</button><button id="cxOpenLive">See signals</button></div>
+  </article>
+  <article class="panel"><h2>WLED tools</h2><p>Map pixels for SpinFX or let WLED draw the effect using the experimental audio bridge. Use one sender per device.</p>
+    <div><button id="connectBridge">WLED audio bridge</button><button id="connectMap">LED mapping</button><button id="connectCheck">Inspect WLED</button></div>
+  </article>
+</div>
+<details class="panel" id="cxTerminal"><summary><span data-cx-icon="computer"></span><span>Sendspin Python CLI<small>Turntable, USB input or computer audio</small></span><span data-cx-icon="down"></span></summary>
+  <article class="lvPad" id="cliPanel"></article>
+</details>
+</section>
 <section id="creator" hidden aria-label="Effect Creator"></section>
 <template id="crGuideTemplate">
   <details id="crGuide">
@@ -212,16 +216,12 @@
 <div id="desk">
   <div class="sidebar" id="advMenu">
     <div class="advbar">
-      <label class="find"><i data-icon="search"></i><input type="search" placeholder="Search all controls" id="advSearch" aria-label="Search advanced settings" aria-controls="pages" enterkeyhint="search"></label>
+      <label class="find"><i data-icon="search"></i><input type="search" placeholder="Find controls or layers" id="advSearch" aria-label="Search advanced settings" aria-controls="pages" enterkeyhint="search"></label>
       <select id="sectionPicker" aria-label="Control group" hidden tabindex="-1"></select>
     </div>
     <div id="advResults" hidden>
       <button type="button" id="advMatches" aria-controls="pages" aria-live="polite"></button>
       <button type="button" id="advClear">Clear</button>
-    </div>
-    <div class="advShortcuts" role="group" aria-label="Jump to musical controls">
-      <button type="button" id="advColour" aria-controls="pages"><i data-icon="layers"></i>Live colour</button>
-      <button type="button" id="advModulation" aria-controls="pages"><i data-icon="wave"></i>Musical modulation</button>
     </div>
     <div id="groupRail" role="group" aria-label="Control groups"></div>
   </div>
@@ -239,13 +239,13 @@
 <p id="compareStatus"></p>
 </section>
 </div>
-    <div id="advTrail"><button type="button" id="advBack" aria-controls="advMenu">↑ Groups</button><span id="advCurrent"></span></div>
+    <div id="advTrail"><button type="button" id="advBack" aria-controls="advMenu"><i data-icon="grid"></i> Groups</button><span id="advCurrent"></span><button id="advPrev" aria-label="Previous group"><i data-icon="down"></i></button><button id="advNext" aria-label="Next group"><i data-icon="down"></i></button></div>
     <div id="listIntro" tabindex="-1">
       <h2 id="sectionTitle"></h2><p id="sectionHelp"></p>
-      <div class="row" id="focusRecipes" hidden></div>
+      <div id="advLocal" hidden></div>
     </div>
-    <div class="resetStrip"><button id="resetAdvanced"><i data-icon="rotate"></i>Reset all advanced settings</button><button id="restoreAdvanced" hidden>Undo reset</button></div>
     <div id="pages"></div>
+    <div class="resetStrip"><button id="resetAdvanced"><i data-icon="rotate"></i>Reset all advanced settings</button><button id="restoreAdvanced" hidden>Undo reset</button></div>
     <div id="actionDock"><span id="dockNote"></span></div>
   </div>
 </div>
@@ -305,20 +305,46 @@
 </section>
 <div class="row spread" id="controllerActions"><button id="remove" class="danger">Remove</button><button class="primary" id="saveOutput">Save output</button></div>
 </section>
-<section id="audio" hidden><div class="heading"><h1>Audio</h1><span class="tag" id="audioState">Idle</span></div>
+<section id="audio" hidden>
+<div class="heading cxHeading"><h1>Audio</h1><button id="cxAudioGuide" type="button" data-cx-guide=""><span data-cx-icon="guide"></span>Connection guide</button></div>
 <div class="panel inputBar"><div><small>Live input</small><strong id="inputRead">Waiting for sound</strong></div><div id="levels"></div></div>
-<div id="connections"></div>
+<small id="audioError" role="status"></small>
+<div class="cxIndex" role="group" aria-label="Audio settings">
+  <button data-cx-jump="sendspin"><span data-cx-icon="group"></span>Sendspin</button>
+  <button data-cx-jump="btTitle"><span data-cx-icon="bluetooth"></span>ToothSpin</button>
+  <button data-cx-jump="share"><span data-cx-icon="tab"></span>Browser tab</button>
+  <button data-cx-jump="udp"><span data-cx-icon="mic"></span>PCM &amp; mic</button>
+  <button data-cx-jump="cxAnalysis"><span data-cx-icon="native"></span>Analysis</button>
+</div>
+<details id="cxPriority"><summary>Input priority<span class="tag" id="audioState">Idle</span></summary>
+  <p>SpinFX listens to one source at a time. The first active source in this list takes priority. Stop it to use the next one.</p>
+  <ol><li>Shared tab</li><li>Sendspin</li><li>Lights-only player</li><li>Direct Bluetooth</li><li>Local PCM</li><li>Room mic</li></ol>
+</details>
+<section class="panel sheet" id="audioInputs">
+<div class="cxTitle"><h2><span data-cx-icon="group"></span>Sendspin</h2><button type="button" data-cx-guide="group">Group setup <span data-cx-icon="guide"></span></button></div>
+<div class="pair"><div>
+<label class="check"><input id="sendspin" type="checkbox">Sendspin receiver</label>
+<label>Player name<input id="player" maxlength="48"></label>
+<label>Music Assistant server<input id="server" placeholder="Automatic discovery"></label>
+<small>Leave blank to find the server automatically.</small>
+</div><div>
+<label>Visual offset in ms<input id="offset" type="number" step="1" required min="-3000" max="3000"></label><small>Start at zero. Positive values delay the lights.</small>
+<div class="clockSetup">
+<label class="check"><input type="checkbox" id="visualizer" aria-describedby="beatExplain">Sendspin music timing</label>
+<p id="beatExplain">Request beat, downbeat, transient, spectrum and loudness. Saving a change reconnects the player. Live shows which signals come from the server.</p>
+<div id="beatStatus">Checking the player…</div>
+</div></div></div>
+</section>
 <section class="panel bt" aria-labelledby="btTitle">
+  <div class="cxTitle"><h2 id="btTitle"><span data-cx-icon="bluetooth"></span>ToothSpin</h2>
+    <button type="button" data-cx-guide="bluetooth">Pairing guide <span data-cx-icon="guide"></span></button></div>
   <div class="btMain">
-    <div class="btLead">
-      <span class="btSig"><i data-icon="bluetooth"></i></span>
-      <div><h2 id="btTitle">ToothSpin</h2><span class="btSub">Bluetooth audio · phones, tablets, PCs &amp; TVs</span></div>
-    </div>
     <div id="btReceiver" hidden>
       <div class="btHead btPower">
         <h3>Bluetooth receiver</h3><span class="btState" id="btPowerState" role="status">Checking</span>
         <button id="btPower" type="button" role="switch" aria-label="ToothSpin Bluetooth receiver" aria-checked="false" disabled><span></span></button>
       </div>
+      <p class="cxImmediate">Switches take effect immediately.</p>
       <p id="btSummary">Switch on to pair a device. The receiver stays active when you close Studio.</p>
       <div id="btLive" hidden>
         <div class="btLinks">
@@ -339,7 +365,7 @@
       <p id="btNotice" role="status" hidden></p>
     </div>
     <p id="btDesktop">The built-in Bluetooth receiver runs in the Home Assistant app. Open SpinFX there to pair a device. This player can still receive a Sendspin stream.</p>
-    <details id="btSetup"><summary>How to play</summary>
+    <details id="btSetup"><summary>Pairing and playback</summary>
       <ol>
         <li>Switch on the receiver and choose <b>Pair a device</b>. Pick the name shown here in your device’s Bluetooth settings. Confirm matching numbers on both screens.</li>
         <li>Play music and select <b>Start output</b> for the LEDs. Direct mode drives the lights without a speaker. To keep hearing your device locally, it needs dual audio output.</li>
@@ -355,52 +381,46 @@
     </details>
   </div>
   <div class="btDest">
-    <div class="btHead"><h3>Home speakers</h3><span class="btState" id="btGroupState">Checking player</span></div>
+    <div class="btHead"><h3>Play through speakers</h3><span class="btState" id="btGroupState">Checking player</span></div>
     <p>In Music Assistant, choose the group containing your speakers and <b id="btMainName">SpinFX</b>. Choose <b>SpinFX Bluetooth</b> under <b>Live sources</b>.</p>
     <div id="btLinks" class="btLinks" hidden><a class="btAction" href="/app/d5369777_music_assistant" target="_blank" rel="noopener noreferrer">Music Assistant <i data-icon="openlink"></i></a></div>
     <p class="btTarget" id="btTarget" hidden>Sendspin group · <b id="btGroupName"></b></p>
     <div class="btRule"></div>
     <div class="btHead">
-      <h3>Silent player</h3><span class="btState" id="btState" role="status">Off</span>
+      <h3>Lights-only player</h3><span class="btState" id="btState" role="status">Off</span>
       <button id="btSwitch" type="button" role="switch" aria-label="ToothSpin lights-only receiver" aria-checked="false" aria-describedby="btModeNote"><span></span></button>
     </div>
-    <p id="btModeNote">Optional. Adds <b>SpinFX · ToothSpin</b> in Music Assistant for lights with adjustable timing. Direct Bluetooth works with this off.</p>
+    <p id="btModeNote">This optional silent player sends no sound to speakers. Switch it on to add <b>SpinFX · ToothSpin</b> in Music Assistant with its own timing. Leave it off for direct Bluetooth.</p>
     <div id="btTrim" hidden>
       <div class="btFields">
         <label>Lights-only offset (ms)<input id="btOffset" type="number" step="1" min="-3000" max="3000" inputmode="numeric" required></label>
         <button id="btSet">Set offset</button>
       </div>
-      <small>Positive values delay the lights. Start at zero.</small>
+      <small>Positive values delay this player’s lights. Start at zero. Only Set offset saves this value.</small>
       <p id="btIssue" role="status" hidden></p>
       <p>If prompted, approve the new SpinFX player under <b>Settings → Players</b> in Music Assistant.</p>
     </div>
   </div>
 </section>
-<section class="panel sheet" id="audioInputs">
-<div class="pair"><div>
-<h2><i data-icon="wave"></i>Input routing</h2><small id="audioError"></small><p>A shared tab takes priority, then your main player, the silent player, direct Bluetooth, local PCM and finally the room microphone.</p>
-<label class="check"><input id="sendspin" type="checkbox">Sendspin receiver</label>
-<div class="clockSetup">
-<label class="check"><input type="checkbox" id="visualizer" aria-describedby="beatExplain">Sendspin music timing</label>
-<p id="beatExplain">Request beat, downbeat, transient, spectrum and loudness. See Live for each source and its local fallback. Availability depends on the server and track. Saving a change reconnects the player.</p>
-<div id="beatStatus">Checking the player…</div>
+<div id="cxLocal">
+<section class="panel sheet">
+  <div class="cxTitle"><h2><span data-cx-icon="tab"></span>Browser tab</h2></div>
+  <p>Share audio from a tab on a supported desktop browser. Only frequency levels reach SpinFX. Sharing takes priority until you stop it.</p>
+  <button id="share">Share tab audio</button><small id="shareHint"></small>
+</section>
+<section class="panel sheet">
+  <div class="cxTitle"><h2><span data-cx-icon="mic"></span>Local inputs</h2></div>
+  <label class="check"><input type="checkbox" id="udp">Local PCM on UDP 4972</label>
+  <label id="peerField">Sender IPv4 address<input id="peer" placeholder="192.168.1.20"></label>
+  <label class="check"><input type="checkbox" id="mic">Allow room microphone</label>
+  <p>When other inputs are idle, the lights can react to conversations. SpinFX does not record sound.</p>
+</section>
 </div>
-<label>Player name<input id="player" maxlength="48"></label>
-<label>Music Assistant server<input id="server" placeholder="Automatic discovery"></label>
-<label>Visual offset in ms<input id="offset" type="number" step="1" required min="-3000" max="3000"></label><small>Positive delays the lights. Start at zero.</small>
-</div><div>
-<h2><i data-icon="screen"></i>Browser tab</h2>
-<p>On a supported desktop browser, choose a tab you have permission to share and include audio. Only frequency levels reach SpinFX. This input takes priority until you stop sharing.</p>
-<button id="share">Share tab audio</button><small id="shareHint"></small>
-<h2><i data-icon="pulse"></i>Local inputs</h2>
-<label class="check"><input type="checkbox" id="udp">Local PCM on UDP 4972</label>
-<label id="peerField">Sender IPv4 address<input id="peer" placeholder="192.168.1.20"></label>
-<label class="check"><input type="checkbox" id="mic">Allow room microphone</label>
-<p>While other inputs are idle, this can react to conversations. No sound is recorded.</p>
-</div></div>
-<details class="tuningSheet"><summary>Advanced analysis &amp; master controls</summary><p>Shared by every output. Analysis and pitch use PCM from Sendspin, local audio or the room microphone. Shared tab audio bypasses those stages.</p><div id="analyserSettings"></div></details>
-<button id="saveAudio" class="primary">Save audio settings</button>
-</section></section>
+<div class="sheet panel" id="cxMaster">
+<details class="tuningSheet"><summary id="cxAnalysis">Analysis &amp; master controls</summary><p>Changes affect every output. Analysis and pitch use PCM from Sendspin, local audio or the room microphone. Shared tab audio bypasses those stages.</p><div id="analyserSettings"></div></details>
+</div>
+<div id="cxSave"><small>Save changes to Sendspin, local inputs and shared analysis.</small><button id="saveAudio" class="primary">Save audio settings</button></div>
+</section>
 <section id="signal" hidden><div class="heading"><h1>Diagnostics</h1><button id="report">Copy report</button></div>
 <div id="feedbackStrip"><span><b>Sharing a problem?</b> Copy report can include device names and addresses. For a public issue, use the short timing summary instead.</span>
 <button type="button" id="feedbackBug" aria-haspopup="dialog">Report a bug</button></div>
@@ -439,7 +459,7 @@
 <div class="pair"><div class="panel sheet"><h2><i data-icon="wave"></i>Audio input</h2><div id="receive"></div></div>
 <div class="panel sheet"><h2><i data-icon="pulse"></i>Output timing</h2><div id="send"></div>
 <canvas id="wire" aria-label="Last sent pixels"></canvas><p id="timingHint"></p></div></div></section>
-<footer><span>SpinFX &nbsp; / &nbsp; 1.5.0-beta.3</span><span id="foot">Standalone lighting engine</span></footer>
+<footer><span>SpinFX &nbsp; / &nbsp; 1.5.0-beta.5</span><span id="foot">Standalone lighting engine</span></footer>
 </main>
 <dialog id="feedback" aria-labelledby="feedbackTitle" aria-describedby="feedbackIntro">
   <div class="fbTop">
@@ -480,4 +500,4 @@
 <input id="choiceFind" type="search" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Search choices" aria-label="Search choices" hidden>
 <div id="paletteIndex" aria-label="Palette collections" role="group" hidden></div><div id="choiceItems"></div><p id="choiceEmpty" role="status" hidden>No matches. Try a shorter search.</p>
 </dialog>
-<script src="range.js"></script><script src="fieldguide.js"></script><script src="palettes.js"></script><script src="gallery.js"></script><script src="creator.js"></script><script src="mixer.js"></script><script src="inspector.js"></script><script src="connections.js"></script><script src="performance.js"></script><script src="feedback.js"></script><script src="strips.js"></script><script src="live.js"></script><script src="cli.js"></script><script src="pixelmap.js"></script><script src="studio.js"></script></body></html>
+<script src="range.js"></script><script src="fieldguide.js"></script><script src="palettes.js"></script><script src="gallery.js"></script><script src="creator.js"></script><script src="mixer.js"></script><script src="inspector.js"></script><script src="connections.js"></script><script src="performance.js"></script><script src="feedback.js"></script><script src="strips.js"></script><script src="live.js"></script><script src="cli.js"></script><script src="pixelmap.js"></script><script src="studio.js"></script><script src="workspace.js"></script></body></html>

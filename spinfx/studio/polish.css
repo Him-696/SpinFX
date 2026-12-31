@@ -1,0 +1,97 @@
+/* Workspace navigation and local section shortcuts. Unlike mode switches
+   these buttons only move focus; they don't select a persistent state. */
+#nav button[data-page]:not(.on) { color:var(--muted) }
+#nav button[data-page].on { color:var(--signal) }
+#nav button[data-page] { min-height:44px }
+@media (hover:hover){
+ #nav button[data-page]:not(.on):hover { color:var(--white); background:var(--raised) }
+}
+.sectionJumps {
+ display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr);
+ gap:6px; margin:0 0 16px; align-items:stretch;
+}
+.sectionJumps button {
+ position:relative; display:flex; align-items:center; text-align:left;
+ min-width:0; min-height:46px; justify-content:flex-start; gap:10px;
+ background:var(--slate); color:var(--label); border:1px solid var(--rule);
+ padding:8px 14px; font-size:14px; border-radius:8px; line-height:1.25;
+}
+.sectionJumps button[hidden]{ display:none }
+.sectionJumps svg { flex:none; width:19px; height:19px; color:var(--signal) }
+.sectionJumps button::after {
+ content:""; flex:none; width:6px; height:6px; margin:-4px 2px 0 auto;
+ transform:rotate(45deg); border:solid var(--muted); border-width:0 1.5px 1.5px 0;
+}
+.sectionJumps button:focus-visible,.sectionDestination:focus-visible{
+ outline:2px solid var(--signal); outline-offset:2px
+}
+.sectionDestination { scroll-margin-top:12px }
+#lights>.heading,#signal>.heading { margin-bottom:14px; gap:12px }
+#lights>.heading>div { min-width:0 }
+#lights #outSub { overflow-wrap:anywhere; line-height:1.35 }
+#lights #add,#signal #report { flex:none; min-height:44px }
+#lights #controllerGuide { margin:0 0 15px; max-width:88ch; text-wrap:pretty }
+#lights #deviceSettings .value :is(input,button) { min-height:40px }
+#lights #deviceSettings input[type=range] { min-height:40px }
+#lights #roomMixer .mxFader input { min-height:40px }
+#lights #roomMixer .mxSwitch { min-height:44px }
+#signal #feedbackStrip { margin:0 0 16px }
+#signal :is(#linkGuide,#streamPanel) summary { min-height:44px; line-height:1.5; padding-block:10px }
+#live #mixModes button[aria-pressed=true],#studio #dynamicModes button[aria-pressed=true] {
+ box-shadow:inset 0 -3px var(--signal);
+}
+#live :is(#lvRules,#booth) .choiceTrigger { min-height:44px }
+#live .lvTitle>button { min-height:44px; max-width:100% }
+#live .lvTitle>span { max-width:100%; line-height:1.3 }
+#live .musicDemo p { text-wrap:pretty }
+#creator .cr-lane :is([data-mute],[data-solo]) { min-width:44px; min-height:44px }
+#creator .cr-lane button:first-child { min-height:44px; min-width:0 }
+#creator .cr-lane [data-mute][aria-pressed=true] { background:#ffb8ad; color:#431409 }
+#creator .cr-lane [data-mute][aria-pressed=true]::after,
+#creator .cr-lane [data-solo][aria-pressed=true]::after {
+ content:""; width:6px; height:3px; transform:rotate(-45deg); border:solid currentColor; border-width:0 0 1.8px 1.8px;
+}
+#studio #expand,#studio #browse,#studio #undo { min-width:44px; min-height:44px }
+#studio #screens button,#studio #screens #hold {
+ min-width:42px; min-height:42px; padding:6px 9px; font-size:12px;
+}
+#studio #screens button.on { color:var(--signal); background:var(--signal-bed); box-shadow:inset 0 -2px currentColor }
+#studio .screen .over { display:flex; flex-wrap:nowrap; align-items:center; justify-content:space-between; gap:6px }
+#studio #screens { flex:none }
+#studio #monitorLabel { flex:0 1 auto; min-width:0; line-height:1.25; overflow-wrap:anywhere; white-space:normal }
+#studio .screen { container-name:preview-controls;container-type:inline-size }
+@container preview-controls (max-width:395px) {
+ #studio #screens button,#studio #screens #hold { min-width:40px; min-height:40px; padding:4px 7px; font-size:11.5px }
+ #studio .screen .over { inset-inline:9px; top:9px; gap:5px }
+ #studio .screen .over #monitorLabel { font-size:11px; gap:4px; padding:6px; max-width:unset }
+}
+@container preview-controls (max-width:322px) {
+ #studio #screens button,#studio #screens #hold { min-width:40px; padding-inline:4px; font-size:11px }
+ #studio .screen .over #monitorLabel { font-size:10px; padding:5px }
+}
+@media (hover:hover) {
+ .sectionJumps button:hover { border-color:var(--signal-line); background:var(--raised); color:var(--white) }
+}
+@media(max-width:725px) {
+ .sectionJumps { gap:5px }
+ .sectionJumps button { padding-inline:5px; font-size:13px; justify-content:center; gap:6px }
+ .sectionJumps button::after { display:none }
+}
+@media(max-width:540px) {
+ .sectionJumps { gap:4px; margin-bottom:13px }
+ .sectionJumps button { flex-direction:column; min-height:58px; gap:5px; font-size:12px; padding-inline:1px; text-align:center }
+ .sectionJumps svg { width:18px; height:18px }
+ #live .lvTitle h2 { font-size:21px }
+ #live #goTiming { font-size:12px; padding-inline:9px }
+ #live #musicMeters { gap:5px }
+ #live #musicMeters>div { padding:9px 6px }
+ #live #musicMeters strong { font-size:24px }
+ #live #musicMeters>div>div { height:18px }
+ #lights #controllerGuide { font-size:13px }
+ #lights #add,#signal #report { padding-inline:9px; font-size:12px }
+}
+@media(max-width:350px){
+ #live .lvTitle h2 { font-size:19px }
+ #live #goTiming { padding-inline:6px }
+ .sectionJumps button { font-size:11.5px }
+}

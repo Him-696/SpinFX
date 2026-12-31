@@ -1,65 +1,164 @@
-/* All Advanced groups remain available on the page, including on touch screens. */
-#advanced #desk { grid-template-columns:clamp(235px,21vw,285px) minmax(0,1fr) }
-#advMenu { scroll-margin-top:10px }
+/* Advanced is an index of things the current effect can do. The same index
+   becomes a compact, three-column control surface on touch screens. */
+#advanced #desk { grid-template-columns:clamp(254px,22vw,300px) minmax(0,1fr) }
+#advMenu { scroll-margin-top:10px; padding:12px; min-width:0; position:static }
 #advMenu .advbar { display:block; padding:0 }
-#advMenu .find { width:100% }
-#advMenu .find input { min-width:0; width:100% }
-#advMenu .advShortcuts, #advResults { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.35fr); gap:6px; margin-top:7px }
-#advMenu .advShortcuts button, #advResults button, #advBack {
-  min-width:0; min-height:44px; height:auto; padding:6px; white-space:normal;
-  color:var(--white); font-size:13px; gap:7px; line-height:1.2;
+#advMenu .find { width:100%; padding-inline:10px; min-height:44px }
+#advMenu .find input { min-width:0; width:100%; font-size:14px }
+#advResults { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; margin-top:8px }
+#advResults button,#advTrail button {
+  min-width:0; min-height:44px; height:auto; padding:6px 10px; white-space:normal;
+  color:var(--white); font-size:13px; gap:7px; line-height:1.25;
 }
-#advMenu .advShortcuts button { background:var(--carbon); border:1px solid var(--stroke); flex-direction:column }
-#advMenu .advShortcuts i { color:var(--signal) }
-#advMenu .advShortcuts svg { width:17px; height:17px }
-#advResults { grid-template-columns:minmax(0,1fr) auto }
-#advResults button { padding-inline:10px }
 #advResults #advMatches:enabled { color:var(--black); background:var(--signal) }
-#advMenu #groupRail { display:grid; gap:3px; margin-top:9px; padding-top:8px; border-top:1px solid var(--rule) }
+#advMenu #groupRail { display:grid; align-items:start; gap:14px; margin-top:10px }
+#advMenu #groupRail .advFamily { min-width:0; display:grid; gap:3px }
+#advMenu #groupRail h3 { margin:0 8px 3px; color:var(--muted); font:700 14px/1.3 var(--display); text-transform:uppercase; letter-spacing:.08em }
 #advMenu #groupRail button {
-  display:flex; align-items:center; min-height:49px; height:auto; padding:6px 8px; gap:8px;
+  display:flex; align-items:center; min-height:48px; height:auto; padding:6px 9px; gap:10px;
   min-width:0; border:1px solid transparent; line-height:1.2; color:var(--white); font-size:13px;
+  position:relative; white-space:normal; width:100%; text-wrap:pretty;
 }
-#advMenu #groupRail button svg { flex:none; color:var(--muted) }
-#advMenu #groupRail .groupLabel { display:grid; gap:2px; min-width:0 }
-#advMenu #groupRail .groupLabel strong { font-size:inherit; font-weight:700; text-wrap:balance }
+#advMenu #groupRail button.advSpecific{background:var(--raised);border-color:var(--stroke)}
+#advMenu #groupRail button svg { flex:none; color:var(--muted);width:19px;height:19px;opacity:1 }
+#advMenu #groupRail .groupLabel { display:grid; gap:3px; min-width:0 }
+#advMenu #groupRail .groupLabel strong { font-size:inherit; font-weight:700 }
 #advMenu #groupRail .groupLabel span { color:var(--muted); font-weight:400; font-size:12px }
-#advMenu #groupRail button small { color:var(--label); font-size:12px; font-weight:400; flex:none }
-#advMenu #groupRail button[aria-pressed=true] { border-color:var(--signal-line); color:var(--signal); background:var(--signal-bed) }
-#advMenu #groupRail [aria-pressed=true] :is(svg,small) { color:inherit }
+#advMenu #groupRail button small { flex:none;font-size:0;width:7px;height:7px;border-radius:50%;margin-left:auto }
+#advMenu #groupRail button.customised small { background:var(--signal) }
+#advMenu #groupRail button[aria-pressed=true] { border-color:var(--signal-line); color:var(--signal); background:var(--signal-bed); box-shadow:inset 3px 0 var(--signal) }
+#advMenu #groupRail button[aria-pressed=true] svg {color:var(--signal)}
 #advMenu #groupRail [aria-pressed=true] .groupLabel span { color:var(--white) }
-#advMenu .advShortcuts button:hover, #advMenu #groupRail button:hover { border-color:var(--signal-line) }
+@media(hover:hover){ #advMenu #groupRail button:hover { border-color:var(--signal-line); background-color:var(--raised) } }
 #advanced #pages .fieldset[tabindex] { scroll-margin-top:14px }
-#advanced #pages .fieldset[tabindex]:focus { outline:2px solid var(--signal); outline-offset:2px }
+#advanced #pages .fieldset[tabindex]:focus-visible { outline:2px solid var(--signal); outline-offset:2px }
 #advTrail { display:none }
-@media (min-width:961px) and (min-height:540px) {
-  #advMenu { position:sticky; top:12px; max-height:calc(100dvh - 24px); overflow:auto; scrollbar-width:thin }
+#advanced #listIntro {display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 16px;margin:23px 0 16px}
+#advanced #sectionTitle {margin:0;min-width:0;line-height:1.14;overflow-wrap:anywhere}
+#advanced #sectionHelp {grid-column:1;min-width:0}
+#advanced #advLocal {grid-column:2;grid-row:1/3}
+#advanced .toolLink, #advanced .subJump {
+  display:flex; padding:10px 12px; width:100%; min-height:44px; white-space:normal; gap:10px;
+  font-size:13px; text-align:left; background-color:var(--slate);color:var(--label);border:1px solid var(--stroke)
 }
-@media (max-width:960px) {
-  #advMenu { position:static; padding:0 0 14px; background:none; border:0; box-shadow:none; margin:0 }
-  #advMenu .find { background:var(--slate) }
-  #advMenu .find input { font-size:16px }
-  #advMenu .advShortcuts button { flex-direction:row; background:var(--slate) }
-  #advMenu #groupRail { grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin-top:7px; padding:0; border:none }
-  #advMenu #groupRail button { background:var(--slate); border-color:var(--rule); padding:8px; gap:5px }
-  #advMenu #groupRail button svg { display:none }
-  #advTrail {
-    display:flex; gap:12px; align-items:center; position:sticky; top:0; z-index:4;
-    background:var(--carbon); border-bottom:1px solid var(--rule); padding-block:5px;
-  }
-  #advBack { flex:none; padding-inline:12px }
-  #advCurrent { color:var(--signal); font-size:14px; font-weight:700; overflow-wrap:anywhere }
-  #advanced #pages .fieldset[tabindex], #advanced #listIntro { scroll-margin-top:66px }
+#advanced .toolLink span {display:grid; gap:3px}
+#advanced .toolLink strong {font-size:14px;color:var(--white)}
+#advanced .toolLink svg {height:18px;width:18px;flex:none;color:var(--signal)}
+#advanced .toolLink svg:last-child {margin-left:auto}
+#advanced .toolLink small {color:var(--muted);font-size:12px;font-weight:400}
+#advanced :is(.toolLink,.subJump):hover {border-color:var(--signal)}
+#advanced .subJump {color:var(--signal);text-align:center}
+#advanced .resetStrip {margin:20px 0 0;padding-top:14px;border-top:1px solid var(--rule)}
+#advanced .resetStrip button {min-height:44px}
+#advanced #pages .fieldset>.row:first-child {display:flex;flex-wrap:wrap;gap:6px 10px;padding:10px 0;align-items:center;justify-content:flex-start}
+#advanced #pages .fieldset .clearGroup {margin-inline-start:auto;min-height:40px;padding:7px 12px}
+#advanced #pages .stageTip {grid-column:1/-1;margin:0;padding:0 0 15px;font-size:14px;line-height:1.45;color:var(--label)}
+#advanced .stageState {display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-weight:600;font-size:12px;line-height:1.25;overflow-wrap:anywhere}
+#advanced .stageState::before {content:'';display:block;width:6px;height:6px;border-radius:50%;border:1px solid;flex-shrink:0}
+#advanced .stageState.running {color:var(--signal)}
+#advanced .stageState.running::before {background:currentColor}
+#advanced #pages .maskSketch {grid-column:1/-1;min-width:0;display:grid;gap:9px;margin-bottom:13px}
+#advanced .maskSketch div {display:flex;background:var(--black);border-radius:5px;padding:9px;gap:1px}
+#advanced .maskSketch i {flex:1;height:20px;background:var(--signal);border-radius:1px}
+#advanced .maskSketch p {margin:0;font-size:13px;color:var(--muted)}
+#advanced #pages .eqCurve {display:flex;gap:2px;grid-column:1/-1;min-width:0;background:var(--black);border-radius:5px;padding:6px;margin-bottom:14px}
+#advanced .eqCurve button {position:relative;min-width:0;height:74px;flex:1;padding:0;background-color:transparent;border:0;border-radius:2px}
+#advanced .eqCurve button:hover {background:var(--raised)}
+#advanced .eqCurve button i {position:absolute;bottom:50%;width:70%;height:max(2px,var(--gain));background:var(--signal);border-radius:1px}
+#advanced .eqCurve button.cut i {bottom:auto;top:50%;background:var(--bass)}
+#advanced #pages .parameter .tiny {min-width:40px;min-height:40px}
+#advanced #pages .parameter:focus-within .fieldTitle {color:var(--signal)}
+#advanced #pages .parameter .hint {display:block;color:var(--muted);font-size:13px;line-height:1.48;max-width:72ch}
+#advanced #pages .parameter .choiceTrigger {max-width:100%}
+#advanced #pages .parameter .value:has(.choiceTrigger) {min-width:0;max-width:100%}
+#advanced #pages .parameter .value input[type=number] {font-variant-numeric:tabular-nums}
+#advanced #pages .parameter .value:has(input[type=checkbox]) {gap:8px}
+.switchState {font-size:13px;font-weight:700;color:var(--muted)}
+.switchState.active {color:var(--signal)}
+#advanced #pages .stops .ramp {height:45px;position:relative;overflow:visible;margin:4px 12px 17px}
+#advanced #pages .ramp button {display:block;position:absolute;z-index:1;top:0;transform:translateX(-50%);width:26px;min-width:0;min-height:0;height:56px;border:0;padding:0;touch-action:none;cursor:ew-resize;background:transparent;box-shadow:none}
+#advanced #pages .ramp button::before {content:'';position:absolute;inset:6px 12px 12px;background:white;box-shadow:0 0 2px #000}
+#advanced #pages .ramp button::after{content:'';position:absolute;bottom:1px;left:6px;border-radius:50%;height:14px;width:14px;background:var(--stop);border:2px solid white;box-shadow:0 0 0 2px #111}
+#advanced #pages .ramp button:is(:hover,:focus) {z-index:3}
+#advanced #pages .ramp button:focus-visible {outline:2px solid white}
+#advanced #pages .stopRow:focus-within {background:var(--raised)}
+@media(min-width:961px) and (min-height:540px){
+  #advMenu {position:sticky;top:12px;max-height:calc(100dvh - 24px);overflow:auto;scrollbar-width:thin}
 }
-@media (max-width:735px) {
-  #advMenu #groupRail { grid-template-columns:repeat(3,minmax(0,1fr)) }
+@media(min-width:1140px){
+  #advanced #pages .modRow {grid-template-columns:repeat(3,minmax(0,1fr));gap:0 22px}
+  #advanced #pages .modRow .parameter>.row {align-items:flex-start;min-height:44px}
+  #advanced #pages .modRow .parameter .value:has(.choiceTrigger){width:100%}
+  #advanced #pages .modRow .parameter .choiceTrigger {flex:1;min-width:0}
 }
-@media (max-width:545px) {
-  #advMenu #groupRail { grid-template-columns:repeat(2,minmax(0,1fr)) }
+@media(max-width:960px){
+  #advMenu {position:static;padding:0 0 16px;background:none;border:0;box-shadow:none;margin:0}
+  #advMenu .find {background:var(--slate)}
+  #advMenu .find input {font-size:16px}
+  #advMenu #groupRail {grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  #advMenu #groupRail .advSpecific {grid-column:1/-1}
+  #advMenu #groupRail .advSpecific .groupLabel {display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 11px}
+  #advMenu #groupRail .advFamily {gap:5px;grid-template-rows:auto repeat(3,minmax(0,1fr));align-self:stretch}
+  #advMenu #groupRail h3 {margin-left:2px;line-height:18px}
+  #advMenu #groupRail button {background:var(--slate);border-color:var(--rule);padding:9px;gap:7px;min-height:52px}
+  #advTrail {display:flex;gap:6px;align-items:center;position:sticky;top:0;z-index:5;background:var(--carbon);border-bottom:1px solid var(--rule);padding-block:6px;margin-bottom:10px}
+  #advTrail button {padding-inline:10px}
+  #advTrail button svg {width:16px;height:16px}
+  #advTrail #advPrev svg {transform:rotate(90deg)}
+  #advTrail #advNext svg {transform:rotate(-90deg)}
+  #advTrail.searchMode :is(#advPrev,#advNext) {display:none}
+  #advTrail :is(#advPrev,#advNext) {width:44px;flex-shrink:0}
+  #advBack {flex:none}
+  #advCurrent {flex:1;margin:0 4px;color:var(--signal);font-size:14px;font-weight:700;overflow-wrap:anywhere;line-height:1.18}
+  #advanced #pages .fieldset[tabindex],#advanced #listIntro {scroll-margin-top:68px}
+  #advanced #listIntro {margin:14px 0}
 }
-@media (max-width:365px) {
-  #advMenu #groupRail button { font-size:12px; padding-inline:7px }
-  #advMenu #groupRail .groupLabel span { font-size:11.5px }
-  #advMenu .advShortcuts button { gap:4px; font-size:12px }
+@media(max-width:760px){
+  #advMenu #groupRail {gap:6px}
+  #advMenu #groupRail .advFamily button {flex-direction:column;justify-content:center;gap:6px;padding:7px 4px;text-align:center}
+  #advMenu #groupRail .advFamily button small {position:absolute;right:7px;top:7px}
+  #advMenu #groupRail .advFamily .groupLabel span {display:none}
+  #advMenu #groupRail .groupLabel strong {text-wrap:balance}
+  #advMenu #groupRail .advFamily button[aria-pressed=true] {box-shadow:inset 0 -3px var(--signal)}
+  #advMenu #groupRail h3 {margin:5px 0 3px;letter-spacing:.05em;font-size:13px;text-align:center}
 }
-@media (max-height:470px) { #advTrail { position:static } }
+@media(max-width:650px){
+  #advanced #listIntro {display:block}
+  #advanced #sectionHelp {margin-top:6px}
+  #advanced #advLocal {margin-top:12px}
+  #advanced #pages .fieldset .stageState {order:3;flex-basis:100%;padding-bottom:6px}
+  #advanced #pages .fieldset>.row:first-child {min-height:54px}
+  #advanced .maskSketch div {gap:.5px}
+}
+@media(max-width:460px){
+  #advMenu #groupRail h3 {font-size:12px;line-height:1.12;min-height:27px;display:grid;align-items:center;text-wrap:balance}
+  #advMenu #groupRail button {font-size:12px}
+  #advMenu #groupRail .advFamily button {min-height:68px}
+  #advCurrent {font-size:12px}
+  #advanced #pages .parameter .hint {font-size:12.5px}
+  #advBack svg {display:none}
+}
+@media(max-height:470px){ #advTrail {position:static} }
+
+/* Assign individual movements without replicating the master Sound mix. */
+#movementInputs {background:var(--slate);border:1px solid var(--rule);border-radius:10px;padding:0 16px;min-width:0;scroll-margin-top:74px;container-type:inline-size}
+#movementInputs summary {min-height:56px;display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding-block:9px;cursor:pointer}
+#movementInputs summary::before {content:'+';color:var(--signal);font-weight:700;font-size:20px}
+#movementInputs[open] summary::before {content:'−'}
+#movementInputs .moveBrief {font-size:13px;font-weight:650;margin-left:auto;color:var(--signal)}
+#movementInputs p,#movementInputs .movementRow small {font-size:13px;color:var(--label);line-height:1.4;margin:0}
+#movementInputs .movementGrid {display:grid;gap:14px 20px;grid-template-columns:repeat(2,minmax(0,1fr));margin:16px 0}
+#movementInputs .movementRow {display:grid;gap:6px;align-content:start;min-width:0}
+#movementInputs .movementRow label {font-weight:650;color:var(--white);line-height:1.35;font-size:14px;overflow-wrap:anywhere}
+#movementInputs .choiceTrigger {min-height:44px;width:100%;max-width:100%;padding:8px 12px}
+#movementInputs .movementRow.isMuted small,#movementJump.quiet {color:#ffd38b}
+#movementInputs .moveActions {display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid var(--rule);padding:12px 0;justify-content:space-between}
+#movementInputs .moveActions button,#mix #movementJump {font-size:13px;padding:8px 10px;min-height:44px;white-space:normal;height:auto}
+#movementInputs .moveActions button:last-child,#mix #movementJump:not(.quiet){color:var(--signal)}
+#mix #movementJump {margin-bottom:8px;width:100%}
+#mix #movementJump[hidden] {display:none}
+@container (max-width:414px) {
+  #movementInputs .movementGrid {grid-template-columns:1fr}
+  #movementInputs .moveActions button {flex:auto}
+  #movementInputs .moveBrief {font-size:12px}
+}
