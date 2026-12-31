@@ -68,18 +68,35 @@ def check():
             assert 1<=q('#crLanes .cr-lane').count()<=8
         # Traverse every shape, trigger, band, direction, blend, swatch, and zone shortcut.
         counts = {}
-        for tab,keys in [('Shape',['kind']),('Sound',['source','trigger']),('Motion',['direction']),
+        for tab,keys in [('Shape',['kind']),('Sound',['source','input','trigger']),('Motion',['direction']),
                          ('Zone',['range']),('Colour',['colour','blend'])]:
             q('#crTabs [data-value='+tab+']').click()
             for key in keys:
                 options=q('#crEditor [data-key='+key+']')
                 counts[key]=options.count()
                 assert counts[key]
+                # Studio mix and Spectrum centre are still single choices. The
+                # nine local inputs are toggles, plus an All nine shortcut.
+                if key == 'source':
+                    assert options.all_text_contents() == ['Studio mix', 'Spectrum centre']
+                if key == 'input':
+                    assert options.all_text_contents() == ['Kick', 'Bass', 'Mids', 'Treble', 'Beat',
+                        'Downbeat', 'Transient', 'Spectrum', 'Loudness', 'All nine']
+                    assert options.evaluate_all("items=>items.map(b=>+b.dataset.value)") == [
+                        1, 2, 4, 8, 16, 32, 64, 128, 256, 511]
+                    expect(q('#crEditor [data-key=input][aria-pressed=true]')).to_have_count(0)
                 for i in range(counts[key]):
                     opt=options.nth(i)
                     opt.click()
                     if key!='range':expect(opt).to_have_attribute('aria-pressed','true')
-        assert counts['kind']==17 and counts['source']==8
+                if key == 'input':
+                    expect(q('#crInputCount')).to_have_text('9 / 9')
+                    options.nth(4).click()
+                    expect(options.nth(4)).to_have_attribute('aria-pressed', 'false')
+                    expect(q('#crInputCount')).to_have_text('8 / 9')
+                    options.last.click()
+                    expect(q('#crEditor [data-key=input][aria-pressed=true]')).to_have_count(10)
+        assert counts['kind']==17 and counts['source']==2 and counts['input']==10
         assert not errors,errors
         assert original==(root/'studio.json').read_bytes()
         b.close()

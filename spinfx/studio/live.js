@@ -29,8 +29,13 @@ window.spinLive=({meta,recipe,config,chosen,api,note,raw,page,draft,edit,attachP
    for(const [key,label] of Object.entries(triggers))if(key!=='off')s.add(new Option(label,key));
    s.onchange=()=>{draft().focus[k]=s.value;edit()};
    r.oninput=()=>{draft().focus[mix]=+r.value;edit()};
-   row.append(b,s,r,v,el('small',hint));$('quickLayers').append(row);attachPick(s);
-   chips.push({k,src,mix,b,r,v,s,row});
+   const adjust=el('div',''),info=el('small',hint),level=el('span','');
+   adjust.className='layerBlend';adjust.append(r,v);
+   level.className='layerMeter';level.setAttribute('aria-hidden','true');
+   r.id='blend-'+k;v.setAttribute('for',r.id);
+   info.id='help-'+k;r.setAttribute('aria-describedby',info.id);
+   row.append(b,s,adjust,info,level);$('quickLayers').append(row);attachPick(s);
+   chips.push({k,src,mix,b,r,v,s,row,hint,level,info});
  }
  const paletteModes={off:['Off','Use the original palette.'],ratio:['Ratio','Balance low notes against mids and treble.'],dominant:['Dominant','Track the strongest frequency band, from low to high.'],spectrum:['Spectrum','Let all 16 frequency bands reshape your gradient.'],hue:['Bass','Shift colour with bass strength.']};
  for(const [val,[title]] of Object.entries(paletteModes)){
@@ -39,22 +44,58 @@ window.spinLive=({meta,recipe,config,chosen,api,note,raw,page,draft,edit,attachP
  for(const [id,key] of [['dynBlend','palette_mix'],['dynGlide','palette_smooth_ms'],['dynLock','palette_lock']]){
    $(id).oninput=()=>{draft().motion[key]=id==='dynLock'?$(id).checked:+$(id).value;edit()}
  }
- function sync(){
+ let layerHelp='', layerDraft='', layersEnabled=false;
+ function describeLayers(held=false,quiet=false){
+   const status=held?'Preview paused. Resume it to see layer activity.':
+     quiet?'Waiting for sound. '+layerHelp:layerHelp;
+   put('layerNote',(layersEnabled?status:layerHelp)+layerDraft);
+ }
+ function sync(changed){
    if(!draft())return;
-   let n=0;
-   for(const {k,src,mix,b,r,v,s,row} of chips){
+   let n=0,muted=0;
+   for(const {k,src,mix,b,r,v,s,row,hint,info,level} of chips){
      const state=draft().focus,active=state[k]!=='off';
-     if(active)n++;
+     const noGaps=k==='spark'&&state.scope==='gaps'&&state.span===100;
+     const silent=active&&(!state[mix]||noGaps);
+     if(silent)muted++;else if(active)n++;
+     row.classList.toggle('mutedLayer',silent);
+     info.textContent=!state[mix]?'Muted at 0%. Raise the blend to see this layer.':
+       noGaps?'No gaps at full width. Lower Lit width or set Where to sparkle to Whole strip.':hint;
+     level.style.setProperty('--level','0');
      row.classList.toggle('enabled',active);b.setAttribute('aria-pressed',String(active));
      s.disabled=!active;s.value=active?state[k]:memory[chosen().id+'-'+k]||src;syncPick(s);
-     r.disabled=!active;r.value=state[mix];v.textContent=r.value+'%';
+     r.disabled=!active;r.value=state[mix];v.textContent=r.value+'%';window.spinRange(r,v.textContent);
    }
-   put('layerCount',n?n+' on':'Off');
+   put('layerCount',muted?(n?n+' on · ':'')+muted+' muted':n?n+' on':'Off');
+   const location=draft().strips?.length?' on the first strip':'';
+   layersEnabled=n>0;
+   layerHelp=n?'The small bars show preview activity'+location+' before layers blend.':
+     'Turn on a layer, choose its trigger and adjust the blend.';
+   layerDraft=changed?' Choose Apply look to save changes to this output.':'';
+   describeLayers();
+
    let m=draft().motion;
    for(const b of $('dynamicModes').children)b.setAttribute('aria-pressed',String(b.dataset.palette===m.reactive_palette));
    const [name,hint]=paletteModes[m.reactive_palette]||paletteModes.off;
-   put('dynamicState',name);put('dynHelp',hint+' Some designs use fixed colours.');
+   const enabled=m.reactive_palette!=='off',dynamic=enabled&&m.palette_mix>0;
+   const o=draft(),warnings=[];
+   if(!['rgb','rgbw'].includes(o.mode))warnings.push('This output uses a white-only profile.');
+   if(o.style.tint===100)warnings.push('Duotone replaces the base effect colours.');
+   if(o.finish.saturation===0)warnings.push('Saturation is zero. The base effect is greyscale.');
+   if(o.composition?.layers?.some(l=>l.colour==='fixed'&&!l.mute&&l.opacity))warnings.push('Fixed-colour layers keep their own colours.');
+   if(dynamic&&!m.palette_lock)warnings.push(name+' can replace up to '+m.palette_mix+'% of your palette. Select Keep my colours to stay within it.');
+   $('paletteNotice').hidden=!warnings.length;
+   put('paletteNotice',warnings.join(' '));
+   $('dynControls').hidden=!enabled;
+   $('dynView').hidden=!dynamic;
+   $('dynRamp').style.background='';
+   put('dynamicState',enabled&&!dynamic?name+' · 0%':name);
+   put('dynHelp',!enabled?'The selected palette stays in use. Choose a mode to let sound change it.':
+     !dynamic?'Raise Colour blend to make the palette react.':
+     hint+(m.palette_lock?' Colours move along your gradient.':' Select Off to use the original palette.'));
    $('dynBlend').value=m.palette_mix;$('dynGlide').value=m.palette_smooth_ms;$('dynLock').checked=m.palette_lock;
+   window.spinRange($('dynBlend'),m.palette_mix+'%');
+   window.spinRange($('dynGlide'),m.palette_smooth_ms+' ms');
    put('blendValue',m.palette_mix+'%');put('glideValue',m.palette_smooth_ms+' ms');
  }
  bind('fiveSignal',recipe);
@@ -146,12 +187,21 @@ window.spinLive=({meta,recipe,config,chosen,api,note,raw,page,draft,edit,attachP
    if(sets.length>=20)throw Error('Remove a set first. This browser holds up to 20.');
    sets.unshift({name,show:spec()});localStorage.setItem(listKey(),JSON.stringify(sets));saved()
  });
+ function levelReadout(){
+   const level=$('cueLevel');
+   put('levelTxt',level.value+'%');
+   window.spinRange(level,level.value+'%');
+ }
+ function crossfadeReadout(){
+   const fader=$('positionAB');
+   window.spinRange(fader,(100-fader.value)+'% A, '+fader.value+'% B');
+ }
  function layout(){
    const manual=mode==='manual',auto=mode==='auto';
    $('abFader').hidden=!manual;$('djOptions').hidden=manual;
    $('cueUnit').parentElement.hidden=auto;put('countText',auto?'Min beats':'Length');
    put('modeInfo',manual?'Blend two animated designs. Slide towards the look you want.':auto?'After the minimum beats, change on a downbeat or energy shift. After eight more beats, take the next beat.':'Play saved looks in order. The clock pauses through silence. Missing cues hold the current look.');
-   put('levelTxt',$('cueLevel').value+'%');
+   levelReadout();crossfadeReadout();
    for(const b of all('[data-clock]'))b.setAttribute('aria-pressed',String(b.dataset.clock===(manual||auto?mode:'beats')));
    const rows=$('lvRows');rows.replaceChildren();
    spec().queue.forEach((key,i)=>{
@@ -198,7 +248,7 @@ window.spinLive=({meta,recipe,config,chosen,api,note,raw,page,draft,edit,attachP
    if(id==='cueFade')$('cueFade').value=spec().fade;
    preview()
  };
- $('cueLevel').oninput=()=>put('levelTxt',$('cueLevel').value+'%');
+ $('cueLevel').oninput=levelReadout;
  bind('addCue',()=>{if(queue.length<12){queue.push([...choices.keys()].find(k=>!queue.includes(k))||'current');layout();preview()}});
  const perform=(action,opts={},id=chosen().id)=>api('performance/'+id,{action,revision:config().revision,...opts});
  async function control(action){
@@ -211,7 +261,7 @@ window.spinLive=({meta,recipe,config,chosen,api,note,raw,page,draft,edit,attachP
  bind('nextCue',async()=>{if(running)await perform('next');else send({next:true})});
  let pending=false,loadedSpec=null;
  async function fade(){
-   const mix=+$('positionAB').value;send({fade:mix});
+   crossfadeReadout();const mix=+$('positionAB').value;send({fade:mix});
    if(!running)return;
    queued={id:chosen().id,mix};
    if(pending)return;
@@ -230,7 +280,21 @@ window.spinLive=({meta,recipe,config,chosen,api,note,raw,page,draft,edit,attachP
      ctx.fillRect(Math.floor((i%(n/rows))*w),Math.floor(i*rows/n)*h,Math.ceil(w),Math.ceil(h))
    }
  }
- function read(f,where){
+ function read(f,where,held){
+   if(where==='studio'&&!f.compact&&!$('style').hidden){
+     if($('dynamicPanel').open&&f.preview_palette&&!$('dynView').hidden&&(!held||!$('dynRamp').style.background)){
+       const colours=f.preview_palette.map(c=>'rgb('+c.join(',')+')');
+       $('dynRamp').style.background='linear-gradient(90deg,'+colours.join(',')+')';
+     }
+     if($('layerPanel').open){
+       describeLayers(held,!f.audio.playing&&!f.input.some(x=>x>0));
+       for(const {k,level,r} of chips){
+         if(r.disabled)continue;
+         const peak=f.layer_levels?.[k]||0;
+         level.style.setProperty('--level',held?'0':String(Math.sqrt(peak)));
+       }
+     }
+   }
    const o=chosen(),tx=f.outputs.find(x=>x.id===o.id)||{},active=tx.performance;
    if(where==='live'||where==='studio'||where==='connectors')music(f);
    if(where==='lights')native(tx);
@@ -246,7 +310,7 @@ window.spinLive=({meta,recipe,config,chosen,api,note,raw,page,draft,edit,attachP
        if(running&&active.spec&&loadSet(active.spec))layout();
      }
      if(active?.mode==='manual'&&!pending&&!queued&&!$('positionAB').matches(':active')){
-       $('positionAB').value=active.spec.mix;
+       if(+$('positionAB').value!==active.spec.mix){$('positionAB').value=active.spec.mix;crossfadeReadout()}
      }
      if(ended)preview()
    }

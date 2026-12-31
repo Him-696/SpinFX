@@ -478,7 +478,7 @@ input[type='range'] {
 input[type='range']::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: 3px;
-  background: linear-gradient(to right, var(--hot) var(--value), var(--rule) var(--value));
+  background: linear-gradient(to right, var(--hot) var(--value, 0%), var(--rule) var(--value, 0%));
 }
 input[type='range']::-webkit-slider-thumb {
   appearance: none;

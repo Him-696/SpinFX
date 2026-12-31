@@ -6,7 +6,7 @@
 #feedbackOpen svg {color:var(--signal);width:20px;height:20px}
 #feedbackStrip {display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;color:var(--muted);margin:0 0 15px;padding:12px 15px;border:1px solid var(--rule);border-radius:8px;background:var(--slate)}
 #feedbackStrip b {color:var(--white)}
-#feedbackBug {white-space:nowrap;color:var(--signal);min-height:42px}
+#feedbackBug {flex:none;white-space:nowrap;color:var(--signal);min-height:42px}
 #feedback {margin:auto;padding:0;border-radius:12px;width:620px;max-width:calc(100vw - 24px);max-height:92vh;max-height:92dvh;line-height:1.45;overflow:auto;overscroll-behavior:contain}
 #feedback .fbTop,#feedback .fbRow,#feedback .fbMore {display:flex;align-items:center;justify-content:space-between;gap:10px}
 #feedback .fbTop {position:sticky;top:0;background:var(--slate);z-index:1;padding:17px 22px;border-bottom:1px solid var(--rule)}

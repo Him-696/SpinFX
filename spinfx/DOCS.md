@@ -1,8 +1,10 @@
-# SpinFX 1.5.0-beta.2 · Community beta
+# SpinFX 1.5.0-beta.3 · Community beta
 
 SpinFX turns one audio feed into independent looks for WLED strips, matrices and compatible Govee LAN lights. Start with one controller and a familiar track. Leave the output stopped while you preview.
 
-**New in 1.5.0-beta.2** · Start in **Studio → Sound mix** for the nine inputs or **Creator → select a layer → Sound** for a separate mix on each layer. Under **Audio → Connection guide**, choose an app or device to see its steps. For timing and source labels open **Live**.
+**New in 1.5.0-beta.3** · Check **Studio → Look** for colour warnings, an effect palette and activity bars for each enabled after-effect. See [Check your colours and overlays](#check-your-colours-and-overlays).
+
+**In 1.5.0-beta.2** · Start in **Studio → Sound mix** for the nine inputs or **Creator → select a layer → Sound** for a separate mix on each layer. Under **Audio → Connection guide**, choose an app or device to see its steps. For timing and source labels open **Live**.
 
 ## Community beta installation
 
@@ -13,11 +15,11 @@ Already running SpinFX? Update the existing app as described below. If moving fr
 ## Update an existing app
 
 1. Save any open drafts and end live shows. Create a Home Assistant backup that includes **SpinFX and its data**. Keep a copy outside the host. Record your output layout, player group and timing offsets. Stop the outputs if you want them to stay off when the app restarts.
-2. **Keep your current repository and branch.** Update the app you already have, whether you installed 1.3.0 from `main`, 1.4.0 from `candidate-1.4.0` or 1.5.0-beta.1 on either branch. Adding a second repository or switching branches creates a separate installation with its own data.
-3. Open [Settings → System → Updates](https://my.home-assistant.io/redirect/updates/). Use **Check for updates** if needed. Confirm that the existing SpinFX app offers **1.5.0-beta.2**, then choose **Update**. Allow time for a local build and a brief interruption while the player reconnects.
+2. **Keep your current repository and branch.** Update the app you already have, whether you installed 1.3.0 from `main`, 1.4.0 from `candidate-1.4.0` or a previous 1.5.0 beta on either branch. Adding a second repository or switching branches creates a separate installation with its own data.
+3. Open [Settings → System → Updates](https://my.home-assistant.io/redirect/updates/). Use **Check for updates** if needed. Confirm that the existing SpinFX app offers **1.5.0-beta.3**, then choose **Update**. Allow time for a local build and a brief interruption while the player reconnects.
 4. Open the app and check the version beside the logo. Confirm the selected audio input, player group, presets, strip ranges, brightness and enabled outputs. Test one output at low brightness, including a track change.
 
-**Marketplace users.** The nine inputs are part of the **SpinFX** lighting app. **SpinFX Companion** adds Home Assistant entities and has its own update. You can recall a saved mix through the Companion preset selector. If you installed the app manually as a local ZIP, update that installation manually.
+**Marketplace users.** The slider and preview fixes are part of the **SpinFX** lighting app. **SpinFX Companion** adds Home Assistant entities and has its own update. You can recall a saved mix through the Companion preset selector. If you installed the app manually as a local ZIP, update that installation manually.
 
 **Rollback.** Stop the beta and restore the pre-update Home Assistant backup including app data. Older versions may be unable to read settings saved by the beta.
 
@@ -47,7 +49,7 @@ Start with the strip stopped. Choose a source in **Audio**, then open **Live**. 
 | Spectrum | Sixteen frequency bands from low to high. The spectrum centre is a single control that rises as sound shifts towards the high bands. | Shift the colours along a gradient. |
 | Loudness | The overall sound level. Local audio uses a level estimate. Browser-tab input uses the supplied bands. | Vary intensity through modulation slot 1. |
 
-**Live → Try all five in Studio → Build preview** edits only the selected draft. It sets three layer triggers, dynamic colour and the first modulation slot. Save any previous draft you want to keep. For a clear test use **Energy**, a gradient and all sound bands. Fixed-colour shapes may ignore the palette. Check the preview before pressing **Apply look**. With an output already running, Apply changes that output. **Save preset** keeps the design for later. No demo music plays.
+**Live → Try all five in Studio → Build preview** edits only the selected draft. It sets three layer triggers, selects **Spectrum** with **Colour blend** at **76%** and assigns Loudness to the first modulation slot. Save any previous draft you want to keep. For a clear test use **Energy**, a gradient and all sound bands. Fixed-colour shapes may ignore the palette. Check the preview before pressing **Apply look**. With an output already running, Apply changes that output. **Save preset** keeps the design for later. No demo music plays.
 
 For server markers use **Live → Sendspin settings** or **Audio → Input routing**. Enable **Sendspin receiver** and **Sendspin music timing**, then save. This reconnects the player. Play audio to a Sendspin group that includes SpinFX. The server may supply only some signals. A downbeat arrives as a flag on a beat. The local detector needs several regular beats before it can estimate a four-beat bar. Waiting means there is no usable signal yet. A high tempo confidence indicates a regular beat. Bar alignment can still be wrong. Strict Creator triggers can wait for real server events instead.
 
@@ -63,11 +65,19 @@ Open **Studio → Sound mix**. All 100 built-in effects accept any non-empty com
 
 For a quick test on Energy, solo Downbeat. Check **Live → Music signals** for incoming or estimated bar starts. If no bar has been identified, the meter can stay still. Try Beat and then add Bass at 0.6×. For a matrix, try Spectrum and Transient. After-effects and modulation slots have separate trigger settings.
 
+### Check your colours and overlays
+
+1. Choose the output you intend to edit. In **Studio → Look**, select a palette and switch **Dynamic palettes → Off** to see the original colours. **Spectrum** in the palette picker is a colour set. **Spectrum** under Dynamic palettes changes colours in response to 16 frequency bands. Switching off this mode leaves the five after-effects alone.
+2. For colour movement inside your gradient, enable a dynamic mode and tick **Keep my colours**. With this unticked the mode can introduce other hues. **Colour blend** sets the maximum influence. **Glide** smooths changes over time. The **Effect palette** strip shows the colours passed to the effect. Fixed-colour layers, white-only output, saturation and finishing settings can still change the result.
+3. **Live → Try all five in Studio** prepares a draft with Spectrum at 76%, three triggered layers and Loudness modulation. If you only want the layers, turn off Dynamic palettes and remove the first modulation in Advanced if you do not need it.
+4. Play audio, resume a paused preview and enable one layer at a time. Try **Bass chase → Beat** at 60%. Check **Live → Music signals** if the trigger stays quiet. Each layer’s short bar shows how much light it adds before blending. A bright base effect can hide an active layer. Try reducing the effect’s **Intensity**. A zero blend mutes a layer, and glitter in gaps needs a mask with gaps. On split outputs the meters follow the first strip.
+5. Choose **Apply look** to update the selected output. **Save preset** stores a reusable copy. A stopped output stays stopped. Start it when ready to test the physical lights. Save open edits before reloading.
+
 ### Build your own response
 
 - In **Studio → Look → After-effects**, toggle Glitter, Bass chase, Voice trail, Islands or Full-width pulse. Choose the trigger for each active layer and move its own blend slider. Stack them or switch one off without losing the other four. Start with the beam on Beat at 55% and glitter on Transient at 30%. A bright white effect leaves little space for overlays. Reduce the base intensity first.
 - **Voice trail** defaults to mids. Guitars and pianos can move it too. **Full-width pulse** adds a temporary wash. To restore the full base strip permanently, use **Layer timing & masks → Reset mask**. This leaves the five overlays alone.
-- **Studio → Look → Dynamic palettes** changes colour with the balance between bass and treble, the strongest frequency, the spectrum or low-end energy. Set Blend to control the amount, and Glide to soften jumps. Keep my colours limits the shift to your own gradient. Band restrictions use the local filtered mix so muted bands stay muted.
+- **Studio → Look → Dynamic palettes** changes colour with the balance between bass and treble, the strongest frequency, the spectrum or low-end energy. Set **Colour blend** to control the amount and **Glide** to soften jumps. **Keep my colours** limits the shift to your own gradient. Band restrictions use the local filtered mix so muted bands stay muted.
 - **Advanced** shows up to ten groups, depending on the effect. Use the visible grid on a phone or tablet and the side menu on a wide screen. Each number counts controls, or colour stops in the gradient editor. Search across groups, jump straight to **Live colour** or **Musical modulation**, or tap **↑ Groups** to come back. The section called **Lit sections & glitter** contains the detailed controls for every overlay.
 - In **Creator**, select a layer and open **Sound**. Tap any combination of the same nine inputs to control the layer’s response. Each layer can have a different selection. **All nine** selects every input. **Studio mix** follows the main mix. **Spectrum centre** follows how high or low the sound is, while **Spectrum** follows energy across the bins.
 - **Trigger** sets when movement starts. **On hit** checks each selected source for a sudden rise. A beat can start another beam over a sustained bass note. **Follow level** tracks continuous changes. **Beat**, **Downbeat** and **Transient** launch the animation when the selected sound also clears the threshold. **Stay dark** requires the matching server marker. Local bar estimates need a steady pulse and can mistake the first beat of a bar.

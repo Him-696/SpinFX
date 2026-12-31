@@ -1,44 +1,37 @@
-# SpinFX 1.5.0-beta.2 · Validation
+# SpinFX 1.5.0-beta.3 · Validation
 
 The following checks ran locally during development of the community beta. They cover the lighting engine and interface before publication. Check the [repository workflows](https://github.com/Him-696/SpinFX/actions) separately for the status of a particular commit.
 
 ## Checks and limits
 
-- The isolated Python suite passed all 346 tests. It covered the nine inputs, preset migration, gain limits, signal isolation, timing, layer triggers, output routing and other existing controls.
-- For both Studio and Creator, the engine tests fed each individual input to all 511 non-empty selections. The Creator tests also checked separate zones, mute, shared gains, strict timing, repeated markers and delays.
-- Comparing 3,500 pairs of rendered sequences across all 100 built-in effects showed a visible pixel change for each new input. Nine comparisons showed a faint contribution from an original band when all nine inputs were on. Pixel differences measure a response. Perceived clarity depends on the music, settings and lights.
-- All 15,396 rendered frames matched beta.1 in a separate comparison using identical deterministic inputs. This covered 15 original band selections per effect plus 11 Creator templates.
-- Chromium checks covered all 511 Studio selections, independent outputs and strip routing, layer editing, save and recall, mute and solo, keyboard navigation, responsive layouts and all 18 connection guides. Tests used a temporary project with outputs stopped.
-- In a local Sendspin FLAC test, a full stream delivered six beats, two bar starts, six transients, 16-bin spectra and loudness. Further trials omitted bar markers and then both beat and bar markers. Across the three trials all 12 scheduled beat windows were observed. The receiver reported 19 late audio blocks out of 399. This is a measurement from one test host. It cannot establish speaker sync, wireless delivery or the frame rate at a controller.
-- Physical strips, speakers and Hue hardware were outside these software checks. Keep the original app and data backup for rollback.
+- Compared with 1.3.0, all 19,200 legacy frames matched across 100 effects, three profiles and two geometries. The ten starter looks also matched after migration.
 
-## Home Assistant release checks
+- All 352 Python tests passed on a full rerun. All 33 browser scripts passed across runs and retries in Chromium. Two older checks needed updated expectations for the nine Creator inputs and the WLED guidance. The isolated mixer test now loads the shared slider code.
+- The slider tests read the rendered pixels on both sides of the thumb at 360, 704 and 1360 CSS pixels. They also checked keyboard changes, touch input, zero blend, a paused preview and live activity bars. The wider layout checks covered 20 viewport widths.
+- Switching between Kingfisher and Spectrum changed pixels in all 100 built-in effects, both with Dynamic palettes off and with Spectrum at 76%. Some differences can be subtle. Colours can change again in fixed-colour layers, finishing controls and hardware.
+- In eight simulations, each of Glitter, Bass chase and Islands changed the rendered result. Each run produced 16 chases. The tests used eight seconds of synthetic pulses with Energy and Escapement, four or nine inputs, and 22 or 60 frames per second.
+- A draft with Kingfisher, three overlays and a glide of 1,810 ms survived Apply look and a restart. Turning off Dynamic palettes kept all three layers and their blend values.
+- Studio and an in-memory DDP capture matched for 936 frames across RGB and RGBW tests. The simulation uses the same clock for both paths. Under concurrent test load, the host clock had introduced artificial gaps and one audio queue test timed out. The queue test passed on rerun. These comparisons check pixel data and cannot establish real-time delivery.
+- The first-cue tests checked 0, 100 and 500 ms of response delay. Long-strip tests checked isolated bright pixels in the Studio and transmitted-frame previews. The tests did not measure physical strips, speakers, wireless delivery or end-to-end sync.
 
-The [published tag check](https://github.com/Him-696/SpinFX/actions/runs/52896433835) verified matching app trees on both branches. On Home Assistant 2026.11.0 and 2026.12.4, the simulated update appeared for 1.3.0, 1.4.0 and 1.5.0-beta.1. Each version showed the expected notes, generated one optional notification and cleared it on update. Whether a specific household sees the update depends on its installation method and refresh cycle.
+## Reproduce the checks
 
-The five [hosted playback jobs](https://github.com/Him-696/SpinFX/actions/runs/52896033756) passed. The hosted FLAC test reported zero late blocks across three trials. The different outcome in the local test above is a reason to check timings on your own equipment.
-
-The additional 1.3.0 comparison checked 19,200 frames from 100 effects across three configurations and verified all ten starter looks after applying the new default settings. Use the current branch’s `tests/check_existing.py` for this comparison. The original tagged test compared the older preset format directly, so it could fail despite matching frames.
-
-## Reproduce the input checks
-
-Install the app dependencies in an isolated Python environment. For browser tests, install Playwright and Chromium. Run the following from the repository root. Set `SPINFX_CHROME` to your Chromium executable if needed.
+Install the app dependencies in an isolated Python environment. For browser tests, install Pillow, Playwright and Chromium. Run the following from the repository root. Set `SPINFX_CHROME` to your Chromium executable if needed. Run timing checks separately from browser tests to reduce scheduling noise.
 
 ```sh
 export PYTHONPATH="$PWD/spinfx:$PWD/tests" OPENBLAS_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
 python -m unittest discover -s tests
-python tests/mix_audit.py
-python tests/sound_mix_ui.py
-python tests/creator_ui.py
-python tests/mix_routes_ui.py
-python tests/connections_ui.py
-python tests/timing_loopback.py
+python tests/look_audit.py
+python tests/slider_tracks_ui.py
+python tests/look_roundtrip_ui.py
+python tests/palette_preview_ui.py
+python tests/studio_touch_ui.py
 ```
 
 ## What to check on your equipment
 
 1. After backing up and updating, compare the output list, saved presets, brightness, ranges and Sendspin group with your previous setup.
-2. Play a familiar track. Compare **Live → Music signals** with what you hear. Check the source label on each meter. The estimated downbeat can fall on the wrong beat.
+2. Choose **Studio → Look → Dynamic palettes → Off** and enable **Bass chase → Beat**. Play a familiar track. Compare **Live → Music signals** with what you hear. Check the source label on each meter. The estimated downbeat can fall on the wrong beat.
 3. Start one direct WLED output at low brightness. Test a normal transition, a manual skip and a pause longer than your configured silence delay. Watch for unexpected scene changes. Compare **Diagnostics → Stream changes** with the timing on the strip.
 4. For the optional bridge, check a compatible WLED native audio effect separately. A packet counter confirms sends only. End the bridge and release the reservation before returning to direct output.
 5. End any Live show and confirm that the saved look returns. Stop the output when finished.

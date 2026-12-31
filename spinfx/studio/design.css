@@ -374,7 +374,7 @@ body.large {
   color: var(--label);
 }
 input[type='range']::-webkit-slider-runnable-track {
-  background: linear-gradient(to right, var(--signal), var(--hot) var(--value), var(--stroke) var(--value));
+  background: linear-gradient(to right, var(--signal), var(--hot) var(--value, 0%), var(--stroke) var(--value, 0%));
   height: 4px;
 }
 input[type='range']::-webkit-slider-thumb {

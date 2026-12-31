@@ -52,8 +52,7 @@
 #mix .sourceRow small {overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:var(--muted); font-size:11px}
 #mix .sourceRow output {font-size:12px; color:var(--white); font-weight:700; font-variant-numeric:tabular-nums}
 #mix .sourceRow input {height:27px; min-width:0; margin:0; width:100%}
-#mix .sourceRow input::-webkit-slider-runnable-track {background:linear-gradient(to right,var(--channel) var(--value),var(--stroke) var(--value))}
-#mix .sourceRow input::-moz-range-progress {background-color:var(--channel)}
+#mix .sourceRow input {--fill-colour:var(--channel,var(--signal))}
 #mix .sourceRow .mutedBand input {opacity:.48; cursor:default}
 #mix .sourceRow .mutedBand output {color:var(--dull)}
 #mix .sourceRow .mutedBand {opacity:1}

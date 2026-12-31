@@ -172,7 +172,7 @@ class TestApp(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.client.post("/api/save", json=new)).status, 200)
         self.assertEqual((await self.client.post("/api/save", json=old)).status, 409)
         ha = SpinFXClient(self.client.session, str(self.client.make_url("/")))
-        self.assertEqual(await ha.identify(), "1.5.0-beta.2")
+        self.assertEqual(await ha.identify(), "1.5.0-beta.3")
         snap = await ha.snapshot()
         self.assertEqual(snap.outputs["main"].effect, "Energy")
         self.assertFalse(snap.outputs["main"].enabled)

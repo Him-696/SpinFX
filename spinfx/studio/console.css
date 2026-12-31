@@ -101,13 +101,40 @@ footer span:first-child {font:700 16px/1.2 var(--display);letter-spacing:.04em;t
 #bandJump:hover,#focusJump:hover,#studio .openMaker:hover {background:var(--key)}
 #studio .openMaker small {color:var(--muted)}
 #swatches {gap:4px}
+#studio .paletteTools .icon {width:44px;min-height:44px;flex:none}
+#studio .tile .star {width:40px;height:40px;top:2px;right:2px;padding:11px;background:radial-gradient(circle,#0c0c0ecc 0 51%,transparent 54%)}
+.tuningSheet .parameter .tiny {min-width:42px;min-height:42px;padding:5px;font-size:19px;flex:none}
 #swatches button {border-radius:4px}
 #choose-scheme,#choose-geometry,#choose-order {border-color:var(--stroke);color:var(--label)}
 #studio .tools .icon {width:38px}
 #studio .tools button:hover,.paletteTools .icon:hover {background-color:var(--rule)}
 #studio .tools{gap:3px}
-input[type=range]::-webkit-slider-runnable-track {background:linear-gradient(to right,var(--signal) var(--value),var(--stroke) var(--value))}
-input[type=range]::-webkit-slider-thumb {background:var(--white);border:2px solid var(--carbon);box-shadow:0 0 0 1px var(--highlight)}
+/* A solid rail survives even if the first paint precedes the value binding. */
+input[type=range] {
+  --value:0%; --rail:#73737c; --fill-colour:var(--signal);
+  min-height:30px; scroll-margin-block:80px 104px;
+}
+input[type=range]::-webkit-slider-runnable-track {
+  height:5px; border-radius:5px; background-color:var(--rail);
+  background-image:linear-gradient(to right,var(--fill-colour) var(--value,0%),transparent var(--value,0%));
+}
+input[type=range]::-webkit-slider-thumb {
+  width:17px; height:17px; margin-top:-6px;
+  background:var(--white); border:2px solid var(--carbon); box-shadow:0 0 0 1px var(--highlight)
+}
+input[type=range]::-moz-range-track {height:5px; border-radius:5px; background:var(--rail)}
+input[type=range]::-moz-range-progress {height:5px; border-radius:5px; background:var(--fill-colour)}
+input[type=range]::-moz-range-thumb {width:14px; height:14px; background:var(--white); border:2px solid var(--carbon); border-radius:50%}
+@media (any-pointer:coarse) {
+  input[type=range], #pages .parameter input[type=range] {min-height:40px}
+  input[type=range]::-webkit-slider-thumb {width:21px; height:21px; margin-top:-8px}
+  input[type=range]::-moz-range-thumb {width:17px; height:17px}
+}
+@media (forced-colors:active) {
+  input[type=range] {appearance:auto; accent-color:auto}
+  input[type=range]::-webkit-slider-runnable-track {border:1px solid ButtonText}
+  input[type=range]::-webkit-slider-thumb {border:2px solid ButtonText}
+}
 #compare,#editTabs,.protocolTabs,#screens,#paletteIndex {border-radius:7px;background-color:var(--black)}
 #groupRail button[aria-pressed=true] {box-shadow:inset 3px 0 var(--signal)}
 #choiceSheet .choiceOption[aria-pressed=true],#choiceSheet[data-kind=scheme] .choiceOption[aria-pressed=true] {

@@ -247,7 +247,7 @@ async def _test_audio(folder, report):
 
 
 if __name__ == "__main__":
-    assert VERSION == "1.5.0-beta.2" and __debug__
+    assert VERSION == "1.5.0-beta.3" and __debug__
     if "--audio-only" not in sys.argv:
         check_guide()
     with TemporaryDirectory() as folder:

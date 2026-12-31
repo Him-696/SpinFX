@@ -99,9 +99,7 @@
 #roomMixer .mxFader b { color:var(--lane, var(--white)); font-weight:600; grid-area:1 / 2 }
 #roomMixer .mxRow > .mxFader { grid-area: light }
 #roomMixer .mxFader input[type=range] { display:block; width:100%; min-width:0; height:32px; margin:0; grid-column:1/-1; scroll-margin:20px 0 116px }
-#roomMixer .mxFader input::-webkit-slider-runnable-track { background:linear-gradient(to right,var(--lane,var(--label)) var(--value), var(--stroke) var(--value)) }
-#roomMixer .mxFader input::-webkit-slider-thumb { width:15px; height:15px; background:var(--lane,var(--label)); border:2px solid var(--white); margin-top:-5.5px }
-#roomMixer .mxFader input::-moz-range-progress { background:var(--lane,var(--label)) }
+#roomMixer .mxFader input {--fill-colour:var(--lane,var(--label))}
 #roomMixer .mxTools { grid-area:actions; gap:5px }
 #roomMixer .mxTools button { padding:6px 10px; font-size:12.5px; font-weight:550; color:var(--label); gap:6px }
 #roomMixer .mxTools svg { width:15px; height:15px }

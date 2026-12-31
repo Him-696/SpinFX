@@ -27,7 +27,7 @@ from retired import RETIRED
 import collection
 from latency import Latency
 
-VERSION = "1.5.0-beta.2"
+VERSION = "1.5.0-beta.3"
 ROOT = Path(__file__).parent / "studio"
 NAMES = {e["id"]: e["name"] for e in EFFECTS}
 PRESET_KEYS = (
@@ -168,6 +168,21 @@ def load_project(path):
         raise ValueError("Unable to verify prior SpinFX project.")
     cfg["revision"] += 1
     return cfg, dict(paused=paused, archived=len(archived), copy=target.name)
+
+
+def preview_strip(rgb, limit):
+    """Choose a bright real LED from each contiguous interval, retaining isolated sparks."""
+    n = len(rgb)
+    if n <= limit:
+        return rgb
+    edges = np.arange(limit + 1) * n // limit
+    # A short interval can be padded by repeating its own last LED.
+    # Select whole pixels to avoid inventing white from adjacent RGB lights.
+    offsets = np.arange((n + limit - 1) // limit)
+    indices = np.minimum(edges[:-1, None] + offsets, edges[1:, None] - 1)
+    power = rgb.sum(axis=1, dtype=np.uint16)
+    choice = power[indices].argmax(axis=1)
+    return rgb[indices[np.arange(limit), choice]]
 
 
 class SpinFX:
@@ -501,6 +516,9 @@ class SpinFX:
         # While Live monitors the real sender there is no visible second deck.
         # Skip its renderer, but leave ordinary Studio draft previews independent.
         monitoring = ctx.get("show") and original and original.show is not None
+        # A separate preview Look is owned by this websocket, never a live output.
+        # For split outputs match the first strip, as with the Studio meters.
+        layer_levels, preview_palette = {}, None
         if compact or monitoring:
             look.mixed = audio
             rgb = np.empty((0, 3), dtype=np.uint8)
@@ -510,17 +528,23 @@ class SpinFX:
                 rgb=view(show.render(a,dt,look.o,look.master,preview=True))
                 look.mixed=show.mixed
             else:
+                preview = look.parts[0][2] if look.parts else look
+                preview.accents.preview_levels = layer_levels
                 rgb = view(look.render(a, dt, preview=True))
+                if preview.motion.reactive is not None:
+                    preview_palette = np.rint(preview.params["palette"] * 255).astype(np.uint8).tolist()
         ambient = None
         if not compact and look.o.get("protocol") == "govee":
             ambient = list(map(int, govee.representative(rgb)))
-        if look.o["rows"] == 1 and len(rgb) > limit:
-            rgb = rgb[np.linspace(0, len(rgb) - 1, limit).astype(int)]
+        if look.o["rows"] == 1:
+            rgb = preview_strip(rgb, limit)
         wire = original.previous if original else None
         tx = None
         if wire is not None and original.last is not None and t - original.last < 0.35:
-            stride = 1 if original.o["rows"] > 1 else max(1, len(wire) // 240)
-            tx = base64.b64encode(view(wire)[::stride].tobytes()).decode()
+            sent = view(wire)
+            if original.o["rows"] == 1:
+                sent = preview_strip(sent, 240)
+            tx = base64.b64encode(sent.tobytes()).decode()
         if original and original.o.get("protocol") == "govee":
             color = original.status(t).get("last_rgb")
             tx = base64.b64encode(bytes(color)).decode() if color is not None else None
@@ -533,6 +557,7 @@ class SpinFX:
             )
         return dict(
             compact=compact,
+            layer_levels=layer_levels, preview_palette=preview_palette,
             performance=ctx['show'].status() if ctx.get('show') else None,
             ambient=ambient,
             preview_id=ctx.get("preview_id", 0),
@@ -602,7 +627,7 @@ def application(studio, ingress=False):
             "index.html",
             "live.js", "live.css", "sound-mix.css", "advanced-nav.css", "pixelmap.js", "pixelmap.css", "cli.js",
             "studio.css",
-            "studio.js",
+            "studio.js", "range.js",
             "plex-regular.woff2", "plex-bold.woff2", "barlow-bold.woff2",
             "console.css",
             "inspector.js", "inspector.css",

@@ -1,5 +1,24 @@
 # SpinFX release notes
 
+## 1.5.0-beta.3
+
+**Visible sliders and clearer colour and layer previews** · [Downloads and release notes](https://github.com/Him-696/SpinFX/releases/tag/v1.5.0-beta.3)
+
+### Fixed
+
+- Restored slider tracks on Colour blend, Glide, all five after-effects and Live intensity. The controls now show their position when a look loads, when you move a slider and after you reset it.
+- Editing a palette now refreshes the colours even when the preview is paused or the device requests reduced motion.
+- Studio and Live output previews now retain isolated bright LEDs on long strips. Matrices retain their normal resolution.
+- The first music cue now respects the selected response delay. Previously a delayed beat could fire early and then repeat.
+- Improved touch targets in Studio and corrected narrow-screen layouts in Creator and Diagnostics.
+
+### Added
+
+- Studio shows the palette supplied to the effect and flags settings that can override selected colours. The five-signal shortcut now explains its colour change before you build a preview.
+- Activity bars show the contribution of each enabled after-effect before blending. Hints explain a paused preview, missing audio, zero blend and glitter restricted to nonexistent gaps.
+
+Back up SpinFX and its data before updating. This update keeps the existing project format. No Companion update is required.
+
 ## 1.5.0-beta.2
 
 **Nine inputs per effect and Creator layer** · [Downloads and release notes](https://github.com/Him-696/SpinFX/releases/tag/v1.5.0-beta.2)

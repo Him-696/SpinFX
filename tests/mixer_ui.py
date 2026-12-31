@@ -80,6 +80,7 @@ async def check(p):
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         f'<style>{css}</style><main class="wrap"><div id="roomMixer"></div></main>'
     )
+    await p.add_script_tag(path=str(STUDIO / "range.js"))
     await p.add_script_tag(path=str(STUDIO / "mixer.js"))
     run = p.evaluate
     await run(

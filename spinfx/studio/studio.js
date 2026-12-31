@@ -11,6 +11,7 @@
   const txt = (id, s) => {
     if ($(id).textContent !== String(s)) $(id).textContent = s;
   };
+  const paintRange = window.spinRange;
   const clone = (x) => JSON.parse(JSON.stringify(x));
   const icons = {
     pen:'M4 16L16 4a2.8 2.8 0 0 1 4 4L8 20l-5 1zM14 6l4 4M12 20h9',
@@ -534,7 +535,7 @@
       if (s.options) syncPick(input);
       if (input.type === 'checkbox') input.checked = values[k];
       if (input.type === 'range') {
-        input.style.setProperty('--value', (100 * (values[k] - s.min)) / (s.max - s.min) + '%');
+        paintRange(input);
         num.value = String(values[k]);
       }
       reset.disabled = values[k] === defaults[k];
@@ -1573,12 +1574,25 @@
       $('target').disabled = false;syncPick($('target'));
     }
   }
+  let previewPalette;
   function push() {
+    // Drop the previous colours from the trail. A paused preview accepts
+    // just one frame of the new palette without starting playback.
+    if (draft && (selectPage === 'studio' || deep)) {
+      const o = compareSaved ? chosen() : draft;
+      const m = o.motion;
+      const signature = JSON.stringify([o.palette, o.stops, m.reactive_palette,
+        m.palette_mix, m.palette_lock, m.palette_smooth_ms]);
+      if (signature !== previewPalette) {
+        previewPalette = signature;
+        resetDisplay();
+      }
+    }
     if(deep && draft.focus) for(const b of $('focusRecipes').querySelectorAll('[data-layer]')){
       const match=draft.focus[b.dataset.layer]!=='off';
       b.setAttribute('aria-pressed',String(match));
     }
-    liveDeck?.sync();
+    liveDeck?.sync(changed);
     if (ws?.readyState === 1)
       ws.send(JSON.stringify({
         output: selectPage==='creator'?creator.preview():selectPage==='live'?chosen():previewOutput(), preview_id: ++seq,
@@ -1727,8 +1741,8 @@
     i.value = val;
     i.setAttribute('aria-label', title);
     function sync() {
-      i.style.setProperty('--value', (100 * (+i.value - lo)) / (hi - lo) + '%');
       v.textContent = format(+i.value);
+      paintRange(i, v.textContent);
     }
     i.oninput = () => {
       fn(+i.value);
@@ -1927,8 +1941,8 @@
       label.classList.toggle('mutedBand', !on && !(layerMask & bit));
       input.disabled = !on && !(layerMask & bit);
       if (+input.value !== gain) input.value = gain;
-      input.style.setProperty('--value', (100 * gain / 3) + '%');
       output.textContent = gain.toFixed(2) + '×';
+      paintRange(input, output.textContent);
       if (bit < 16 && on && gain > 0) audibleBands |= bit;
     }
     const detector = draft.sound.detector;
@@ -2314,7 +2328,7 @@
     }
     if (f.preview_id !== seq) return;
     latestInfo = f;
-    liveDeck?.read(f,selectPage);
+    liveDeck?.read(f,selectPage,held);
     receivedAt = performance.now();
     if (!f.compact) {meters(f); if(deep) scopeFrame(raw(f.pixels),f.rows);}
     if (!$('mix').hidden && selectPage === 'studio' && !f.compact) {
@@ -2868,7 +2882,7 @@
     active = cfg.outputs[0].id;
     bindNext();
     liveDeck=window.spinLive({meta,recipe:async()=>{
-      if(!await promptPreset('Try all five music signals?', 'This sets the cue layers, palette and first modulation route in your draft. The current effect and the saved output stay in place.','Build preview'))return;
+      if(!await promptPreset('Try all five music signals?', 'This draft adds Glitter, Bass chase and Islands, sets Dynamic palettes to Spectrum at 76% and assigns Loudness to the first modulation slot. Choose Off in Dynamic palettes to keep the original colours. Your saved look stays unchanged until you apply.','Build preview'))return;
       Object.assign(draft.focus,{chase:'pulse',chase_mix:58,chase_dir:'alternate',islands:'downbeat',islands_mix:56,spark:'transient',scope:'all',glitter_mix:62});
       Object.assign(draft.motion,{reactive_palette:'spectrum',palette_mix:76,input1:'loudness',dest1:'amount',depth1:36});
       changed=true;
