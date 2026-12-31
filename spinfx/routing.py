@@ -3,6 +3,7 @@
 import copy
 import re
 import numpy as np
+import accents
 import audio_palette
 from tuning import *
 
@@ -86,6 +87,9 @@ def migrate(cfg):
         if isinstance(item, dict):
             item.setdefault("react_bands", 15)
             item.setdefault("composition", {})
+            if isinstance(item.get("focus"), dict):
+                for _, key, *_ in accents.LAYER_FIELDS:
+                    item["focus"].setdefault(key, FOCUS[key])
             if isinstance(item.get("motion"), dict):
                 for key in audio_palette.FIELDS:
                     item["motion"].setdefault(key, MOTION[key])
@@ -115,6 +119,25 @@ def describe():
 
 def indices(o):
     s = o["device"]["segments"]
+    if type(s)==str and s.startswith('map:'):
+        n=o['pixels']
+        values=s[4:].split(',')
+        if o['protocol']!='wled' or len(values)!=n or len(s)>21000:
+            raise ValueError('Use one physical address per logical LED on a WLED output.')
+        seen=set()
+        src=[]
+        dest=[]
+        for logical,item in enumerate(values):
+            if item=='-':
+                continue
+            if not re.fullmatch(r'[1-9][0-9]{0,3}',item) or int(item)>n or item in seen:
+                raise ValueError('Each LED address must be unique and in range.')
+            seen.add(item)
+            src.append(logical)
+            dest.append(int(item)-1)
+        if not src:
+            raise ValueError('Map at least one LED.')
+        return np.array(dest, dtype=int), np.array(src,dtype=int)
     if type(s) != str or len(s) > 384:
         raise ValueError("Check segment list.")
     if not s.strip():
@@ -179,7 +202,7 @@ class Motion:
             elif src == "pitch":
                 signal = np.clip(np.log2(max(55, m.get("pitch", 0)) / 55) / 5, 0, 1)
             else:
-                signal = m[src]
+                signal = m.get(src, 0.0)
             v = signal * depth
             if dest == "time":
                 speed *= max(0.1, 1 + v * 2)

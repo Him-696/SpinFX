@@ -124,13 +124,14 @@
     changed = false,
     saving = false,
     latestInfo,
+    receivedAt = 0,
     warning = false;
   let deep = false,
     compareSaved = false,
     section = '',
     deviceDraft,
     analysisDraft;
-  let creator, mixer, advancedBefore=null;
+  let liveDeck, creator, mixer, strips, advancedBefore=null;
   const composed = o=>!!o?.composition?.layers?.length;
   const myKey = name=>'custom:'+name;
   function descriptor(o,title){
@@ -164,12 +165,14 @@
         if(Object.hasOwn(c,k))dest[k]=clone(c[k]);
       }
     }
-    const collisions=updated&&changed&&Object.keys(updated).filter(k=>k!=='id'
-      && JSON.stringify(draft[k])!==JSON.stringify(chosen()[k]) && JSON.stringify(draft[k])!==JSON.stringify(updated[k]));
+    for (const o of next.outputs) if (o.strips?.length) o.strips[0].bands = o.react_bands;
+    const collisions=updated&&changed ? Object.keys(updated).filter(k=>k!=='id'
+      && JSON.stringify(draft[k])!==JSON.stringify(chosen()[k]) && JSON.stringify(draft[k])!==JSON.stringify(updated[k])) : [];
     if(collisions?.length && !await promptPreset('Mix overlaps a Studio draft',
       'The saved output will use this mix. Keep your Studio draft separate? Applying it later can replace the new mix.','Keep draft and mix'))return false;
     const before=clone(chosen());
     await commit(next,'Output mix saved');
+    strips.sync();
     if(updated){
       for(const k of Object.keys(updated)){
         if(k==='id'||collisions?.includes(k))continue;
@@ -183,12 +186,14 @@
   function nativePanel() {
     const o=chosen(), panel=$('nativeMode');
     panel.hidden=o.protocol!=='wled' || ($('protocol').value!=='wled' && !o.native);
-    const saved=!!o.host && o.host===$('host').value.trim() && $('protocol').value==='wled';
+    const split=o.strips?.length || strips.active();
+    const saved=!split && !!o.host && o.host===$('host').value.trim() && $('protocol').value==='wled';
     panel.classList.toggle('locked',o.native);
-    txt('nativeStatus',o.native?'Reserved · direct output locked':'Optional · Music Assistant');
+    txt('nativeStatus',o.native?'Reserved · direct output locked':'Audio bridge or Music Assistant');
     txt('nativeToggle',o.native?'Release reservation':'Reserve for WLED');
     $('nativeToggle').disabled=!o.native && !saved;
     txt('nativeHint',o.native?'SpinFX is holding back its frames for '+o.name+'. Other outputs can run normally.':
+      split?'Use one effect in Strip effects and save the output before reserving it.':
       !saved?'Save the WLED address first, then return here.':'Use this when WLED will draw its own effects. For SpinFX Creator designs, leave direct output available.');
   }
   async function toggleNative(){
@@ -197,18 +202,18 @@
     if(o.protocol!=='wled' || (!o.native && (!o.host || o.host!==$('host').value.trim() || $('protocol').value!=='wled')))return;
     if(!(await promptPreset(o.native?'Release '+o.name+'?':'Reserve '+o.name+' for WLED?',
       o.native?'Direct output will stay stopped until you start it. Leave the Music Assistant audio sync zone first.':
-      'SpinFX will stop sending frames to this strip. WLED may return to its own scene after its realtime timeout. Set up Music Assistant separately.',
+      'SpinFX will stop sending frames to this strip. WLED may return to its own scene after its realtime timeout. Choose the SpinFX bridge or an external sender after reserving.',
       o.native?'Release reservation':'Reserve for WLED')))return;
     if(active!==o.id || cfg.revision!==revision)throw Error('Controller changed. Check the selection and try again.');
     const next=clone(cfg), output=next.outputs.find(x=>x.id===o.id);
     output.enabled=false;output.native=!o.native;
     await commit(next,output.native?'Reserved for WLED · direct output stopped':'Reservation released · output stopped');
     if(draft.id===o.id){draft.native=output.native;draft.enabled=false;}
-    syncMixer();nativePanel();
+    syncMixer();nativePanel();strips.update();
   }
   function showProtocol(proto) {
     const ambient=proto==='govee';
-    $('protocol').value=proto;nativePanel();
+    $('protocol').value=proto;nativePanel();strips.update();
     for(const b of all('[data-protocol]'))b.setAttribute('aria-pressed',String(proto===b.dataset.protocol));
     for(const key of ['check','discover','ddpHelp','wireHelp'])$(key).hidden=ambient;
     $('goveeHelp').hidden=!ambient;
@@ -221,6 +226,9 @@
   }
   const resetKeys=['details','focus','motion','style','finish','sound','stops'];
   function bindNext(){
+    strips=window.spinStrips({catalogue:meta.effects,chosen,effectName:o=>descriptor(o).name,picker:attachPick});
+    $('stripToggle').addEventListener('click',nativePanel);
+    click('stripEdit',()=>{setPage('lights');strips.focus();});
     mixer=window.spinMixer($('roomMixer'),{apply:applyRoomMix,edit:selectRoom});
     creator=window.spinCreator($('creator'),{
       keys:meta.preset_keys,spec:meta.composer,palettes,defaults:meta.default,notify:note,icon,confirm:promptPreset,
@@ -254,9 +262,10 @@
       if(b.dataset.protocol===$('protocol').value)return;
       // Exploring a whole-light output must not change a strip's channel order.
       protocolLayouts[$('protocol').value] = {
-        mode: $('mode').value, serpentine: $('serpentine').checked,
+        segments: $('segments').value,mode: $('mode').value, serpentine: $('serpentine').checked,
       };
       const layout = protocolLayouts[b.dataset.protocol] || meta.default;
+      $('segments').value=layout.segments||'';
       $('mode').value = layout.mode;
       $('serpentine').checked = layout.serpentine;
       invalidateCheck();$('found').replaceChildren();showProtocol(b.dataset.protocol);
@@ -265,7 +274,7 @@
     };
     click('resetAdvanced',async()=>{
       if(!await promptPreset('Reset all advanced settings?',
-        'Reset effect controls, lit sections, glitter, gradient stops, colour processing, layout, trails, motion, sound and EQ in this draft. Keep your layers, band mix, five colours, brightness, hardware and saved presets.','Reset draft'))return;
+        'Reset effect controls, after-effects, lit sections, gradient stops, colour processing, layout, trails, motion, sound and EQ in this draft. Keep Creator layers, band mix, five colours, brightness, hardware and saved presets.','Reset draft'))return;
       const previous={id:active,effect:effect().id,changed,values:{}};
       for(const k of resetKeys){previous.values[k]=clone(draft[k]);draft[k]=clone(meta.default[k]);}
       if(effect().roles && previous.values.details?.order)
@@ -336,7 +345,7 @@
   const choices = new WeakMap();
   let picking = null;
   const sheet = $('choiceSheet'), choiceItems = $('choiceItems'), query = $('choiceFind');
-  const pickNames = {target:'Output',geometry:'Preview layout',sectionPicker:'Control group',
+  const pickNames = {target:'Output',geometry:'Preview layout',
     scheme:'Palette',order:'Sort effects', mode:'Channel profile'};
   const layoutNames = {auto:'Follow the effect',device:'Match the selected output',strip:'180 LEDs',
     panel:'32 × 16',square:'16 × 16',wide:'64 × 32',tall:'16 × 32'};
@@ -417,11 +426,11 @@
     }
     sheet.dataset.kind = el.id || 'control';
     txt('choiceTitle',opener.dataset.label);
-    txt('choiceContext', palette ? 'COLOUR' : el.id === 'sectionPicker' ? 'ADVANCED' :
-        el.id === 'geometry' ? 'PREVIEW ONLY' : el.id === 'target' || el.id === 'mode' ? 'OUTPUTS' : 'STUDIO');
+    txt('choiceContext', palette ? 'COLOUR' :
+        el.id === 'geometry' ? 'PREVIEW ONLY' : el.id === 'target' || el.id === 'mode' || el.id.startsWith('stripEffect') ? 'OUTPUTS' : 'STUDIO');
     query.value = '';
     query.hidden = el.options.length < 7;
-    query.placeholder = ({scheme:"Find a palette",geometry:"Find a layout",sectionPicker:"Find a group"})[el.id] || "Search choices";
+    query.placeholder = ({scheme:"Find a palette",geometry:"Find a layout"})[el.id] || "Search choices";
     $('choiceEmpty').hidden = true;
     choiceItems.replaceChildren();
     const dims = {strip:[32,3], panel:[28,14], square:[20,20], wide:[34,17], tall:[12,24]};
@@ -433,7 +442,7 @@
         endPick();
         if (!current) return;
         if (palette && value === 'Custom') { $('gradientJump').click();return; }
-        if (el.value !== value || el.id === 'sectionPicker') {
+        if (el.value !== value) {
           el.value = value;
           el.dispatchEvent(new Event('change',{bubbles:true}));
           syncPick(el);
@@ -458,11 +467,15 @@
         } else fig.innerHTML = icon(value === 'auto' ? 'layers' : 'screen');
         btn.append(fig);
         words.append(node('small',layoutNames[value]));
+      } else if (el.id.startsWith('stripEffect')) {
+        const effect = meta.effects.find(e=>e.id===value);
+        if(effect?.description) words.append(node('small',effect.description));
       } else if (el.id === 'target') {
         const o = cfg.outputs.find(o => o.id === value);
         if (o) {
           const type = o.protocol === 'govee' ? 'Govee LAN · whole light' : o.pixels + ' LEDs · ' + profiles[o.mode];
-          words.append(node('small', type + (o.enabled ? ' · Armed' : ' · Stopped')));
+          words.append(node('small', type + (o.enabled ? ' · Armed' : ' · Stopped') +
+            ' · '+descriptor(o).name+(o.strips?.length?' · '+o.strips.length+' strips':'')));
         }
       }
       btn.append(words);
@@ -664,7 +677,7 @@
   }
   function advancedView(open) {setPage(open?'advanced':'studio');}
   const guidance={
-    'Lit sections & glitter':'Try a starting point, then adjust the space between lights and which hits add sparks.',
+    'Lit sections & glitter':'Stack after-effects, set each trigger and adjust the lit sections of the original look.',
     'Gradient editor':'Tap a colour to change it. Move a stop by editing its percentage along the gradient.',
     'Colour & balance':'Adjust how colours mix. Start with saturation if the strip looks washed out.',
     'Layout & trails':'For cleaner beats, shorten the trail. For softer edges, add a little horizontal blur.',
@@ -674,21 +687,51 @@
     'Equaliser':'Change which frequencies move the lights. These controls leave the speakers alone.',
     '16-band EQ':'Make small changes to individual ranges. The left end covers low notes, the right end covers high notes.',
   };
-  const groupSymbol=['settings','spark','shuffle','layers','grid','swap','rotate','pulse','wave','wave'];
-  function chooseSection(name){
-    section=name;$('advSearch').value='';renderAdvanced();
-    if($('desk').getBoundingClientRect().top<0) $('desk').scrollIntoView({block:'start',behavior:'instant'});
+  const groupInfo={
+    'Lit sections & glitter':['spark','After-effects & masks'],
+    'Gradient editor':['shuffle','Colour stops'],
+    'Colour & balance':['layers','Hue & RGB trim'],
+    'Layout & trails':['grid','Blur & repeats'],
+    'Motion & modulation':['swap','Speed & signals'],
+    'Lens & texture':['rotate','Distortion & gaps'],
+    'Sound & beats':['pulse','Attack & release'],
+    'Equaliser':['wave','Gain & crossovers'],
+    '16-band EQ':['wave','Fine tuning']
+  };
+  function revealControls(subgroup){
+    const block=subgroup && all('#pages .fieldset').find(el=>el.querySelector('strong')?.textContent===subgroup);
+    const target=block||$('listIntro');
+    target.tabIndex=-1;
+    target.focus({preventScroll:true});
+    if(block || matchMedia('(max-width:960px)').matches){
+      target.scrollIntoView({block:'start',behavior:'instant'});
+    }else if($('desk').getBoundingClientRect().top<0){
+      $('desk').scrollIntoView({block:'start',behavior:'instant'});
+    }
+  }
+  function chooseSection(name,subgroup){
+    section=name;
+    $('advSearch').value='';
+    if(deep)renderAdvanced();
+    else advancedView(true);
+    revealControls(subgroup);
   }
   function headingFor(list,q){
     txt('tuneName',effect().name);
+    txt('advCurrent',q?'Search results':section);
     txt('sectionTitle',q?'Search results':section===effect().name?'Effect controls':section);
     txt('sectionHelp',q?'Matching settings for '+effect().name+'. Clear the search to browse all controls.':guidance[section]||describeLook());
     const rail=$('groupRail');rail.replaceChildren();
-    for(const [i,g] of list.entries()){
+    for(const g of list){
       const b=fieldButton('',()=>chooseSection(g.name));
       b.setAttribute('aria-pressed',String(!q&&g.name===section));
-      b.innerHTML=icon(g.id==='details'?'settings':groupSymbol[i+Number(list[0].id!=='details')]||'wave');
-      b.append(node('span',g.name),node('small',g.items.length||'›'));
+      b.setAttribute('aria-controls','pages');
+      const [symbol,hint]=g.id==='details'?['settings','Effect controls']:groupInfo[g.name];
+      const count=g.id==='stops'?(draft.stops.length||draft.palette.length):g.items.length;
+      const label=node('span',null,'groupLabel');
+      label.append(node('strong',g.name),node('span',hint));
+      b.innerHTML=icon(symbol);
+      b.append(label,node('small',count));
       rail.append(b);
     }
     $('focusRecipes').hidden=!!q||section!=='Lit sections & glitter';
@@ -746,29 +789,39 @@
     headingFor(groupList,q);
     for (const g of groupList) picker.add(new Option(g.name, g.name));
     picker.value = section;
-    syncPick(picker);
+    const normalise=text=>text.toLowerCase().replace(/[-_]+/g,' ');
+    const terms=normalise(q).split(/\s+/);
+    const matches=text=>{
+      const words=normalise(text);
+      return terms.every(term=>words.includes(term));
+    };
+    let results=0;
     for (const g of groupList) {
       if (!q && g.name !== section) continue;
       if (g.id === 'stops') {
-        if (!q || 'gradient editor positions swatches colours palette stops hex'.includes(q))
+        if (!q || matches('gradient editor positions swatches colours palette stops hex')){
+          results++;
           gradientPage(pages);
+        }
         continue;
       }
       const base = g.id === 'details' ? customDefaults() : meta.default[g.id];
       const data = g.id === 'details' && !Object.keys(draft.details).length ? clone(base) : draft[g.id];
-      const items = g.items.filter(
-        (s) =>
-          !q ||
-          [g.name, s.label, s.group, window.spinHint(s), s.help, s.key, ...Object.values(s.options || {})]
-            .join(' ')
-            .toLowerCase()
-            .includes(q),
-      );
+      const items = !q ? g.items : g.items.filter(s=>{
+        const alias=s.group==='Live colour'?'dynamic palettes':
+          s.group.startsWith('Modulation ')?'musical modulation':'';
+        return matches([g.name,groupInfo[g.name]?.[1],s.label,s.group,alias,
+          window.spinHint(s),s.help,s.key,...Object.values(s.options||{})].join(' '));
+      });
+      results+=items.length;
       displayFields(pages, items, data, base, () => {
         if(g.id==='details') draft.details=data;
         edit();
       }, renderAdvanced);
     }
+    $('advResults').hidden=!q;
+    $('advMatches').disabled=!results;
+    txt('advMatches',results?'View '+results+(results===1?' match':' matches')+' ↓':'No matches');
     if (!pages.childElementCount)
       pages.append(node('p', 'No matching controls for this effect. Try blur, beat or palette.'));
     pages.scrollTop = 0;
@@ -915,6 +968,23 @@
     }
     $('sectionPicker').onchange = () => chooseSection($('sectionPicker').value);
     $('advSearch').oninput = renderAdvanced;
+    $('advMatches').onclick=()=>revealControls();
+    $('advClear').onclick=()=>{
+      $('advSearch').value='';
+      renderAdvanced();
+      $('advSearch').focus();
+    };
+    $('advSearch').onkeydown=e=>{
+      if(e.key==='Enter' && !e.isComposing && !$('advResults').hidden) $('advMatches').click();
+      if(e.key==='Escape') $('advClear').click();
+    };
+    $('advBack').onclick=()=>{
+      const current=$('groupRail').querySelector('[aria-pressed=true]')||$('advSearch');
+      current.focus({preventScroll:true});
+      $('advMenu').scrollIntoView({block:'start',behavior:'instant'});
+    };
+    $('advColour').onclick=()=>chooseSection('Motion & modulation','Live colour');
+    $('advModulation').onclick=()=>chooseSection('Motion & modulation','Modulation 1');
     $('backToStudio').onclick=()=>setPage('studio');
 
     function showMonitor(show){
@@ -930,18 +1000,15 @@
       try{localStorage.setItem('spinfx-hide-advanced-preview',$('monitorRack').hidden?'yes':'no');}catch{}
       push();
     };
-    $('focusJump').onclick=()=>{section='Lit sections & glitter';advancedView(true);};
-    for(const [label,opts] of [
-       ['Full width',{}],['Islands',{span:34,pieces:4,feather:24}],
-       ['Kick glitter',{span:32,pieces:3,spark:'kick',scope:'gaps',spark_colour:'gold'}],
-       ['Bass chase',{span:20,pieces:3,anchor:5,travel:'bass',spark:'high',scope:'window'}],
-       ['Voice trail',{span:42,anchor:0,travel:'mid',spark:'bass',scope:'gaps',spark_colour:'ice'}]
-    ]) {
-      const b=fieldButton(label,()=>{draft.focus=Object.assign(clone(meta.default.focus),opts);edit();renderAdvanced();});
-      b.focusValues={...meta.default.focus,...opts};
-      b.title='Replace lit section and glitter settings in this draft';
+    $('focusJump').onclick=()=>chooseSection('Lit sections & glitter');
+    $('focusRecipes').append(node('span','Layer switches are independent. Lit width only masks the base effect.'));
+    for(const [label,key,src] of window.spinLayers){
+      const b=fieldButton(label,()=>{liveDeck.toggle(key,src);renderAdvanced();});
+      b.dataset.layer=key;
       $('focusRecipes').append(b);
     }
+    const full=fieldButton('Reset mask',()=>{for(const k of ['span','pieces','anchor','travel','floor','feather'])draft.focus[k]=meta.default.focus[k];edit();renderAdvanced()});
+    $('focusRecipes').append(full);
     $('compareSaved').onclick = () => compare(true);
     $('compareDraft').onclick = () => compare(false);
   }
@@ -993,7 +1060,7 @@
     const o = compareSaved ? chosen() : draft,
       e = descriptor(o);
     let layout = $('geometry').value;
-    if (layout === 'auto') layout = e.layout === 'matrix' && o.rows === 1 ? 'panel' : 'device';
+    if (layout === 'auto') layout = !o.strips?.length && e.layout === 'matrix' && o.rows === 1 ? 'panel' : 'device';
     const dims = { panel: [32, 16], square: [16, 16], wide: [64, 32], tall: [16, 32], strip: [180, 1] }[layout];
     txt(
       'viewNote',
@@ -1005,9 +1072,16 @@
           ? 'Strip version'
           : '',
     );
-    if (!dims) return o;
+    if (!dims) {
+      if (!o.strips?.length) return o;
+      txt('viewNote','All strips');
+      const parts=o.strips.slice();
+      parts[0]={...parts[0],bands:o.react_bands};
+      return {...o,strips:parts};
+    }
     return {
       ...o,
+      strips: [],
       pixels: dims[0] * dims[1],
       rows: dims[1],
       serpentine: false,
@@ -1034,6 +1108,7 @@
     edit();
   }
   function viewMap() {
+    window.spinMapRefresh?.();
     const n = +$('pixels').value,
       rows = +$('rows').value,
       w = n / rows;
@@ -1069,7 +1144,7 @@
       }
     txt(
       'mapLabel',
-      rows === 1
+      $('segments').value.startsWith('map:')?'Custom pixel map · see below':rows === 1
         ? n + ' LEDs · Linear strip'
         : w + ' × ' + rows + ' · ' + (flip ? 'Alternating rows' : 'Straight rows'),
     );
@@ -1086,10 +1161,7 @@
     if (history.length) draw($('hero'), history[0], lastRows, screen === 'trail');
   }
   function bindView() {
-    click('gradientJump', () => {
-      section = 'Gradient editor';
-      advancedView(true);
-    });
+    click('gradientJump', () => chooseSection('Gradient editor'));
     click('invertPalette', () => scalePoint(draft, true, false));
     click('shiftPalette', () => scalePoint(draft, false, true));
     click('shufflePalette', () => scalePoint(draft, false, false));
@@ -1246,7 +1318,9 @@
   }
 
   function loadLook(p, title) {
+    const firstBands = draft.react_bands;
     Object.assign(draft, clone(p));
+    if(draft.strips?.length)draft.react_bands=firstBands;
     advancedBefore=null;
     remember(effect().id);
     if(filter!=='Favourites'||!favourite.has(effect().id)){
@@ -1446,7 +1520,8 @@
     if(page==='lights')syncMixer();
     if(page==='studio')gallery();
     if(page==='advanced' && advancedBefore?.effect!==effect().id)advancedBefore=null;
-    if (page === 'lights') fillOutput();
+    if (page === 'lights') {fillOutput();window.spinMapRefresh?.();}
+    if(page==='live')liveDeck.enter();
     if (page === 'audio') fillAudio();
     if (meta.studio_ingress) watchRadio();
     push();
@@ -1454,6 +1529,7 @@
   }
   function topBar() {
     const o = chosen();
+    strips.show(o);
     staleLink();
     $('target').replaceChildren();
     cfg.outputs.forEach((z) => option('target', z.id, z.name));
@@ -1510,14 +1586,16 @@
     }
   }
   function push() {
-    if(deep && draft.focus) for(const b of $('focusRecipes').children){
-      const match=Object.entries(b.focusValues).every(([name,val])=>draft.focus[name]===val);
+    if(deep && draft.focus) for(const b of $('focusRecipes').querySelectorAll('[data-layer]')){
+      const match=draft.focus[b.dataset.layer]!=='off';
       b.setAttribute('aria-pressed',String(match));
     }
+    liveDeck?.sync();
     if (ws?.readyState === 1)
       ws.send(JSON.stringify({
-        output: selectPage==='creator'?creator.preview():previewOutput(), preview_id: ++seq,
-        compact: (selectPage !== 'studio' && selectPage!=='creator' && (!deep || $('monitorRack').hidden)) || document.hidden,
+        output: selectPage==='creator'?creator.preview():selectPage==='live'?chosen():previewOutput(), preview_id: ++seq,
+        show: selectPage==='live'?liveDeck.spec():undefined,
+        compact: (selectPage !== 'studio' && selectPage!=='live' && selectPage!=='creator' && (!deep || $('monitorRack').hidden)) || document.hidden,
       }));
     $('draftLabel').hidden = !changed || (selectPage !== 'studio' && !deep);
     $('restoreAdvanced').hidden=!advancedBefore;
@@ -2174,6 +2252,10 @@
     txt('linkSample', next + 'Round trip from the SpinFX host. Warnings require two slow sets in a row.');
   }
   function incoming(f) {
+    if(f.preview_issue){
+      if(f.preview_id===seq)note(f.preview_issue);
+      return;
+    }
     if (f.error) {
       stopSharing();
       note(f.error);
@@ -2181,6 +2263,8 @@
     }
     if (f.preview_id !== seq) return;
     latestInfo = f;
+    liveDeck?.read(f,selectPage);
+    receivedAt = performance.now();
     if (!f.compact) {meters(f); if(deep) scopeFrame(raw(f.pixels),f.rows);}
     if (!$('mix').hidden && selectPage === 'studio' && !f.compact) {
       txt('quickLevels', 'After mix  ·  ' + f.tuned.map((x) => Math.round(100 * x) + '%').join('   '));
@@ -2270,6 +2354,8 @@
         'Sample rate': a.sample_rate || '—',
         'Audio blocks': a.blocks,
         'Dropped blocks': a.drops,
+        'Late blocks / queue drops': [selected.late_drops, selected.queue_drops].map(v => v ?? 0).join(' / '),
+        'Peak playout lateness': selected.peak_playout_late_ms == null ? '—' : selected.peak_playout_late_ms + ' ms',
         'Decode errors': a.decode_errors,
         Microphone: a.mic_state,
         'UDP receiver': a.udp_listening ? 'Listening' : 'Off',
@@ -2289,6 +2375,12 @@
         'Full-strip red frames': count(t.red_frames, t.last_red_s),
         'Gaps ≥ 100 ms': count(t.stalls, t.last_stall_s),
         'Last long gap': t.last_stall_ms == null ? '—' : t.last_stall_ms + ' ms',
+        ...(t.protocol === 'wled' && t.last_stall_parts ? {
+          'Before drawing': t.last_stall_parts.before_ms + ' ms',
+          'Drawing the frame': t.last_stall_parts.render_ms + ' ms',
+          'Handing off to UDP': t.last_stall_parts.dispatch_ms + ' ms',
+          'Errors during gap': t.last_stall_parts.errors,
+        } : {}),
         'Silence releases': count(t.releases, t.last_release_s),
         'Output errors': count(t.send_errors, t.last_error_s),
         'Repeated frames': (t.repeats || 0) + ' / ' + (t.frames || 0),
@@ -2312,12 +2404,12 @@
         rows('send', output);
         txt('timingHint', t.protocol === 'govee'
           ? 'Govee receives one colour for the whole lamp, up to five changes per second. The count shows commands sent. Check the lamp itself for confirmation.'
-          : 'Frame rate, gaps and repeats cover the last five seconds of sending. Event totals cover this output run. Red counts frames where every pixel was strongly red. Use Check under Outputs to see WLED status.');
+          : 'Frame rate, gaps and repeats cover five seconds. Totals cover this run. A long gap shows where time passed on the sender. The wait before drawing includes any retries. If sends stay steady while the lights freeze, check WLED and the connection. Ping cannot confirm frame arrival.');
         last = { input, output, controller_latency: t.latency || null,
           version: meta.version, updated: performance.now() };
         $('report').disabled = false;
       }
-      if (f.tx) draw($('wire'), raw(f.tx), 1);
+      if (f.tx) draw($('wire'), raw(f.tx), f.tx_rows||1);
       else fit($('wire'));
     }
   }
@@ -2358,7 +2450,7 @@
     $('add').disabled=cfg.outputs.length>=8;
     $('remove').disabled = cfg.outputs.length < 2;
     if (outputFormId === active) {
-      nativePanel();viewMap();
+      strips.sync();nativePanel();viewMap();
       return;
     }
     invalidateCheck();
@@ -2366,6 +2458,7 @@
       outputForms.set(outputFormId, {
         values: outputFields.map((k) => $(k).value),
         serpentine: $('serpentine').checked,
+        strips: strips.draft(),
         layouts: protocolLayouts,
         device: clone(deviceDraft),
       });
@@ -2383,6 +2476,7 @@
       outputFields.forEach((k, i) => ($(k).value = previous.values[i]));
       $('serpentine').checked = previous.serpentine;
     }
+    strips.load(o,previous?.strips);
     $('found').replaceChildren();showProtocol($('protocol').value);
     syncPick($('mode'));
     modeHint();
@@ -2676,6 +2770,15 @@
     return false;
   }
   function setup() {
+    // Prepare a snapshot only on request. Never upload the live report or the config.
+    window.spinFeedback?.(() => {
+      const f = latestInfo;
+      if (!f || f.preview_id !== seq || f.revision !== cfg.revision ||
+          performance.now() - receivedAt > 4500) return null;
+      const t = f.outputs.find(o => o.id === active);
+      if (!t) return null;
+      return {audio: f.audio, output: t};
+    });
     setupBluetooth();
     setupAdvanced();
     bindMix();
@@ -2712,6 +2815,17 @@
     });
     active = cfg.outputs[0].id;
     bindNext();
+    liveDeck=window.spinLive({meta,recipe:async()=>{
+      if(!await promptPreset('Try all five music signals?', 'This sets the cue layers, palette and first modulation route in your draft. The current effect and the saved output stay in place.','Build preview'))return;
+      Object.assign(draft.focus,{chase:'pulse',chase_mix:58,chase_dir:'alternate',islands:'downbeat',islands_mix:56,spark:'transient',scope:'all',glitter_mix:62});
+      Object.assign(draft.motion,{reactive_palette:'spectrum',palette_mix:76,input1:'loudness',dest1:'amount',depth1:36});
+      changed=true;
+      setPage('studio');compare(false);editor();switchTab('style');edit();$('layerPanel').open=true;
+      $('dynamicPanel').open=true;note('Five signals in the draft · Apply look when ready.');
+    },config:()=>cfg,chosen,api,note,raw,page:setPage,
+      draft:()=>draft,edit,attachPick,syncPick,preview:push,
+      send:command=>{if(ws?.readyState===1)ws.send(JSON.stringify({...command,preview_id:seq}))}});
+    window.spinCLI?.();
     for (const [v, k] of Object.entries(profiles)) option('mode', v, k);
     for (const name of [...Object.keys(palettes), 'Custom']) option('scheme', name, name);
     for (let n = 0; n < 20; n++) $('meter').append(node('b'));
@@ -2781,6 +2895,7 @@
         dest = next.outputs.find((x) => x.id === active);
       for (const k of meta.preset_keys) dest[k] = clone(draft[k]);
       dest.brightness = draft.brightness;
+      if(dest.strips?.length)dest.strips[0].bands=dest.react_bands;
       if (compareSaved) {
         compare(false);
         note('Review the draft before applying it.');
@@ -2870,7 +2985,7 @@
               : ' · realtime idle'),
         );
         if (d.pixels > 0 && d.pixels <= 4096) $('pixels').value = d.pixels;
-        viewMap();
+        viewMap();strips.update();
       } catch (e) {
         if (current()) txt('checked', e.message);
       }
@@ -2896,6 +3011,14 @@
         serpentine: $('serpentine').checked,
         enabled: false,
       });
+      const routes=strips.read();
+      if (routes.length) {
+        if(changed && draft.react_bands!==before.react_bands && draft.react_bands!==routes[0].bands){
+          note('Apply or discard your Studio band changes before saving this split.');return;
+        }
+        o.strips = routes;
+        o.react_bands = routes[0].bands;
+      } else delete o.strips;
       // Keep playback only for edits that cannot affect the wiring or pixel limits.
       const safeEdit = item => {
         const {name, fps, enabled, device, ...fixed} = item;
@@ -2905,6 +3028,8 @@
       o.enabled = chosen().enabled && safeEdit(o) === safeEdit(chosen());
       await commit(next, o.enabled ? 'Output saved · still running' : 'Output saved and stopped');
       outputForms.delete(o.id);
+      if(o.strips?.length && draft.id===o.id)draft.react_bands = o.react_bands;
+      if(outputFormId===o.id)strips.load(chosen());
       refresh(true);
       setPage('studio');
     });
@@ -2989,6 +3114,8 @@
   (async () => {
     meta = await api('state');
     cfg = clone(meta.config);
+    // Each split has one editable Studio band mix. Old projects have no strips.
+    for(const o of cfg.outputs)if(o.strips?.length)o.react_bands=o.strips[0].bands;
     const keys = new Set([...meta.effects,...personal()].map(e => e.id));
     for (const key of favourite) if (!keys.has(key)) favourite.delete(key);
     recent = recent.filter(key => keys.has(key));

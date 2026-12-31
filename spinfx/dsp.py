@@ -125,7 +125,9 @@ class _Bank:
 
     def read(self, freq):
         if self.name == "peak":
-            return np.array([freq[i:j].max() for i, j in zip(self.starts, self.ends)])
+            # One reduction for all 16 bands. Coincident starts use a single
+            # bin, exactly like the legacy slices on short FFT windows.
+            return np.maximum.reduceat(freq[: self.ends[-1]], self.starts)
         power = freq**2
         if self.name != "rms":
             filters = self._project(power[self.select]) / self.weights
@@ -239,6 +241,24 @@ def _active_lanes(raw, step):
     return np.bincount(lanes, minlength=6)[1:5]
 
 
+class _LaneCounts:
+    """Do the spectral peak search only if an output selects specific bands."""
+
+    __slots__ = ("_state",)
+
+    def __init__(self, magnitude, step):
+        self._state = (magnitude, step)
+
+    def __getitem__(self, i):
+        # Studio and the output worker can read this window concurrently.
+        # Keep a local reference until publishing one complete replacement.
+        magnitude, result = self._state
+        if magnitude is not None:
+            result = _active_lanes(magnitude, result)
+            self._state = (None, result)
+        return result[i]
+
+
 class Analyser:
     def __init__(self):
         self.lock = threading.Lock()
@@ -284,7 +304,8 @@ class Analyser:
         block = np.asarray(samples, dtype=float).reshape(-1)[-8192:]
         if not len(block) or not math.isfinite(rate) or rate < 8000:
             return
-        block = np.nan_to_num(block, nan=0.0, posinf=1.0, neginf=-1.0)
+        if not np.isfinite(block).all():
+            block = np.nan_to_num(block, nan=0.0, posinf=1.0, neginf=-1.0)
         with self.lock:
             block = block[-len(self.samples) :]
             if self.rate != rate:
@@ -303,7 +324,8 @@ class Analyser:
         # the FFT window must wait only for the current feature frame.
         with self.processing:
             with self.lock:
-                age = now - self.last
+                captured = self.last
+                age = now - captured
                 stamp = self.hop_60
                 if clocked and age <= 0.12:
                     # Only advance the envelopes once per fresh set of samples.
@@ -313,31 +335,43 @@ class Analyser:
                         return None
                     dt = self.pending_seconds
                 self.pending_seconds = 0.0
-                data = self.samples.copy()
+                data = self.samples.copy() if age <= 0.12 else None
                 rate = self.rate or 48000
-            if age > 0.12:
-                data.fill(0.0)
             result = self._analyse(data, rate, now, dt)
+            # A controller's selected bands can have a local attack even
+            # when the full mix has none. Timestamp every clocked window.
+            if clocked:
+                result["attack_at"] = captured
             if clocked and stamp is not None and age <= 0.12:
                 result["hop_time"] = stamp
             return result
 
     def _analyse(self, data, rate, now, dt):
         cfg = self.cfg
-        data -= data.mean()
-        rms = math.sqrt(np.mean(data * data))
+        # During a track gap keep decaying the envelopes, without copying
+        # an expired window or reducing thousands of known zero samples.
+        if data is None:
+            rms = 0.0
+        else:
+            data -= data.mean()
+            rms = math.sqrt(np.mean(data * data))
         audible = rms > cfg["threshold"]
         # Preserve the legacy waveform at the original floor. A raised
         # floor must also keep room noise out of the auto-gain history.
-        if not audible and cfg["threshold"] > _DEFAULT["threshold"]:
+        if data is not None and not audible and cfg["threshold"] > _DEFAULT["threshold"]:
             rms = 0.0
             data.fill(0.0)
         self.auto = max(rms, 0.015, self.auto * math.exp(-dt * 0.65))
         level = min(1, rms / self.auto * 0.9) if audible else 0.0
-        freq = np.abs(np.fft.rfft(data * self.window))
         if self.bank is None or self.bank.rate != rate:
-            self.bank = _Bank(len(data), rate, cfg["bank"], cfg["resolution"])
-        bands = self.bank.read(freq)
+            self.bank = _Bank(len(self.window), rate, cfg["bank"], cfg["resolution"])
+        # Silent streams and the hold between songs still need envelope
+        # decay and output frames. A zero window has an exact zero FFT.
+        if rms == 0:
+            bands = np.zeros(16)
+        else:
+            freq = np.abs(np.fft.rfft(data * self.window))
+            bands = self.bank.read(freq)
         pitch = 0.0
         if audible:
             if cfg["pitch_method"] == "peak":
@@ -383,8 +417,9 @@ class Analyser:
         s = self.smooth.copy()
         return dict(
             spectrum=s,
+            rms=float(rms) if audible else 0.0,
             focus_lanes=(
-                _active_lanes(freq, rate / len(data)) if audible else (0, 0, 0, 0)
+                _LaneCounts(freq, rate / len(data)) if audible else (0, 0, 0, 0)
             ),
             pitch=pitch,
             level=self.env,
@@ -394,7 +429,7 @@ class Analyser:
             high=float(s[11:].mean()),
             beat=self.beat,
             onset=on,
-            wave=np.clip(data[-128:] / (2 * self.auto), -1, 1),
+            wave=np.zeros(128) if data is None else np.clip(data[-128:] / (2 * self.auto), -1, 1),
         )
 
 

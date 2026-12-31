@@ -189,7 +189,12 @@ sources = dict(
     bass="Bass",
     mid="Mids",
     high="Treble",
-    beat="Beat",
+    beat="Local attack",
+    pulse="Beat",
+    downbeat="Downbeat",
+    transient="Transient",
+    loudness="Loudness",
+    spectral="Spectrum centre",
     level="Overall level",
     lfo="Slow wave",
     pitch="Pitch",
@@ -204,7 +209,7 @@ destinations = dict(
 paths = [
     (
         "Live colour", "reactive_palette", "Colour follows sound", "off",
-        dict(off="Off", ratio="Ratio", hue="Hue", spectrum="Spectrum"),
+        dict(off="Off", ratio="Ratio", hue="Hue", spectrum="Spectrum", dominant="Dominant frequency"),
         "Ratio compares lows and highs. Hue turns with bass strength. Spectrum changes individual colours from low to high. Choose an effect that uses the palette.",
     ),
     (
@@ -262,7 +267,7 @@ for i, s in enumerate("1234"):
                 "Source",
                 "off",
                 sources,
-                "Pitch tracks 55–1760 Hz. Enable pitch tracking under Audio first.",
+                "Beat follows the pulse, Downbeat follows a bar start and Transient catches sharp hits. Spectrum centre rises with brighter sounds. Pitch requires pitch tracking in Audio.",
             ),
             (
                 g,

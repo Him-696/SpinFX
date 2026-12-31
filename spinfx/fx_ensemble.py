@@ -153,6 +153,17 @@ def pick(z, *values):
     return np.asarray(values)[np.asarray(z, dtype=np.intp) % len(values)]
 
 
+# These defaults are only read. Each instrument publishes a new array
+# when it advances, so avoid constructing throw-away defaults every frame.
+_ZERO = np.zeros(4)
+_PHASE_WEIGHTS = np.array([0.57, 0.34, 0.40, 0.28])
+_READY = np.ones(4, dtype=bool)
+_AGE = np.full(4, 30.0)
+_COUNT = np.zeros(4, dtype=np.int64)
+for _constant in (_ZERO, _PHASE_WEIGHTS, _READY, _AGE, _COUNT):
+    _constant.flags.writeable = False
+
+
 class _Music:
     """A level, a rise and an accumulated displacement per role.
 
@@ -170,11 +181,11 @@ class _Music:
         self.depth = p["intensity"]
         order = _ORDERS[c["order"]]
         values = np.array([a[_KEYS[i]] for i in order], float)
-        prev = s.get("prev", np.zeros(4))
+        prev = s.get("prev", _ZERO)
         s["prev"] = values
         # Short and slow envelopes make accents visible even when a second
         # instrument sustains. Meter gain and gating were applied upstream.
-        fast = s.get("fast", np.zeros(4))
+        fast = s.get("fast", _ZERO)
         fast = s["fast"] = fast + (values - fast) * (
             1
             - np.exp(
@@ -183,7 +194,7 @@ class _Music:
                 / np.where(values > fast, 0.018, c["relax"] * 0.001)
             )
         )
-        slow = s.get("slow", np.zeros(4))
+        slow = s.get("slow", _ZERO)
         slow = s["slow"] = slow + (fast - slow) * (1 - exp(-d / 0.155))
         pos = np.maximum(0, fast - slow)
         self.accent = accent = clip(pos * 2.35)
@@ -192,7 +203,7 @@ class _Music:
         )
         # Movement glides even on an abrupt step. The light still reacts on
         # the first frame. Speed also acts on looks with no travelling phase.
-        last = s.get("motion", np.zeros(4))
+        last = s.get("motion", _ZERO)
         self.lanes = s["motion"] = last + (aim - last) * (
             1 - exp(-d * 1000 * self.speed**0.5 / max(0.01, c["glide"]))
         )
@@ -200,12 +211,12 @@ class _Music:
         # Distribute accumulated travel over ~100 ms. Saturated inputs and
         # long time intervals are bounded. No continuous wall-time drift.
         change = np.maximum(values - prev, 0.0)
-        impulse = s.get("travel", np.zeros(4)) + np.minimum(change, 0.75) * self.speed
+        impulse = s.get("travel", _ZERO) + np.minimum(change, 0.75) * self.speed
         s["travel"] = impulse * exp(-d / 0.105)
         self.phase = s["phase"] = (
-            s.get("phase", np.zeros(4)) + (impulse - s["travel"]) * 0.62
+            s.get("phase", _ZERO) + (impulse - s["travel"]) * 0.62
         )
-        self.t = float(self.phase @ np.array([0.57, 0.34, 0.40, 0.28]))
+        self.t = float(self.phase @ _PHASE_WEIGHTS)
         self.width = c["shape"]
         self.extra = c["texture"]
         # Strip patterns on panels keep their horizontal character.
@@ -225,12 +236,12 @@ class _Music:
         seconds = d * self.speed
         self.delta = seconds
         gate = clip(5.7 * pos + change * 1.4)
-        ready = s.get("ready", np.ones(4, dtype=bool))
-        age = np.minimum(30.0, s.get("age", np.full(4, 30.0)) + seconds)
+        ready = s.get("ready", _READY)
+        age = np.minimum(30.0, s.get("age", _AGE) + seconds)
         self.hit = ready & (gate >= 0.44) & (age >= 0.090)
         self.age = s["age"] = np.where(self.hit, 0.0, age)
         self.count = s["count_in"] = (
-            s.get("count_in", np.zeros(4, dtype=np.int64)) + self.hit
+            s.get("count_in", _COUNT) + self.hit
         )
         s["ready"] = (ready & ~self.hit) | (gate < 0.18)
         # A quiet source must release even if a painter retains a long trail.

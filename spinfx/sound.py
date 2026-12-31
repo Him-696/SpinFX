@@ -378,7 +378,11 @@ class Response:
                 if source == "auto":
                     rise += 0.24 * float(change[:3].mean())
             rise *= min(3.0, max(1.0, 0.025 / dt))
-            hit = rise > max(0.045, self.floor * 1.65) / s["sensitivity"]
+            # Update the baseline even after a stall, but never turn an old
+            # spectrum into a new hit. Intentional visual delay comes later.
+            hit = not a.get("attack_expired") and (
+                rise > max(0.045, self.floor * 1.65) / s["sensitivity"]
+            )
             self.floor += (rise - self.floor) * (1 - math.exp(-3 * dt))
         else:
             hit = a["onset"]
@@ -473,6 +477,16 @@ class Response:
             out[key] = float(v[16 + i])
         return out
 
+    def skip(self, seconds):
+        """Advance past a missed interval without replaying expired attacks."""
+        if self.bypass:
+            return
+        self.clock += seconds
+        if self.delay:
+            self.last = None
+            while self.buffer and self.buffer[0][0] <= self.clock + 1e-9:
+                self.buffer.popleft()
+
     def apply(self, a, dt):
         if self.bypass:
             return a
@@ -483,6 +497,9 @@ class Response:
             return frame
         # Preserve short attacks across render jitter. A held frame must not
         # fire its onset twice when the next sample has not arrived yet.
+        # Focus is already resolved. Don't retain unused full spectra for
+        # several seconds on outputs configured with a visual delay.
+        frame.pop("focus_lanes", None)
         self.buffer.append((self.clock + self.delay, frame))
         hit = False
         while self.buffer and self.buffer[0][0] <= self.clock + 1e-9:
@@ -497,4 +514,6 @@ class Response:
         markers = delayed.get("markers")
         if markers and markers["epoch"] != (a.get("markers") or {}).get("epoch"):
             delayed.pop("markers")
+            delayed.pop("music", None)
+            delayed.pop("local_cues", None)
         return delayed

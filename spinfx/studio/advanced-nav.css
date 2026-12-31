@@ -1,0 +1,65 @@
+/* All Advanced groups remain available on the page, including on touch screens. */
+#advanced #desk { grid-template-columns:clamp(235px,21vw,285px) minmax(0,1fr) }
+#advMenu { scroll-margin-top:10px }
+#advMenu .advbar { display:block; padding:0 }
+#advMenu .find { width:100% }
+#advMenu .find input { min-width:0; width:100% }
+#advMenu .advShortcuts, #advResults { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.35fr); gap:6px; margin-top:7px }
+#advMenu .advShortcuts button, #advResults button, #advBack {
+  min-width:0; min-height:44px; height:auto; padding:6px; white-space:normal;
+  color:var(--white); font-size:13px; gap:7px; line-height:1.2;
+}
+#advMenu .advShortcuts button { background:var(--carbon); border:1px solid var(--stroke); flex-direction:column }
+#advMenu .advShortcuts i { color:var(--signal) }
+#advMenu .advShortcuts svg { width:17px; height:17px }
+#advResults { grid-template-columns:minmax(0,1fr) auto }
+#advResults button { padding-inline:10px }
+#advResults #advMatches:enabled { color:var(--black); background:var(--signal) }
+#advMenu #groupRail { display:grid; gap:3px; margin-top:9px; padding-top:8px; border-top:1px solid var(--rule) }
+#advMenu #groupRail button {
+  display:flex; align-items:center; min-height:49px; height:auto; padding:6px 8px; gap:8px;
+  min-width:0; border:1px solid transparent; line-height:1.2; color:var(--white); font-size:13px;
+}
+#advMenu #groupRail button svg { flex:none; color:var(--muted) }
+#advMenu #groupRail .groupLabel { display:grid; gap:2px; min-width:0 }
+#advMenu #groupRail .groupLabel strong { font-size:inherit; font-weight:700; text-wrap:balance }
+#advMenu #groupRail .groupLabel span { color:var(--muted); font-weight:400; font-size:12px }
+#advMenu #groupRail button small { color:var(--label); font-size:12px; font-weight:400; flex:none }
+#advMenu #groupRail button[aria-pressed=true] { border-color:var(--signal-line); color:var(--signal); background:var(--signal-bed) }
+#advMenu #groupRail [aria-pressed=true] :is(svg,small) { color:inherit }
+#advMenu #groupRail [aria-pressed=true] .groupLabel span { color:var(--white) }
+#advMenu .advShortcuts button:hover, #advMenu #groupRail button:hover { border-color:var(--signal-line) }
+#advanced #pages .fieldset[tabindex] { scroll-margin-top:14px }
+#advanced #pages .fieldset[tabindex]:focus { outline:2px solid var(--signal); outline-offset:2px }
+#advTrail { display:none }
+@media (min-width:961px) and (min-height:540px) {
+  #advMenu { position:sticky; top:12px; max-height:calc(100dvh - 24px); overflow:auto; scrollbar-width:thin }
+}
+@media (max-width:960px) {
+  #advMenu { position:static; padding:0 0 14px; background:none; border:0; box-shadow:none; margin:0 }
+  #advMenu .find { background:var(--slate) }
+  #advMenu .find input { font-size:16px }
+  #advMenu .advShortcuts button { flex-direction:row; background:var(--slate) }
+  #advMenu #groupRail { grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; margin-top:7px; padding:0; border:none }
+  #advMenu #groupRail button { background:var(--slate); border-color:var(--rule); padding:8px; gap:5px }
+  #advMenu #groupRail button svg { display:none }
+  #advTrail {
+    display:flex; gap:12px; align-items:center; position:sticky; top:0; z-index:4;
+    background:var(--carbon); border-bottom:1px solid var(--rule); padding-block:5px;
+  }
+  #advBack { flex:none; padding-inline:12px }
+  #advCurrent { color:var(--signal); font-size:14px; font-weight:700; overflow-wrap:anywhere }
+  #advanced #pages .fieldset[tabindex], #advanced #listIntro { scroll-margin-top:66px }
+}
+@media (max-width:735px) {
+  #advMenu #groupRail { grid-template-columns:repeat(3,minmax(0,1fr)) }
+}
+@media (max-width:545px) {
+  #advMenu #groupRail { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
+@media (max-width:365px) {
+  #advMenu #groupRail button { font-size:12px; padding-inline:7px }
+  #advMenu #groupRail .groupLabel span { font-size:11.5px }
+  #advMenu .advShortcuts button { gap:4px; font-size:12px }
+}
+@media (max-height:470px) { #advTrail { position:static } }

@@ -1,15 +1,18 @@
 """SpinFX renderer, white channel transforms and paced WLED DDP output."""
 
-import math, time, ipaddress, socket, struct, threading, re
+import errno, math, time, ipaddress, socket, struct, threading, re
 from send_health import SendHealth
+from native_sync import Sender as AudioSync
 import numpy as np
 import sound, finish, accents, routing as tune, composer
 import fx_original, fx_wled, fx_studio, fx_linear, fx_panel, fx_ensemble, styling
 from dsp import Analyser, mix
+from music_signals import Rhythm, modulate
 
 MODS = (fx_original, fx_studio, fx_wled, fx_linear, fx_panel, fx_ensemble)
 EFFECTS = [e for m in MODS for e in m.EFFECTS]
 DRAW = {e["id"]: m.render for m in MODS for e in m.EFFECTS}
+STRIP_EFFECTS = frozenset(e["id"] for e in EFFECTS if e["layout"] == "strip")
 assert len(DRAW) == len(EFFECTS)
 COLOURS = ["#6352ff", "#bf60ff", "#ff719c", "#ffa070", "#ffeca9"]
 DEFAULT = dict(
@@ -87,7 +90,8 @@ def local(addr):
 
 def validate(o):
     require(
-        type(o) is dict and o.keys() == DEFAULT.keys(), "Incomplete output settings."
+        type(o) is dict and o.keys() - {"strips"} == DEFAULT.keys(),
+        "Incomplete output settings.",
     )
     require(
         type(o["protocol"]) is str and o["protocol"] in ("wled", "govee"),
@@ -120,7 +124,7 @@ def validate(o):
         require(type(o[key]) is int and lo <= o[key] <= hi, f"Check {key} ({lo}–{hi}).")
     require(o["pixels"] % o["rows"] == 0, "Rows must divide the pixel count exactly.")
     require(
-        o["effect"] in DRAW and o["mode"] in PROFILES,
+        type(o["effect"]) is str and o["effect"] in DRAW and o["mode"] in PROFILES,
         "Unknown effect or colour profile.",
     )
     require(
@@ -162,7 +166,65 @@ def validate(o):
         require(o["host"] == "", "Check host.")
     composer.validate(o["composition"])
     tune.validate(o)
+    if "strips" in o:
+        _validate_strips(o)
     return o
+
+
+def _validate_strips(o):
+    parts = o["strips"]
+    require(type(parts) is list, "Check the strip list.")
+    if not parts:
+        return
+    require(2 <= len(parts) <= 8, "Use two to eight strips or turn off the split.")
+    require(
+        o["protocol"] == "wled" and not o["native"] and o["rows"] == 1,
+        "Split strips require a single row in WLED streaming mode.",
+    )
+    require(not o["device"]["segments"].strip(), "Clear the existing strip ranges first.")
+    used = []
+    for i, part in enumerate(parts):
+        require(
+            type(part) is dict and part.keys() == {"start", "end", "effect", "bands"},
+            "Each strip needs two endpoints, an effect and a band selection.",
+        )
+        require(
+            all(type(part[k]) is int and 1 <= part[k] <= o["pixels"] for k in ("start", "end")),
+            f"Check both endpoints for strip {i+1}.",
+        )
+        lo, hi = sorted((part["start"], part["end"]))
+        require(
+            all(hi < left or lo > right for left, right in used),
+            f"Strip {i+1} overlaps another strip.",
+        )
+        used.append((lo, hi))
+        require(
+            type(part["bands"]) is int and 1 <= part["bands"] <= 15,
+            f"Select at least one sound band for strip {i+1}.",
+        )
+        key = part["effect"]
+        if i == 0:
+            require(key == "studio", "The first strip follows Studio.")
+        else:
+            require(type(key) is str and key in STRIP_EFFECTS,
+                    f"Choose an LED strip effect for strip {i+1}.")
+
+
+def _strip_fade_ok(old, new):
+    """Never replay a split frame across a remap, mute or lower brightness."""
+    before, after = old.get("strips", ()), new.get("strips", ())
+    if not before and not after:
+        return True
+    return (
+        len(before) == len(after)
+        and new["brightness"] >= old["brightness"]
+        and new["gains"] == old["gains"]
+        and all(
+            a[k] == b[k]
+            for a, b in zip(before, after)
+            for k in ("start", "end", "bands")
+        )
+    )
 
 
 def colour(o):
@@ -175,8 +237,14 @@ def display(rgb, mode):
     if mode == "rgb":
         return rgb
     if mode == "rgbw":
-        white = rgb.min(axis=1, keepdims=True)
-        return np.hstack((rgb - white, white))
+        # All frames have exactly three colour lanes. Reduce them directly
+        # into W, avoiding a second allocation and concatenation per range.
+        out = np.empty((len(rgb), 4), dtype=rgb.dtype)
+        white = out[:, 3]
+        np.minimum(rgb[:, 0], rgb[:, 1], out=white)
+        np.minimum(white, rgb[:, 2], out=white)
+        np.subtract(rgb, white[:, None], out=out[:, :3])
+        return out
     # Preserve a bright part of every saturated colour in white-only mode.
     # Neutral RGB leaves WLED's white extraction to the controller. W uses explicit RGBW.
     y = (0.75 * rgb.max(axis=1) + 0.25 * rgb.mean(axis=1))[:, None]
@@ -200,30 +268,85 @@ def view(frame):
 class Look:
     def __init__(self, o):
         self.o = validate(o)
+        self.master = 1.0
+        self.elapsed = 0.0
+        self.parts = []
+        if o.get("strips"):
+            # Each range has its own motion, detector, delay, trails and RNG.
+            # Plan slices once. All ranges share one device and one DDP clock.
+            base = dict(o)
+            del base["strips"]
+            for part in o["strips"]:
+                start, end = part["start"], part["end"]
+                lo, hi = sorted((start, end))
+                local = dict(base, pixels=hi - lo + 1, react_bands=part["bands"])
+                if part["effect"] != "studio":
+                    local.update(effect=part["effect"], composition={}, details={})
+                self.parts.append((slice(lo - 1, hi), start > end, Look(local)))
+            return
         self.params = {**o, "palette": colour(o)}
         self.state = {}
+        self.mirror_index = None
+        if o["mirror"]:
+            width = o["pixels"] // o["rows"]
+            index = np.arange(width)
+            self.mirror_index = np.minimum(index, index[::-1]) * 2
         self.sound = sound.Response(o["sound"], o["react_bands"], o["gains"])
+        self.filtered = (self.sound.focused or self.sound.eq is not None
+                         or any(g != 1 for g in o["gains"]))
         self.fx = finish.Finish(o["finish"])
         self.style = styling.Style(o["style"])
         self.accents = accents.Accents(o)
         self.motion = tune.Motion(o, self.params["palette"])
         self.mapping = tune.indices(o)
         self.turns = int(o["device"]["rotate"]) // 90 if o["rows"] > 1 else 0
-        self.master = 1.0
-        self.elapsed = 0.0
+
+    def controls(self, o):
+        """Apply live control changes without resetting any animation."""
+        self.o = o
+        controls = dict(brightness=o["brightness"], fps=o["fps"], device=o["device"])
+        if self.parts:
+            for _, _, look in self.parts:
+                look.controls(dict(look.o, **controls))
+        else:
+            self.params.update(controls)
+
+    def skip(self, seconds):
+        if self.parts:
+            for _, _, look in self.parts:
+                look.skip(seconds)
+        else:
+            self.sound.skip(seconds)
+            self.accents.skip(seconds)
 
     def render(self, a, dt, preview=False):
         o = self.o
+        if self.parts:
+            image = None
+            for section, reverse, look in self.parts:
+                look.master = self.master
+                pixels = look.render(a, dt, preview)
+                if image is None:
+                    # Keep the Studio meters local to the first strip. Never
+                    # reuse the previous frame as the background for gaps.
+                    self.mixed, self.elapsed = look.mixed, look.elapsed
+                    image = np.zeros((o["pixels"], pixels.shape[1]), dtype=np.uint8)
+                image[section] = pixels[::-1] if reverse else pixels
+            return image
         n, r, key = o["pixels"], o["rows"], o["effect"]
         tuned = self.sound.apply(a, dt)
         # With a custom selection the gains have already been applied to
         # the active bins, before level and accents are reconstructed.
-        m = self.mixed = tuned if self.sound.focused else mix(tuned, o["gains"])
+        mixed = tuned if self.sound.focused else mix(tuned, o["gains"])
+        m = self.mixed = modulate(mixed, self.filtered)
         rt, multiplier, shift = self.motion.apply(m, dt, self.params)
         render_rows = n // r if self.turns % 2 else r
         if o["composition"]:
             self.params["composer_dt"] = dt
-            self.params["markers"] = tuned.get("markers")
+            cues = tuned.get("markers")
+            if "local_cues" in tuned:
+                cues = dict(cues or {}, local=tuned["local_cues"])
+            self.params["markers"] = cues
             frame = composer.render(n, render_rows, self.elapsed, rt, m, self.params, self.state)
         else:
             frame = DRAW[key](
@@ -232,7 +355,7 @@ class Look:
         self.elapsed += rt
         frame = self.fx.apply(frame, m, dt, render_rows)
         frame = self.style.apply(frame, m, dt, render_rows)
-        frame = self.accents.apply(frame, m, dt, render_rows)
+        frame = self.accents.apply(frame, m, dt, render_rows, self.params["palette"])
         if self.turns:
             frame = np.rot90(frame.reshape(render_rows, -1, 3), -self.turns).reshape(
                 n, 3
@@ -244,9 +367,8 @@ class Look:
             z = z[::-1]
         if shift:
             z = np.roll(z, round(shift * z.shape[1]), axis=1)
-        if o["mirror"]:
-            w = z.shape[1]
-            z = z[:, np.minimum(np.arange(w), np.arange(w - 1, -1, -1)) * 2]
+        if self.mirror_index is not None:
+            z = z[:, self.mirror_index]
         if o["flip"]:
             z = z[:, ::-1]
         if o["serpentine"] and not preview and r > 1:
@@ -281,18 +403,24 @@ def packets(frame, sequence):
 
 
 class Output:
+    MAX_ATTACK_AGE = 0.08
+
     def __init__(self, o):
+        self.show = None
+        self._rendered_show = None
         self.look = Look(o)
+        self.audio_sync = AudioSync()
         self.o = o
         self.reset()
 
     def reset(self):
         self.fading = None
         self.seq = 1
+        self.ddp_backoff = 0.0
         self.previous = None
         self.next = self.ideal = self.draw_floor = 0.0
         self.last = None
-        self.pending = False
+        self.pending = None
         self.govee = None
         if self.o["protocol"] == "govee":
             from govee import Sender
@@ -301,15 +429,55 @@ class Output:
         self.health = SendHealth(event_driven=self.govee is not None)
         self.err = ""
 
+    def release_after_ms(self):
+        """Keep the stream open until delayed frames on both decks can play."""
+        o, show = self.o, self.show
+        delay = o["sound"]["delay_ms"]
+        if show is not None:
+            delay = max(delay, show.a.o["sound"]["delay_ms"])
+            if show.b is not None:
+                delay = max(delay, show.b.o["sound"]["delay_ms"])
+        return o["device"]["hold_ms"] + delay
+
+    def _switch_show(self, show):
+        # Only the rendering thread owns live effects. A control request may
+        # replace one show directly with another between two output ticks.
+        if self._rendered_show is not None:
+            # Studio wasn't advancing while the decks owned its range. Drop
+            # the old delay queue, accents and pixels before it renders again.
+            if self.look.parts:
+                section, reverse, studio = self.look.parts[0]
+                self.look.parts[0] = (section, reverse, Look(studio.o))
+            else:
+                fresh = Look(self.o)
+                fresh.master = self.look.master
+                self.look = fresh
+        self.fading = None
+        self.pending = None
+        self._rendered_show = show
+
     def tick(self, sock, a, now, held):
         o = self.o
-        if o["native"] or not o["enabled"]:
+        if o["native"]:
+            self.audio_sync.tick(sock, a, now)
             return
+        if not o["enabled"]:
+            return
+        show = self.show
+        if show is not self._rendered_show:
+            self._switch_show(show)
         if held:
-            self.pending = False
+            self.pending = None
+            if o.get("strips"):
+                self.fading = self.previous = None
             self.health.release(now)
             return
-        self.pending |= a["onset"]
+        # A queued onset is useful between two output ticks, never as a
+        # second beat after the host has paused. Keep a fresh onset at wake.
+        if a["onset"]:
+            # Analysis and earlier outputs can take time. The beat's age
+            # starts at capture, even for the last controller in a group.
+            self.pending = min(now, a.get("attack_at", now))
         if now < self.next:
             return
         # A control-only edit keeps the running animation, sequence and clock.
@@ -317,13 +485,15 @@ class Output:
         if self.look.o is not o:
             if self.look.o["brightness"] != o["brightness"]:
                 self.fading = None
-            self.look.o = o
-            self.look.params.update(
-                brightness=o["brightness"], fps=o["fps"], device=o["device"]
-            )
-        a = dict(a, onset=self.pending)
-        self.pending = False
-        interval = 1 / o["fps"]
+            self.look.controls(o)
+        a = dict(
+            a,
+            onset=self.pending is not None and now - self.pending <= self.MAX_ATTACK_AGE,
+            attack_expired=now - a.get("attack_at", now) > self.MAX_ATTACK_AGE,
+        )
+        self.pending = None
+        gap = now - self.last if self.last is not None else None
+        interval = 1 / (min(30, o["fps"]) if show and show.throttle else o["fps"])
         # Keep a phase clock separate from the guard on actual dispatch.
         # Never accumulate work when the host misses more than one frame.
         self.next = (self.ideal or now) + interval
@@ -340,16 +510,30 @@ class Output:
             correction = (0.006 - age + interval / 2) % interval - interval / 2
             self.next += max(-0.00032, min(0.00032, correction * 0.075))
         self.ideal = self.next
-        dt = min(0.08, now - self.last) if self.last else interval
-        if self.last and now - self.last > 0.25:
-            # A delayed frame resets the animation's state, but global dimming persists.
+        dt = min(0.08, gap) if gap is not None else interval
+        if gap is not None and (gap >= 1 or (self.health.released and gap > 0.25)):
+            # Reinitialise after a real stop or a long suspension, not a
+            # brief scheduling stall in the middle of a continuous effect.
             fresh = Look(o)
             fresh.master = self.look.master
             self.look = fresh
+            if show is not None:
+                show.resume()
             self.previous = None
+        elif gap is not None and gap > dt:
+            # Bound the animation step, but keep audio delay in wall time.
+            self.look.skip(gap - dt)
         try:
             started = time.monotonic()
-            image = self.look.render(a, dt)
+            if show is not None:
+                if gap and gap > dt:
+                    show.skip(gap-dt)
+                image = show.render(a, dt, o, self.look.master, base=self.look)
+                self.look.mixed = show.mixed
+                show.adapt(time.monotonic()-started,interval)
+                self.fading = None
+            else:
+                image = self.look.render(a, dt)
             if self.fading is not None:
                 source, start = self.fading
                 u = (now - start) * 1000 / o["device"]["fade_ms"]
@@ -358,10 +542,27 @@ class Output:
                 else:
                     self.fading = None
             wire = image
+            rendered = time.monotonic()
             if self.govee is None:
                 for part in packets(image, self.seq):
-                    sock.sendto(part, (o["host"], 4048))
+                    try:
+                        sock.sendto(part, (o["host"], 4048))
+                    except OSError as error:
+                        if error.errno not in (errno.EAGAIN, errno.EWOULDBLOCK, errno.ENOBUFS):
+                            raise
+                        # Drop the whole frame, including any unsent PUSH.
+                        # The next render overwrites from byte zero. Advance
+                        # animation time, but keep the last complete image
+                        # and count only datagrams the kernel accepted.
+                        failed_at = time.monotonic()
+                        self.health.failed(failed_at)
+                        self.err = str(error)[:160]
+                        self.last = now
+                        self.ddp_backoff = min(1.0, max(interval, 2 * self.ddp_backoff))
+                        self.ideal = self.next = failed_at + self.ddp_backoff
+                        return
                     self.seq = self.seq % 15 + 1
+                self.ddp_backoff = 0.0
             else:
                 wire = None
                 # Render at normal cadence, including the selected bands, gate
@@ -399,7 +600,7 @@ class Output:
                     same = self.previous is not None and np.array_equal(
                         self.previous, image
                     )
-                self.health.sent(sent_at, wire, same)
+                self.health.sent(sent_at, wire, same, started, rendered)
                 self.err = ""
             self.previous = image
             self.last = now
@@ -417,11 +618,13 @@ class Output:
             destination_id=None if self.govee else 1,
             effect=self.o["effect"],
             composition_name=self.o["composition"].get("name"),
+            performance=current.status() if (current:=self.show) else None,
             target_fps=self.govee.max_hz if self.govee else self.o["fps"],
             render_fps=self.o["fps"],
             **(dict(last_rgb=self.govee.last_rgb) if self.govee else {}),
             hold_ms=self.o["device"]["hold_ms"],
             error=self.err,
+            audio_sync=self.audio_sync.status(),
             **self.health.snapshot(now, self.o["enabled"]),
         )
 
@@ -429,7 +632,9 @@ class Output:
 class Engine:
     def __init__(self):
         self.analyser = Analyser()
-        self.data = self.analyser.read(time.monotonic(), 0.016)
+        self.rhythm = Rhythm()
+        now = time.monotonic()
+        self.data = self.rhythm.update(self.analyser.read(now, 0.016), now)
         self.rooms = {}
         self.finish = threading.Event()
         self.worker = threading.Thread(
@@ -443,7 +648,9 @@ class Engine:
 
     @staticmethod
     def same_animation(a, b):
-        mutable = {"brightness", "name", "fps", "device"}
+        if a.get("strips", []) != b.get("strips", []):
+            return False
+        mutable = {"brightness", "name", "fps", "device", "strips"}
         if any(a[k] != b[k] for k in a if k not in mutable):
             return False
         return all(
@@ -472,9 +679,15 @@ class Engine:
                 same_target = prior and all(
                     prior.o[k] == o[k] for k in ("host", "protocol")
                 )
+                if same_target and o["native"] and prior.o["native"]:
+                    room.audio_sync = prior.audio_sync
                 if same_target and room.govee:
                     # Keep the physical rate limit even across a quick stop/start.
                     room.govee.due = prior.govee.due
+                if same_target and prior.ddp_backoff and o["enabled"]:
+                    # Changing effects must not bypass a busy destination's delay.
+                    room.ddp_backoff = prior.ddp_backoff
+                    room.ideal = room.next = prior.next
                 if (
                     same_target
                     and prior.o["enabled"]
@@ -490,10 +703,12 @@ class Engine:
                 if (
                     same_target
                     and prior.previous is not None
+                    and not prior.ddp_backoff
                     and prior.last
                     and now - prior.last < 0.25
                     and prior.look.master == opts["master"] * 0.01
                     and o["device"]["fade_ms"]
+                    and _strip_fade_ok(prior.o, o)
                     and o["enabled"]
                     and prior.o["enabled"]
                     and all(
@@ -514,6 +729,9 @@ class Engine:
                 room.fading = None
             room.look.master = opts["master"] * 0.01
             rooms[o["id"]] = room
+        for ident, old in self.rooms.items():
+            if ident not in rooms or rooms[ident].audio_sync is not old.audio_sync:
+                old.audio_sync.stop()
         self.rooms = rooms
 
     def status(self):
@@ -535,12 +753,10 @@ class Engine:
                     not tab_live and self.analyser.pending_seconds
                 ):
                     data = self.analyser.read(now, min(now - last, 0.08), clocked=True)
-                    if data is not None:
-                        self.data = data
-                    if not tab_live and getattr(self, "markers", None):
+                    if data is not None and not tab_live and getattr(self, "markers", None):
                         markers = self.markers(now)
-                        if markers or "markers" in self.data:
-                            self.data = dict(self.data, markers=markers)
+                        if markers:
+                            data["markers"] = markers
                     if tab_live:
                         x = sample[1]
                         old = getattr(self, "previous_tab", np.zeros(16))
@@ -554,8 +770,9 @@ class Engine:
                         if hit:
                             self.tabonset = now
                         self.tabstamp = now
-                        self.data = dict(
+                        data = dict(
                             onset=hit,
+                            attack_at=sample[0],
                             beat=math.exp(-(now - self.tabonset) * 6.7),
                             level=float(x.mean()),
                             kick=float(x[:2].max()),
@@ -565,6 +782,10 @@ class Engine:
                             spectrum=x,
                             wave=np.zeros(128),
                         )
+                    if data is not None:
+                        # Publish features and source audio together. Readers can
+                        # never observe a new FFT with the previous music clock.
+                        self.data = self.rhythm.update(data, now, tab=tab_live)
                     if self.data["level"] > 0.012:
                         self.last_sound = now
                     tick = (
@@ -581,11 +802,7 @@ class Engine:
                     # The output clock also wakes between analysis ticks. Compare
                     # two analysis timestamps so that a zero hold never suppresses
                     # an on-time frame while the latest reading contains sound.
-                    held = (
-                        last - self.last_sound
-                        > (obj.o["device"]["hold_ms"] + obj.o["sound"]["delay_ms"])
-                        * 0.001
-                    )
+                    held = last - self.last_sound > obj.release_after_ms() * 0.001
                     # An earlier controller may have taken time to render.
                     obj.tick(sock, tick, time.monotonic(), held)
                 due = min(
@@ -600,4 +817,6 @@ class Engine:
 
     def close(self):
         self.finish.set()
+        for room in self.rooms.values():
+            room.audio_sync.stop()
         self.worker.join(timeout=3)

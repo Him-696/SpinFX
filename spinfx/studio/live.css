@@ -1,0 +1,89 @@
+/* Monitor key lines are matched to the five musical signals. */
+#nav button,#nav #advancedToggle{padding-inline:8px;font-size:13px;gap:5px}
+#nav button[data-page=live]:not(.on){color:var(--white)}
+@media(min-width:871px) and (max-width:1290px){#nav button svg,#nav #advancedToggle svg{display:none}#nav button,#nav #advancedToggle{padding-inline:5px;font-size:12px}.wrap.bar{gap:6px}.connectTools #feedbackOpen span{display:none}}
+@media(min-width:871px) and (max-width:1030px){.wrap.bar{display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto auto;padding-block:8px 0}.connectTools{grid-column:3;grid-row:1}#nav{display:grid;grid-column:1/-1;grid-row:2;grid-template-columns:repeat(8,minmax(0,1fr))}#nav button{min-height:45px}}
+@media(max-width:870px){#nav{grid-template-columns:repeat(8,minmax(0,1fr))}#nav button,#nav #advancedToggle{padding-inline:0;font-size:12px}}
+@media(max-width:652px){#nav{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:1px}#nav button,#nav #advancedToggle{font-size:12px;min-height:40px;flex-direction:row;padding:4px 0;gap:4px}#nav button svg,#nav #advancedToggle svg{width:16px;height:16px}}
+@media(max-width:397px){#nav button svg,#nav #advancedToggle svg{display:none}#nav button,#nav #advancedToggle{font-size:11.5px}}
+.rhythmJump,#showBanner,.lvTitle,.lvActions,#clockRead,#dynamicModes,#mixModes{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.rhythmJump,#showBanner{margin:0 0 14px}
+.rhythmJump button,#showBanner button,.timingLink{border-radius:6px;display:flex;align-items:center;gap:10px;justify-content:center;padding:8px 14px;min-height:44px;color:var(--label);font-size:13px;white-space:normal}
+#goLive{background:var(--signal-bed);color:var(--signal);border:1px solid var(--signal-line)}
+#goLive span{border-left:1px solid var(--signal-line);padding-left:12px}
+#goMusic{flex:1 0 auto;border:1px solid var(--rule);background:transparent;flex-wrap:wrap}
+#goMusic i{background:var(--kick);opacity:.22;width:9px;height:9px;border-radius:50%;box-shadow:0 0 7px currentColor}
+#goMusic i:nth-of-type(2){background:var(--bass)}
+#goMusic i:nth-of-type(3){background:var(--mids)}
+#showBanner{border-left:3px solid var(--signal);padding-inline:12px}#showBanner b{flex:1 1 200px}
+#dynamicPanel,#layerPanel{border-block-start:1px solid var(--rule);margin-top:8px;min-width:0}
+:is(#dynamicPanel,#layerPanel) summary{display:flex;align-items:center;min-height:46px;cursor:pointer;gap:9px;font-weight:bold;font-size:14px}
+:is(#dynamicPanel,#layerPanel) summary::before{content:'+';font-size:19px;color:var(--signal)}
+:is(#dynamicPanel,#layerPanel)[open] summary::before{content:'−'}
+:is(#dynamicPanel,#layerPanel) summary span{margin-left:auto;color:var(--signal);font-size:13px}
+#dynamicModes{gap:5px}#dynamicModes button{flex:auto;min-height:40px;font-size:13px;padding:7px 9px}
+:is(#dynamicModes,#quickLayers,#mixModes) button[aria-pressed=true]{background:var(--signal-bed);color:var(--signal);border-color:var(--signal-line)}
+#quickLayers>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:6px 8px;margin:10px 0 12px}
+#quickLayers button{padding:8px;font-size:13px;min-height:42px;min-width:0;white-space:normal}
+#quickLayers .choiceTrigger,#lvRows .choiceTrigger{width:100%;max-width:none}
+#quickLayers .choiceTrigger{font-size:12px}
+#quickLayers .enabled{padding-bottom:12px;border-bottom:1px solid var(--rule)}
+#quickLayers>div:not(.enabled) :is(input,output,small){display:none}
+#quickLayers small{grid-column:span 2}#quickLayers output{align-self:center}
+#quickLayers input{width:100%;margin:0}
+#live,#connectors{padding:0 0 44px;max-width:1240px;margin:auto}
+.lvGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:16px}
+.lvStack{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.lvPad{padding:20px;min-width:0}
+.lvTitle{justify-content:space-between;gap:10px;margin:0 0 14px}
+.lvTitle :is(h1,h2),.lvPad h2{margin:0;font:700 26px/1.06 var(--display);letter-spacing:.015em;text-transform:uppercase}
+.lvTitle h1{font-size:34px}
+.lvTitle span,#lvRules output,#dynamicPanel output,#quickLayers output,.lvPad a,.timingLink{color:var(--signal);font-variant-numeric:tabular-nums}
+.lvPad :is(button,summary),.bridgeBox button{min-height:43px;font-size:14px;padding:9px 12px;white-space:normal}
+.lvPad summary{padding-left:0;cursor:pointer;font-weight:700}
+.lvPad :is(p,li,small),#dynamicPanel p,#layerPanel p,#layerPanel small{color:var(--muted);font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.lvPad em{color:var(--bass);font-size:13px;display:block;margin:12px 0;font-style:normal}
+.lvPad li{margin-bottom:8px}.lvPad ol{padding-left:18px}
+#liveStrip{display:block;width:100%;height:92px;background:#080808;border-radius:4px}
+#lvCue{margin-top:10px;color:var(--white);font-weight:bold;font-size:15px}
+#musicMeters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+#musicMeters>div{background:var(--black);border-top:2px solid var(--tone);padding:12px;--tone:var(--kick)}
+#musicMeters>div:nth-child(2){--tone:var(--bass)}
+#musicMeters>div:nth-child(3){--tone:var(--mids)}
+#musicMeters>div:nth-child(4){--tone:var(--treble)}
+#musicMeters>div:last-child{--tone:var(--signal);grid-column:span 2}
+#musicMeters b,#musicMeters small{display:block;font-size:13px}
+#musicMeters small{margin-top:8px;color:var(--tone)}
+#musicMeters strong{font:700 28px/1.4 var(--display);font-variant-numeric:tabular-nums}
+#musicMeters>div>div{display:flex;gap:2px;align-items:end;height:26px;background:repeating-linear-gradient(90deg,#202023 0 1px,transparent 1px 8px)}
+#musicMeters i{flex:1;height:100%;background:var(--tone);transform:scaleX(var(--v,0));transform-origin:left bottom}
+#musicMeters>div:last-child i{transform:scaleY(var(--v,0))}
+#clockRead{margin:14px 0 6px;font-size:14px;color:var(--label);justify-content:space-between}#liveBpm{color:var(--signal);font:700 24px var(--display)}
+#mixModes{gap:4px;flex-wrap:nowrap}#mixModes button{flex:1 1 auto;font-weight:700}
+#lvRows>div,#savedSets>div{display:flex;align-items:center;gap:6px;margin:9px 0;min-width:0}
+#lvRows b{color:var(--bass);min-width:30px;text-align:center;font:700 24px var(--display)}
+#lvRows>div:nth-child(even) b{color:var(--treble)}
+#lvRows .choiceTrigger,#savedSets button:first-child{min-width:0;flex:1}
+#lvRows .nowCue .choiceTrigger{border-color:var(--signal);color:var(--signal)}
+#lvRows button:not(.choiceTrigger){min-width:38px;padding:6px}
+#lvRules,.lvFields,#abFader{border-block-start:1px solid var(--rule);padding-top:14px;margin-top:15px}
+#lvRules label,.lvFields label,#dynamicPanel label{display:block;font-size:14px;color:var(--label);font-weight:bold;margin:6px 0 10px}
+#lvRules label.check,#dynamicPanel label.check{display:flex;align-items:center;gap:10px}
+#lvRules output,#dynamicPanel output{float:right}
+#booth :is(select,input[type=number]){display:block;width:100%;max-width:none;min-width:0;padding:9px;min-height:43px;background:var(--carbon);color:var(--white);margin-top:6px;border-radius:5px;font-size:15px;border:1px solid var(--stroke)}
+#booth [hidden]{display:none!important}
+#booth input[type=range],#dynamicPanel input[type=range]{width:100%;margin:4px 0}
+#booth #positionAB{background:linear-gradient(90deg,var(--bass),var(--treble));border-radius:6px;height:9px;margin:10px 0 15px}
+#soloA,#soloB{min-width:48px;color:var(--bass);font:700 22px var(--display)}#soloB{color:var(--treble)}
+.lvFields{display:flex;gap:8px;flex-wrap:wrap}.lvFields label{flex:1 1 90px;min-width:0}
+.lvActions{margin-top:16px}.lvActions button{flex:1 1 auto}
+#stopSet,#quickStop{color:var(--kick)}
+.bridgeBox{border:1px solid var(--signal-line);padding:14px;border-radius:6px;margin:14px 0}
+#sendNative{color:var(--signal)}#nativeMode .bridgeBox p{margin-block:8px}
+#live .lvTitle span{overflow-wrap:anywhere}
+#savedSets button:first-child{overflow-wrap:anywhere}
+@media(max-width:840px){.lvGrid{grid-template-columns:minmax(0,1fr)}.lvPad{padding:15px}#goLive{flex:1 0 auto}}
+@media(max-width:540px){#goMusic,#goLive{width:100%;font-size:12px;padding:7px;gap:6px}#goMusic .extraMeter{display:none}#musicMeters>div{padding:7px}#musicMeters small,#musicMeters b{font-size:12px}#musicMeters{gap:5px}#mixModes button{font-size:13px;padding:6px}#liveStrip{height:66px}.lvTitle h2{font-size:22px}.lvPad{padding:12px}}
+@media(max-width:370px){#musicMeters small,#musicMeters b{font-size:11px}#quickLayers button{font-size:12px;padding:4px}}
+.musicDemo{margin:12px 0 0;border-top:1px solid var(--rule);padding-top:12px}
+.musicDemo p{margin:7px 0}#fiveSignal{color:var(--signal)}
