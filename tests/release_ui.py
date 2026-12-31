@@ -1,4 +1,4 @@
-"""1.1 touch-width workflow in an isolated, disabled output."""
+"""Studio and Advanced after-effects on an isolated, disabled output."""
 
 import asyncio, os, sys, json, tempfile
 from pathlib import Path
@@ -36,10 +36,12 @@ async def run(root):
             await p.wait_for_selector(".card")
             assert await q("#nav button").all_text_contents() == [
                 "Studio",
+                "Live",
                 "Creator",
                 "Audio",
                 "Advanced",
                 "Outputs",
+                "Connect",
                 "Diagnostics",
             ]
             assert await q("#filters button").all_text_contents() == [
@@ -86,6 +88,10 @@ async def run(root):
                 3
             )
             await click("[data-tab=style]")
+            await click("#layerPanel summary")
+            await expect(q("#quickLayers [data-fx]")).to_have_count(5)
+            await click('#quickLayers [data-fx="spark"]')
+            await expect(q("#layerCount")).to_have_text("1 on")
             await click("#focusJump")
             await expect(q("#studio")).to_be_hidden()
             await expect(q("#advanced")).to_be_visible()
@@ -99,19 +105,33 @@ async def run(root):
             )
             await click("#toggleScope")
             await expect(q("#monitorRack")).to_be_hidden()
-            for button in await q("#focusRecipes button").all():
-                await button.click()
-                await expect(button).to_have_attribute("aria-pressed", "true")
-            await q("#focusRecipes").get_by_text("Kick glitter", exact=True).click()
-            await expect(q("#pages .parameter .hint")).to_have_count(12)
+            # Studio and Advanced edit the same stack. A layer switch must never
+            # replace another layer or change the spatial mask on the base look.
+            layers = dict(spark="kick", chase="bass", trail="mid", islands="low", wash="pulse")
+            enabled = q("#focusRecipes [data-layer][aria-pressed=true]")
+            await expect(q('#focusRecipes [data-layer="spark"]')).to_have_attribute("aria-pressed", "true")
+            for count, key in enumerate(("chase", "trail", "islands", "wash"), start=2):
+                await click(f'#focusRecipes [data-layer="{key}"]')
+                await expect(enabled).to_have_count(count)
+            await click('#focusRecipes [data-layer="chase"]')
+            await expect(enabled).to_have_count(4)
+            await click('#focusRecipes [data-layer="chase"]')
+            await expect(enabled).to_have_count(5)
+            await expect(q("#pages .parameter .hint")).to_have_count(len(out["focus"]))
             assert (
                 min(map(len, await q("#pages .parameter .hint").all_text_contents()))
                 > 20
             )
             v = p.get_by_label("Lit sections · Lit width value", exact=True)
+            await expect(v).to_have_value("100")
+            await v.fill("40")
+            await v.press("Enter")
+            await q("#focusRecipes").get_by_text("Reset mask", exact=True).click()
+            await expect(v).to_have_value("100")
+            await expect(enabled).to_have_count(5)
             await v.fill("29")
             await v.press("Enter")
-            await expect(q("#focusRecipes [aria-pressed=true]")).to_have_count(0)
+            await expect(enabled).to_have_count(5)
             for w, h in (
                 (320, 640),
                 (344, 882),
@@ -133,18 +153,13 @@ async def run(root):
             await expect(q('[aria-label="Load Three on Bass"]')).to_be_visible()
             cfg_look = client.cfg["presets"]["Three on Bass"]
             assert cfg_look["details"]["order"] == "bbbh"
-            assert (
-                cfg_look["focus"]["span"] == 29 and cfg_look["focus"]["scope"] == "gaps"
-            )
-            assert (
-                cfg_look["focus"]["spark"] == "kick"
-                and cfg_look["focus"]["pieces"] == 3
-            )
+            assert cfg_look["focus"] == dict(out["focus"], **layers, span=29, glitter_mix=68)
             assert cfg_look["palette"][0].lower() == "#150a26"
             assert client.cfg["outputs"][0] == out
             await p.reload()
             await click("[data-tab=saved]")
             await click('[aria-label="Load Three on Bass"]')
+            await expect(q("#layerCount")).to_have_text("5 on")
             await click("#advancedToggle")
             await click("#apply")
             await expect(q("#apply")).to_be_disabled()
@@ -157,7 +172,7 @@ async def run(root):
             assert not actual["enabled"] and not actual["host"] and not errors, errors
             await b.close()
             print(
-                "Categories, artwork, palettes, focus controls, A/B, routing, presets and isolated apply passed."
+                "Categories, artwork, palettes, five independent after-effects, mask reset, A/B, routing, presets and isolated apply passed."
             )
     finally:
         await client.close()

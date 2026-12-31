@@ -514,4 +514,6 @@ class Response:
         markers = delayed.get("markers")
         if markers and markers["epoch"] != (a.get("markers") or {}).get("epoch"):
             delayed.pop("markers")
+            delayed.pop("music", None)
+            delayed.pop("local_cues", None)
         return delayed

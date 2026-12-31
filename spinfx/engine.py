@@ -2,10 +2,12 @@
 
 import errno, math, time, ipaddress, socket, struct, threading, re
 from send_health import SendHealth
+from native_sync import Sender as AudioSync
 import numpy as np
 import sound, finish, accents, routing as tune, composer
 import fx_original, fx_wled, fx_studio, fx_linear, fx_panel, fx_ensemble, styling
 from dsp import Analyser, mix
+from music_signals import Rhythm, modulate
 
 MODS = (fx_original, fx_studio, fx_wled, fx_linear, fx_panel, fx_ensemble)
 EFFECTS = [e for m in MODS for e in m.EFFECTS]
@@ -290,6 +292,8 @@ class Look:
             index = np.arange(width)
             self.mirror_index = np.minimum(index, index[::-1]) * 2
         self.sound = sound.Response(o["sound"], o["react_bands"], o["gains"])
+        self.filtered = (self.sound.focused or self.sound.eq is not None
+                         or any(g != 1 for g in o["gains"]))
         self.fx = finish.Finish(o["finish"])
         self.style = styling.Style(o["style"])
         self.accents = accents.Accents(o)
@@ -313,6 +317,7 @@ class Look:
                 look.skip(seconds)
         else:
             self.sound.skip(seconds)
+            self.accents.skip(seconds)
 
     def render(self, a, dt, preview=False):
         o = self.o
@@ -332,12 +337,16 @@ class Look:
         tuned = self.sound.apply(a, dt)
         # With a custom selection the gains have already been applied to
         # the active bins, before level and accents are reconstructed.
-        m = self.mixed = tuned if self.sound.focused else mix(tuned, o["gains"])
+        mixed = tuned if self.sound.focused else mix(tuned, o["gains"])
+        m = self.mixed = modulate(mixed, self.filtered)
         rt, multiplier, shift = self.motion.apply(m, dt, self.params)
         render_rows = n // r if self.turns % 2 else r
         if o["composition"]:
             self.params["composer_dt"] = dt
-            self.params["markers"] = tuned.get("markers")
+            cues = tuned.get("markers")
+            if "local_cues" in tuned:
+                cues = dict(cues or {}, local=tuned["local_cues"])
+            self.params["markers"] = cues
             frame = composer.render(n, render_rows, self.elapsed, rt, m, self.params, self.state)
         else:
             frame = DRAW[key](
@@ -346,7 +355,7 @@ class Look:
         self.elapsed += rt
         frame = self.fx.apply(frame, m, dt, render_rows)
         frame = self.style.apply(frame, m, dt, render_rows)
-        frame = self.accents.apply(frame, m, dt, render_rows)
+        frame = self.accents.apply(frame, m, dt, render_rows, self.params["palette"])
         if self.turns:
             frame = np.rot90(frame.reshape(render_rows, -1, 3), -self.turns).reshape(
                 n, 3
@@ -397,7 +406,10 @@ class Output:
     MAX_ATTACK_AGE = 0.08
 
     def __init__(self, o):
+        self.show = None
+        self._rendered_show = None
         self.look = Look(o)
+        self.audio_sync = AudioSync()
         self.o = o
         self.reset()
 
@@ -417,10 +429,43 @@ class Output:
         self.health = SendHealth(event_driven=self.govee is not None)
         self.err = ""
 
+    def release_after_ms(self):
+        """Keep the stream open until delayed frames on both decks can play."""
+        o, show = self.o, self.show
+        delay = o["sound"]["delay_ms"]
+        if show is not None:
+            delay = max(delay, show.a.o["sound"]["delay_ms"])
+            if show.b is not None:
+                delay = max(delay, show.b.o["sound"]["delay_ms"])
+        return o["device"]["hold_ms"] + delay
+
+    def _switch_show(self, show):
+        # Only the rendering thread owns live effects. A control request may
+        # replace one show directly with another between two output ticks.
+        if self._rendered_show is not None:
+            # Studio wasn't advancing while the decks owned its range. Drop
+            # the old delay queue, accents and pixels before it renders again.
+            if self.look.parts:
+                section, reverse, studio = self.look.parts[0]
+                self.look.parts[0] = (section, reverse, Look(studio.o))
+            else:
+                fresh = Look(self.o)
+                fresh.master = self.look.master
+                self.look = fresh
+        self.fading = None
+        self.pending = None
+        self._rendered_show = show
+
     def tick(self, sock, a, now, held):
         o = self.o
-        if o["native"] or not o["enabled"]:
+        if o["native"]:
+            self.audio_sync.tick(sock, a, now)
             return
+        if not o["enabled"]:
+            return
+        show = self.show
+        if show is not self._rendered_show:
+            self._switch_show(show)
         if held:
             self.pending = None
             if o.get("strips"):
@@ -448,7 +493,7 @@ class Output:
         )
         self.pending = None
         gap = now - self.last if self.last is not None else None
-        interval = 1 / o["fps"]
+        interval = 1 / (min(30, o["fps"]) if show and show.throttle else o["fps"])
         # Keep a phase clock separate from the guard on actual dispatch.
         # Never accumulate work when the host misses more than one frame.
         self.next = (self.ideal or now) + interval
@@ -472,13 +517,23 @@ class Output:
             fresh = Look(o)
             fresh.master = self.look.master
             self.look = fresh
+            if show is not None:
+                show.resume()
             self.previous = None
         elif gap is not None and gap > dt:
             # Bound the animation step, but keep audio delay in wall time.
             self.look.skip(gap - dt)
         try:
             started = time.monotonic()
-            image = self.look.render(a, dt)
+            if show is not None:
+                if gap and gap > dt:
+                    show.skip(gap-dt)
+                image = show.render(a, dt, o, self.look.master, base=self.look)
+                self.look.mixed = show.mixed
+                show.adapt(time.monotonic()-started,interval)
+                self.fading = None
+            else:
+                image = self.look.render(a, dt)
             if self.fading is not None:
                 source, start = self.fading
                 u = (now - start) * 1000 / o["device"]["fade_ms"]
@@ -563,11 +618,13 @@ class Output:
             destination_id=None if self.govee else 1,
             effect=self.o["effect"],
             composition_name=self.o["composition"].get("name"),
+            performance=current.status() if (current:=self.show) else None,
             target_fps=self.govee.max_hz if self.govee else self.o["fps"],
             render_fps=self.o["fps"],
             **(dict(last_rgb=self.govee.last_rgb) if self.govee else {}),
             hold_ms=self.o["device"]["hold_ms"],
             error=self.err,
+            audio_sync=self.audio_sync.status(),
             **self.health.snapshot(now, self.o["enabled"]),
         )
 
@@ -575,7 +632,9 @@ class Output:
 class Engine:
     def __init__(self):
         self.analyser = Analyser()
-        self.data = self.analyser.read(time.monotonic(), 0.016)
+        self.rhythm = Rhythm()
+        now = time.monotonic()
+        self.data = self.rhythm.update(self.analyser.read(now, 0.016), now)
         self.rooms = {}
         self.finish = threading.Event()
         self.worker = threading.Thread(
@@ -620,6 +679,8 @@ class Engine:
                 same_target = prior and all(
                     prior.o[k] == o[k] for k in ("host", "protocol")
                 )
+                if same_target and o["native"] and prior.o["native"]:
+                    room.audio_sync = prior.audio_sync
                 if same_target and room.govee:
                     # Keep the physical rate limit even across a quick stop/start.
                     room.govee.due = prior.govee.due
@@ -668,6 +729,9 @@ class Engine:
                 room.fading = None
             room.look.master = opts["master"] * 0.01
             rooms[o["id"]] = room
+        for ident, old in self.rooms.items():
+            if ident not in rooms or rooms[ident].audio_sync is not old.audio_sync:
+                old.audio_sync.stop()
         self.rooms = rooms
 
     def status(self):
@@ -689,12 +753,10 @@ class Engine:
                     not tab_live and self.analyser.pending_seconds
                 ):
                     data = self.analyser.read(now, min(now - last, 0.08), clocked=True)
-                    if data is not None:
-                        self.data = data
-                    if not tab_live and getattr(self, "markers", None):
+                    if data is not None and not tab_live and getattr(self, "markers", None):
                         markers = self.markers(now)
-                        if markers or "markers" in self.data:
-                            self.data = dict(self.data, markers=markers)
+                        if markers:
+                            data["markers"] = markers
                     if tab_live:
                         x = sample[1]
                         old = getattr(self, "previous_tab", np.zeros(16))
@@ -708,7 +770,7 @@ class Engine:
                         if hit:
                             self.tabonset = now
                         self.tabstamp = now
-                        self.data = dict(
+                        data = dict(
                             onset=hit,
                             attack_at=sample[0],
                             beat=math.exp(-(now - self.tabonset) * 6.7),
@@ -720,6 +782,10 @@ class Engine:
                             spectrum=x,
                             wave=np.zeros(128),
                         )
+                    if data is not None:
+                        # Publish features and source audio together. Readers can
+                        # never observe a new FFT with the previous music clock.
+                        self.data = self.rhythm.update(data, now, tab=tab_live)
                     if self.data["level"] > 0.012:
                         self.last_sound = now
                     tick = (
@@ -736,11 +802,7 @@ class Engine:
                     # The output clock also wakes between analysis ticks. Compare
                     # two analysis timestamps so that a zero hold never suppresses
                     # an on-time frame while the latest reading contains sound.
-                    held = (
-                        last - self.last_sound
-                        > (obj.o["device"]["hold_ms"] + obj.o["sound"]["delay_ms"])
-                        * 0.001
-                    )
+                    held = last - self.last_sound > obj.release_after_ms() * 0.001
                     # An earlier controller may have taken time to render.
                     obj.tick(sock, tick, time.monotonic(), held)
                 due = min(
@@ -755,4 +817,6 @@ class Engine:
 
     def close(self):
         self.finish.set()
+        for room in self.rooms.values():
+            room.audio_sync.stop()
         self.worker.join(timeout=3)

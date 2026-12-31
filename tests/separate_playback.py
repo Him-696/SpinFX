@@ -208,8 +208,8 @@ async def main():
 
 
 if __name__ == "__main__":
-    if not __debug__ or VERSION != "1.4.0":
-        raise RuntimeError("Run with assertions enabled against SpinFX 1.4.0")
+    if not __debug__ or VERSION != "1.5.0-beta.1":
+        raise RuntimeError("Run with assertions enabled against SpinFX 1.5.0-beta.1")
     if sys.argv[1:2] == ["--player"]:
         with TemporaryDirectory() as tmp:
             asyncio.run(player(Path(tmp), int(sys.argv[2])))

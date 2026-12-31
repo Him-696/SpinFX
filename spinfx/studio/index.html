@@ -2,10 +2,11 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#101012"><title>SpinFX • Studio</title>
 <link rel="icon" href="logo.svg"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="advanced.css"><link rel="stylesheet" href="design.css"><link rel="stylesheet" href="studio-one.css"><link rel="stylesheet" href="studio-next.css"><link rel="stylesheet" href="creator.css"><link rel="stylesheet" href="mixer.css">
-<link rel="stylesheet" href="console.css"><link rel="stylesheet" href="connections.css"><link rel="stylesheet" href="inspector.css"><link rel="stylesheet" href="performance.css"><link rel="stylesheet" href="feedback.css"><link rel="stylesheet" href="strips.css"></head>
+<link rel="stylesheet" href="console.css"><link rel="stylesheet" href="connections.css"><link rel="stylesheet" href="inspector.css"><link rel="stylesheet" href="performance.css"><link rel="stylesheet" href="feedback.css"><link rel="stylesheet" href="strips.css"><link rel="stylesheet" href="live.css"><link rel="stylesheet" href="pixelmap.css">
+<link rel="stylesheet" href="advanced-nav.css"></head>
 <body>
-<header><div class="wrap bar"><div class="brand"><img src="logo.svg" alt="" width="36" height="36"><b>Spin<span>FX</span></b><small aria-label="Version 1.4.0">1.4.0</small></div>
-<nav id="nav" aria-label="SpinFX"><button class="on" data-page="studio" aria-current="page"><i data-icon="layers"></i>Studio</button><button data-page="creator"><i data-icon="pen"></i>Creator</button><button data-page="audio"><i data-icon="wave"></i>Audio</button><button data-page="advanced" id="advancedToggle"><i data-icon="settings"></i>Advanced</button><button data-page="lights"><i data-icon="lamp"></i>Outputs</button><button data-page="signal"><i data-icon="pulse"></i>Diagnostics</button></nav>
+<header><div class="wrap bar"><div class="brand"><img src="logo.svg" alt="" width="36" height="36"><b>Spin<span>FX</span></b><small aria-label="Version 1.5.0-beta.1">1.5.0-beta.1</small></div>
+<nav id="nav" aria-label="SpinFX"><button class="on" data-page="studio" aria-current="page"><i data-icon="layers"></i>Studio</button><button data-page="live"><i data-icon="wave"></i>Live</button><button data-page="creator"><i data-icon="pen"></i>Creator</button><button data-page="audio"><i data-icon="wave"></i>Audio</button><button data-page="advanced" id="advancedToggle"><i data-icon="settings"></i>Advanced</button><button data-page="lights"><i data-icon="lamp"></i>Outputs</button><button data-page="connectors"><i data-icon="openlink"></i>Connect</button><button data-page="signal"><i data-icon="pulse"></i>Diagnostics</button></nav>
 <div class="connectTools"><div class="connection" id="connect">Starting</div>
 <button type="button" id="feedbackOpen" aria-label="Feedback and support" aria-haspopup="dialog" title="Feedback and support">
 <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"><path d="M6 19H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3h-7l-6 3zM6 11h2l2-4 3 8 2-4h3"/></svg><span>Feedback</span></button>
@@ -19,7 +20,9 @@
   <div class="row"><i data-icon="pulse"></i><strong role="status" id="linkMessage"></strong></div>
   <button id="linkFix">How to fix it</button>
 </aside>
+<aside id="showBanner" hidden><b id="showStatus"></b><button id="showLink">Live mixer</button><button id="quickStop">End show</button></aside>
 <section id="studio">
+<div class="rhythmJump"><button id="goLive"><b>Live mixer</b> <span>Automatic DJ</span></button><button id="goMusic"><span id="quickBpm">Beat</span><i></i><span>Downbeat</span><i></i><span>Transient</span><i></i><span class="extraMeter">Spectrum · Loudness</span></button></div>
 <div id="stripHint" hidden><span></span><button type="button" id="stripEdit">Edit strips</button></div>
 <div class="workspace">
 <div class="monitor">
@@ -41,7 +44,13 @@
 <button id="bandJump" type="button" class="row spread"><span>Reacts to</span><strong id="bandSummary"></strong></button>
 <div class="row spread control"><label for="scheme">Palette</label><select id="scheme"></select></div>
 <div id="swatches"></div><div class="row paletteTools"><button id="gradientJump">Edit gradient</button>
-<button id="invertPalette" class="icon" title="Reverse palette" aria-label="Reverse palette"><i data-icon="swap"></i></button><button id="shiftPalette" class="icon" title="Rotate colours" aria-label="Rotate colours"><i data-icon="rotate"></i></button><button id="shufflePalette" class="icon" aria-label="Shuffle colours" title="Shuffle colours"><i data-icon="shuffle"></i></button></div><button id="focusJump"><i data-icon="spark"></i>Lit sections &amp; glitter<i data-icon="openlink"></i></button><div id="sliders"></div>
+<button id="invertPalette" class="icon" title="Reverse palette" aria-label="Reverse palette"><i data-icon="swap"></i></button><button id="shiftPalette" class="icon" title="Rotate colours" aria-label="Rotate colours"><i data-icon="rotate"></i></button><button id="shufflePalette" class="icon" aria-label="Shuffle colours" title="Shuffle colours"><i data-icon="shuffle"></i></button></div><details id="dynamicPanel"><summary>Dynamic palettes <span id="dynamicState"></span></summary>
+<div id="dynamicModes"></div><label>Colour blend <output id="blendValue"></output><input type="range" id="dynBlend" min="0" max="100"></label>
+<label>Glide <output id="glideValue"></output><input type="range" id="dynGlide" min="0" max="2000" step="10"></label>
+<label class="check"><input type="checkbox" id="dynLock">Keep my colours</label><p id="dynHelp"></p></details>
+<details id="layerPanel"><summary>After-effects <span id="layerCount"></span></summary>
+<p>Stack layers over the main effect. Toggle one to choose its trigger and see the result in Preview.</p><div id="quickLayers"></div>
+<button id="focusJump"><i data-icon="spark"></i>Layer timing &amp; masks<i data-icon="openlink"></i></button></details><div id="sliders"></div>
 <div class="row checks"><label><input type="checkbox" id="mirror">Mirror</label><label><input type="checkbox" id="flip">Reverse</label></div>
 </div>
 <div id="mix" hidden>
@@ -79,6 +88,53 @@
 </div></div>
 <div class="row" id="filters"></div><div id="grid"></div></div>
 </div></section>
+<section id="live" hidden>
+<div class="lvTitle"><h1>Live mixer</h1><span id="lvName"></span></div>
+<div class="lvGrid">
+<div class="lvStack">
+<article class="panel lvPad">
+<div class="lvTitle"><h2>Music signals</h2><button id="goTiming">Sendspin settings</button></div>
+<div id="musicMeters"></div>
+<div id="clockRead"><b id="liveBpm">— BPM</b><span id="liveSource">Waiting for input</span></div>
+<div class="musicDemo"><button id="fiveSignal">Try all five in Studio ↗</button><p>Beat launches a chase. Downbeat lights islands. Transients scatter glitter. Spectrum shifts the palette and loudness changes intensity.</p></div>
+<details><summary>How do I use these?</summary>
+<p>Beat follows the rhythm. Downbeat marks the start of a bar. An estimated 4/4 bar can drift with syncopation or odd metres. Transient catches short attacks. Spectrum shows 16 bands from bass to treble. Loudness follows the overall level.</p>
+<p>Choose these triggers in Studio → After-effects. In Advanced → Motion &amp; modulation, map a signal to brightness, speed, position or colour. Creator → Sound offers strict timing triggers that wait for the server.</p></details>
+</article>
+<article class="panel lvPad"><div class="lvTitle"><h2 id="lvPreviewTitle">Input preview</h2><span id="lvPos">A</span></div>
+<canvas width="840" height="120" id="liveStrip" aria-label="Live mix of both lighting designs"></canvas>
+<div id="lvCue" role="status"></div><p id="lvNote"></p>
+</article></div>
+<div class="panel lvPad" id="booth">
+<div id="mixModes"><button data-clock="manual">A / B</button><button data-clock="auto">Automatic DJ</button><button data-clock="beats">Playlist</button></div>
+<p id="modeInfo"></p>
+<div id="lvRows"></div>
+<div id="abFader"><div class="lvTitle"><button id="soloA">A</button><label for="positionAB">Crossfader</label><button id="soloB">B</button></div><input type="range" min="0" max="100" value="0" id="positionAB"></div>
+<div id="djOptions" hidden>
+<div class="lvTitle"><button id="addCue">+ Add look</button><button id="nextCue">Next look →</button></div>
+<div class="lvFields"><label><span id="countText">Length</span><input id="cueCount" type="number" min="1" max="256" value="16"></label><label>Clock<select id="cueUnit"><option value="beats">Beats</option><option value="bars">Bars</option><option value="seconds">Seconds</option></select></label>
+<label>Fade in ms<input id="cueFade" type="number" min="0" max="5000" step="50" value="750"></label></div>
+</div>
+<div id="lvRules">
+<label>Colour rule<select id="cueColour"><option value="own">Each design’s colours</option><option value="keep">Keep output palette</option><option value="ratio">Low / high ratio</option><option value="dominant">Dominant frequency</option><option value="spectrum">Spectrum</option></select></label>
+<label>Intensity <output id="levelTxt">100%</output><input id="cueLevel" type="range" min="0" max="100" value="100"></label>
+<label class="check"><input type="checkbox" id="adaptiveRate">Adaptive performance</label>
+<small>While a show runs, sustained rendering load can lower the target to 30 fps. It recovers automatically.</small></div>
+<div class="lvActions"><button id="saveSet">Save set</button><button id="startSet" class="primary">Run on output</button><button id="stopSet" hidden>End show</button></div>
+<p id="lvState"></p><div id="savedSets"></div>
+</div></div></section>
+<section id="connectors" hidden><div class="lvTitle"><h1>Connections</h1><span>Music in · Lights out</span></div>
+<div class="lvGrid">
+<div class="lvStack"><article class="panel lvPad"><div class="lvTitle"><h2>Sendspin</h2><span id="cxLive"></span></div><p id="cxPlayer"></p>
+<p>SpinFX listens as a player. Enable music timing to ask for all five signals. Check the Live screen for what the server actually supplies.</p>
+<div class="lvActions"><button id="cxTiming">Music timing</button><button id="cxOpenLive">See signals</button></div></article>
+<article class="panel lvPad" id="cliPanel"></article>
+<article class="panel lvPad"><h2>Other sources</h2><p>Pair over Bluetooth with ToothSpin or use Music Assistant with a compatible receiver. Availability depends on the sending app.</p><div class="lvActions"><button data-open-route="bluetooth">ToothSpin</button><button data-open-route="android">AriaCast</button><button data-open-route="air">AirPlay</button><button data-open-route="tab">Share tab</button></div></article></div>
+<div class="lvStack"><article class="panel lvPad"><h2>WLED</h2><p>Direct mode sends colour for each pixel. For native effects, use the experimental audio bridge to send analysis to WLED. Choose one sender per device.</p><div class="lvActions"><button id="connectBridge">WLED audio bridge</button><button id="connectMap">LED mapping</button><button id="connectCheck">Inspect WLED</button></div></article>
+<article class="panel lvPad"><h2>Hue Entertainment</h2><em>External · Music Assistant</em>
+<p>Music Assistant drives the Hue lamps separately. SpinFX cannot send its own designs to the Hue Bridge.</p>
+<ol><li>Create an Entertainment area in the Hue app.</li><li>Add the Hue Entertainment plugin in Music Assistant. Select the bridge, press its link button and continue within 30 seconds.</li><li>Play the Sendspin group. Use the group button to join the Hue area to it. One area per bridge can stream at a time.</li></ol><a href="https://www.music-assistant.io/plugins/hue-entertainment/" target="_blank" rel="noopener noreferrer">Hue setup guide ↗</a></article>
+<article class="panel lvPad"><h2>Govee LAN</h2><p>One colour per compatible lamp. Individual Govee segments are unavailable in this build.</p><button data-open-route="govee">Check setup</button></article></div></div></section>
 <section id="creator" hidden aria-label="Effect Creator"></section>
 <template id="crGuideTemplate">
   <details id="crGuide">
@@ -141,10 +197,18 @@
   <button id="backToStudio">Back to Studio</button></div>
 </div>
 <div id="desk">
-  <div class="sidebar">
+  <div class="sidebar" id="advMenu">
     <div class="advbar">
-      <label class="find"><i data-icon="search"></i><input type="search" placeholder="Find a control" id="advSearch" aria-label="Search advanced settings"></label>
-      <select id="sectionPicker" aria-label="Control group"></select>
+      <label class="find"><i data-icon="search"></i><input type="search" placeholder="Search all controls" id="advSearch" aria-label="Search advanced settings" aria-controls="pages" enterkeyhint="search"></label>
+      <select id="sectionPicker" aria-label="Control group" hidden tabindex="-1"></select>
+    </div>
+    <div id="advResults" hidden>
+      <button type="button" id="advMatches" aria-controls="pages" aria-live="polite"></button>
+      <button type="button" id="advClear">Clear</button>
+    </div>
+    <div class="advShortcuts" role="group" aria-label="Jump to musical controls">
+      <button type="button" id="advColour" aria-controls="pages"><i data-icon="layers"></i>Live colour</button>
+      <button type="button" id="advModulation" aria-controls="pages"><i data-icon="wave"></i>Musical modulation</button>
     </div>
     <div id="groupRail" role="group" aria-label="Control groups"></div>
   </div>
@@ -162,7 +226,8 @@
 <p id="compareStatus"></p>
 </section>
 </div>
-    <div id="listIntro">
+    <div id="advTrail"><button type="button" id="advBack" aria-controls="advMenu">↑ Groups</button><span id="advCurrent"></span></div>
+    <div id="listIntro" tabindex="-1">
       <h2 id="sectionTitle"></h2><p id="sectionHelp"></p>
       <div class="row" id="focusRecipes" hidden></div>
     </div>
@@ -179,7 +244,12 @@
 <details class="panel" id="nativeMode" hidden>
 <summary>WLED native effects <span id="nativeStatus"></span></summary>
 <p id="nativeHint"></p>
+<div class="bridgeBox"><h3>SpinFX audio bridge · Experimental</h3>
+<p>Reserve this WLED output first. In WLED select AudioReactive → Sync → Receive, port 11988, and a sound-reactive effect. Turn off any other Audio Sync sender for this device. WLED sets brightness and renders the effect.</p>
+<button id="sendNative" disabled>Start audio bridge</button><p id="bridgeState"></p>
+<small>Uses the current input. Closing this page leaves the bridge running. Release, stop or restart SpinFX to end the session.</small></div>
 <button id="nativeToggle" type="button"></button>
+<h3>Alternative · Music Assistant plugin</h3>
 <ol>
 <li>Reserve this output below the mixer. This stops SpinFX frames for this controller. Wait for WLED to return to its own scene.</li>
 <li>In Music Assistant, add the experimental <a href="https://www.music-assistant.io/plugins/wled-audio-sync/" target="_blank" rel="noopener noreferrer">WLED Audio Sync plugin</a>. Note the zone port.</li>
@@ -204,8 +274,8 @@
 <div class="fields"><label>Rows<input type="number" id="rows" min="1" max="256"></label><div class="profileField"><label for="mode">Channel profile</label><select id="mode"></select></div></div>
 <div class="mapBlock"><canvas id="map" aria-label="Output geometry"></canvas><strong id="mapLabel"></strong></div><p id="modeHelp"></p><label class="check"><input type="checkbox" id="serpentine">Reverse alternate rows</label>
 <p id="wireHelp">Leave this off if WLED already maps the panel. Changes to an address or layout stop that output until you start it again.</p>
-<details class="tuningSheet"><summary>Advanced output settings</summary><div id="deviceSettings"></div>
-<label>Strip ranges<input id="segments" maxlength="384" placeholder="All LEDs"></label>
+<div id="pixelEditor"></div><details class="tuningSheet"><summary>Advanced output settings</summary><div id="deviceSettings"></div>
+<label>Strip ranges<input id="segments" maxlength="21000" placeholder="All LEDs"></label>
 <small>Count from 1. Try 1-60,120-61 for two opposite runs. Unlisted LEDs receive black. Leave blank for panels.</small></details>
 </div></div>
 <section id="stripPanel" class="panel" aria-labelledby="stripTitle">
@@ -224,7 +294,7 @@
 </section>
 <section id="audio" hidden><div class="heading"><h1>Audio</h1><span class="tag" id="audioState">Idle</span></div>
 <div class="panel inputBar"><div><small>Live input</small><strong id="inputRead">Waiting for sound</strong></div><div id="levels"></div></div>
-<div id="connections"></div>
+<button class="timingLink" id="audioFast">Beat, downbeat, transient, spectrum &amp; loudness →</button><div id="connections"></div>
 <section class="panel bt" aria-labelledby="btTitle">
   <div class="btMain">
     <div class="btLead">
@@ -298,7 +368,7 @@
 <label class="check"><input id="sendspin" type="checkbox">Sendspin receiver</label>
 <div class="clockSetup">
 <label class="check"><input type="checkbox" id="visualizer" aria-describedby="beatExplain">Sendspin music timing</label>
-<p id="beatExplain">Ask for timed hits, beats and the first beat of a bar. Choose a trigger in Creator → Sound. Availability depends on the server and track. Saving a change reconnects the player.</p>
+<p id="beatExplain">Request beat, downbeat, transient, spectrum and loudness. See Live for each source and its local fallback. Availability depends on the server and track. Saving a change reconnects the player.</p>
 <div id="beatStatus">Checking the player…</div>
 </div>
 <label>Player name<input id="player" maxlength="48"></label>
@@ -354,7 +424,7 @@
 <div class="pair"><div class="panel sheet"><h2><i data-icon="wave"></i>Audio input</h2><div id="receive"></div></div>
 <div class="panel sheet"><h2><i data-icon="pulse"></i>Output timing</h2><div id="send"></div>
 <canvas id="wire" aria-label="Last sent pixels"></canvas><p id="timingHint"></p></div></div></section>
-<footer><span>SpinFX &nbsp; / &nbsp; 1.4.0</span><span id="foot">Standalone lighting engine</span></footer>
+<footer><span>SpinFX &nbsp; / &nbsp; 1.5.0-beta.1</span><span id="foot">Standalone lighting engine</span></footer>
 </main>
 <dialog id="feedback" aria-labelledby="feedbackTitle" aria-describedby="feedbackIntro">
   <div class="fbTop">
@@ -395,4 +465,4 @@
 <input id="choiceFind" type="search" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Search choices" aria-label="Search choices" hidden>
 <div id="paletteIndex" aria-label="Palette collections" role="group" hidden></div><div id="choiceItems"></div><p id="choiceEmpty" role="status" hidden>No matches. Try a shorter search.</p>
 </dialog>
-<script src="fieldguide.js"></script><script src="palettes.js"></script><script src="gallery.js"></script><script src="creator.js"></script><script src="mixer.js"></script><script src="inspector.js"></script><script src="connections.js"></script><script src="performance.js"></script><script src="feedback.js"></script><script src="strips.js"></script><script src="studio.js"></script></body></html>
+<script src="fieldguide.js"></script><script src="palettes.js"></script><script src="gallery.js"></script><script src="creator.js"></script><script src="mixer.js"></script><script src="inspector.js"></script><script src="connections.js"></script><script src="performance.js"></script><script src="feedback.js"></script><script src="strips.js"></script><script src="live.js"></script><script src="cli.js"></script><script src="pixelmap.js"></script><script src="studio.js"></script></body></html>

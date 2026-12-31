@@ -1,8 +1,21 @@
 # SpinFX release notes
 
+## 1.5.0-beta.1
+
+**Community beta**
+
+Save your drafts and back up SpinFX with its data. Update the existing app on its current branch. If you are upgrading from 1.3.0, this update also includes the strip controls and timing changes listed under 1.4.0.
+
+- Live displays the source of five Sendspin or local signals. A recipe maps all five to the current Studio draft.
+- Advanced shows the group list at all widths. Search, Live colour and Musical modulation are directly accessible.
+- Studio offers five independent after-effects and dynamic palettes. Creator adds Loudness and Spectrum centre.
+- Live includes an A/B mixer, lighting playlists, Automatic DJ and browser-local sets. Ending a show clears delayed sound from the suspended effect.
+- Connect links to a pixel map editor, an experimental WLED AudioSync v2 sender and setup guides for external Hue and CLI routes.
+- Real controller, speaker and track-change checks are still needed. Test at low brightness first.
+
 ## 1.4.0
 
-**Independent strip effects**
+**Independent strip effects · candidate branch**
 
 - Keep buffered audio and scheduled cues when a running Sendspin stream changes format. Short final blocks now have their own playback deadline.
 - Ignore old transients on individual bands while keeping intentional effect delays. If a WLED send queue is briefly full, try a fresh frame at the next interval. Repeated failures back off independently for each output.

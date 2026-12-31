@@ -31,7 +31,7 @@ def main():
         for trigger in ("beat", "bar", "peak"):
             choose("trigger", trigger)
             choose("missing", "hit")
-            expect(q("#crTiming")).to_contain_text("local hits")
+            expect(q("#crTiming")).to_contain_text({"beat":"locally detected beats","bar":"estimate 4/4","peak":"locally detected transients"}[trigger])
             choose("missing", "strict")
             expect(q("#crTiming")).to_contain_text("stays dark")
             for width in (320, 390, 794, 1150):
@@ -42,7 +42,7 @@ def main():
         choose("trigger", "hit")
         expect(q("#crTiming")).to_have_count(0)
         choose("trigger", "bar")
-        expect(q("#crTiming")).to_contain_text("local hits")
+        expect(q("#crTiming")).to_contain_text("estimate 4/4")
         choose("missing", "strict")
         q("#crEditor [data-op=audio]").tap()
         expect(q("#visualizer")).not_to_be_checked()

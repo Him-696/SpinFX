@@ -117,9 +117,7 @@ async def test(data):
             await snapshot("route")
             await p.tap("#restoreRoles")
             await p.tap("#advancedToggle")
-            await p.tap("#choose-sectionPicker")
-            await p.fill("#choiceFind", "motion")
-            await p.tap("#choiceItems button:visible")
+            await p.tap("#advModulation")
             await p.get_by_role("button", name="Modulation 1 · Source ·").tap()
             await p.tap("#choiceItems [data-value=high]")
             await p.get_by_role(

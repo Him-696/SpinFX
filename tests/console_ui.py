@@ -24,7 +24,7 @@ def check():
         assert q('.brand small').text_content()==p.request.get(url+'api/state').json()['version']
         sizes=[(320,640),(344,882),(375,740),(390,844),(486,848),(682,905),
                (740,360),(794,1420),(819,1000),(820,1000),(871,820),(1024,768),(1440,900)]
-        for name in ('creator','audio','advanced','lights','signal','studio'):
+        for name in ('creator','audio','advanced','lights','signal','studio','live','connectors'):
             tab=q('[data-page='+name+']')
             tab.tap()
             expect(tab).to_have_attribute('aria-current','page')
@@ -79,11 +79,11 @@ def check():
                     opt=options.nth(i)
                     opt.click()
                     if key!='range':expect(opt).to_have_attribute('aria-pressed','true')
-        assert counts['kind']==17 and counts['source']==6
+        assert counts['kind']==17 and counts['source']==8
         assert not errors,errors
         assert original==(root/'studio.json').read_bytes()
         b.close()
-        print('Three fonts, six pages at 13 widths, keyboard focus, audio shortcut, draft retention, eleven templates and',json.dumps(counts),'passed.')
+        print('Three fonts, eight pages at 13 widths, keyboard focus, audio shortcut, draft retention, eleven templates and',json.dumps(counts),'passed.')
 
 
 if __name__=='__main__':

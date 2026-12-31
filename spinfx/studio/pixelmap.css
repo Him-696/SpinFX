@@ -1,0 +1,31 @@
+#pixelEditor {margin:15px 0;min-width:0;font-size:14px;line-height:1.45}
+#pixelEditor [hidden] {display:none!important}
+#pxPanel {background:var(--carbon);border:1px solid var(--rule);border-radius:9px;padding:0 12px;min-width:0}
+#pixelEditor summary {padding:13px 0;cursor:pointer;font-weight:700;line-height:1.3;color:var(--white)}
+#pixelEditor summary::marker {color:var(--signal)}
+#pxBadge {display:inline-block;color:var(--label);margin-left:8px;font-weight:400;font-size:12px}
+#pixelEditor p,#pxMsg {font-size:13px;line-height:1.45;margin:7px 0 12px;color:var(--muted)}
+#pixelEditor #pxWarning,#pixelEditor .pxError {color:#ffaf81}
+#pixelEditor #pxMsg:not(.pxError) {color:var(--signal)}
+#pixelEditor #pxMsg:empty {margin:0}
+#pixelEditor button {min-width:0;min-height:42px;white-space:normal;padding:6px 9px;font-size:13px}
+#pixelEditor .pxBar {display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin:8px 0}
+#pixelEditor .pxBar button {flex:1 1 auto}
+#pixelEditor .pxBar label {display:inline-block;margin:0;color:var(--label);font-size:13px}
+#pixelEditor .pxBar input {width:84px;min-width:0;min-height:42px;font-size:16px;padding:4px 8px}
+#pixelEditor .pxNav {justify-content:space-between;font-variant-numeric:tabular-nums;color:var(--label);font-size:12px}
+#pixelEditor .pxNav button {flex:0 0 42px;font-size:23px;padding:0}
+#pixelEditor .pxMap {padding:6px;background:var(--black);border-radius:6px;margin-top:14px}
+#pxOverview {width:100%;display:block;cursor:crosshair;touch-action:manipulation}
+#pixelEditor button[aria-pressed=true],#pixelEditor #pxUse {color:var(--signal);background:var(--signal-bed);border-color:var(--signal-line)}
+#pxGrid {display:grid;grid-template-columns:repeat(var(--px-cols,4),minmax(0,1fr));gap:4px;min-width:0}
+#pixelEditor #pxGrid button {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:5px 0;min-height:46px;line-height:1.15;color:var(--white);background:hsl(var(--px-hue) 48% 19%);border:1px solid hsl(var(--px-hue) 52% 43%);border-top:3px solid hsl(var(--px-hue) 80% 72%);border-radius:5px;font:700 14px Studio,sans-serif;font-variant-numeric:tabular-nums;touch-action:manipulation}
+#pixelEditor #pxGrid button.pxGap {border:1px dashed var(--stroke);background:var(--black);color:var(--muted)}
+#pixelEditor #pxGrid button small {color:#d2d1da;font:400 10px Studio,sans-serif;margin:0}
+#pixelEditor #pxGrid button[aria-pressed=true] {box-shadow:inset 0 0 0 2px var(--signal);border-color:var(--signal)}
+#pixelEditor button:focus-visible {outline:2px solid var(--signal);outline-offset:1px}
+#pxText {border-block:1px solid var(--rule);margin-block:10px}
+#pixelEditor #pxText code {white-space:normal;overflow-wrap:anywhere;color:var(--label)}
+#pxPaste {border-radius:6px;color:var(--white);border:1px solid var(--rule);background:var(--black);display:block;min-width:0;width:100%;max-width:100%;resize:vertical;padding:8px;font-size:14px;overflow-wrap:anywhere}
+#pixelEditor .pxFoot {font-size:12px}
+@media(max-width:480px) {#pxPanel {padding-inline:8px}#pixelEditor .pxBar button {font-size:12px;padding-inline:7px}}

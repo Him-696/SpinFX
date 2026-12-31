@@ -24,7 +24,7 @@ from pathlib import Path
 import numpy as np
 from yarl import URL
 
-from music_timing import MusicTiming, StreamTiming
+from music_timing import MusicTiming, StreamTiming, visualizer_request
 
 LOG = logging.getLogger(__name__)
 PCM_PORT = 4972
@@ -584,12 +584,12 @@ class AudioInput:
         extra = {}
         if self.timing.enabled:
             from aiosendspin.models.visualizer import (
-                ClientHelloVisualizerSupport, VisualizerStatePayload,
+                ClientHelloVisualizerSupport,
             )
             roles.append(Roles.VISUALIZER)
             extra = dict(
                 visualizer_support=ClientHelloVisualizerSupport(buffer_capacity=200000),
-                visualizer_state=VisualizerStatePayload(types=["beat", "peak"], rate_max=30),
+                visualizer_state=visualizer_request(),
             )
         client = SendspinClient(
             identity=identity,

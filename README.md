@@ -1,103 +1,79 @@
-# SpinFX 1.4.0 · Release candidate
+# SpinFX 1.5.0-beta.1 · Community beta
 
-**Test build for SpinFX Companion.** All five hosted playback jobs passed after the transition fixes. Another computer still showed a noticeable pause in a local test. Real controller testing is outstanding. See the [timing results](VALIDATION.md). The [regular app](https://github.com/Him-696/SpinFX) remains on 1.3.0. The installation button on this page adds the **1.4.0 test branch** as a separate app.
+Send a beam along a strip on every beat. Let the first beat of each bar light a different part of the room. Add a few sparks for the cymbals. SpinFX listens to one audio feed and lets you choose which parts of the music move each light.
 
-![SpinFX Studio showing Keyhole with a simulated audio input](docs/hero.png)
+**[Install on Home Assistant OS](#install-on-home-assistant-os)** · **[Update an existing app](#update-an-existing-app)** · [App guide](spinfx/DOCS.md) · [Release notes](spinfx/CHANGELOG.md) · [Testing and limits](VALIDATION.md)
 
-Send a beam along a strip on each kick. Give the bass a second strip and let the vocals change the colour of a lamp. SpinFX listens to one audio feed and lets you choose what each light follows.
+![Live mixer showing five music meters, an estimated downbeat and the A/B crossfader](docs/live-mixer.png)
 
-[Read the full manual here](docs/README.md) · [Illustrated PDF](docs/SpinFX-1.4.0-Manual.pdf) · [Offline manual (HTML)](docs/SpinFX-1.4.0-Manual.html) · [Desktop source (ZIP)](desktop/SpinFX-Desktop-1.4.0-Source.zip) · [Release notes](spinfx/CHANGELOG.md)
+*SpinFX 1.5.0-beta.1 with a simulated input. The strip is stopped while the mix is previewed.*
 
-Download the HTML file and open it in a browser to use the offline manual. The desktop download contains source code for a separate installation. Home Assistant users can install the app directly from this repository.
+## Try the five music signals
 
-## One controller, three different effects
+Start with the output stopped. In **Audio**, select an input. If you use Music Assistant, include the SpinFX Sendspin player in the group you play to. Choose **Energy** in Studio and play a track with a clear rhythm.
 
-Say your Dig-Quad drives three 60-LED runs. Choose **Outputs → Strip effects → Split into strips**, add a third strip and select **Divide evenly**. Now try this.
+Open **Live → Music signals**. Each meter shows where its data comes from. Enable **Sendspin music timing** under **Audio → Input routing** to request server cues. Some servers supply only part of the data. A local four-beat estimate can miss the first beat of a bar.
 
-| LEDs | Effect | Listen for |
-|---|---|---|
-| 1–60 | Crossfire in Studio | Kick |
-| 61–120 | Energy | Bass |
-| 121–180 | Wet Ink | Mids and treble |
+Save your draft first. Choose **Try all five in Studio → Build preview** and watch the same track again.
 
-Reverse the middle strip if the wiring runs the other way. Gaps stay dark. Strip 1 follows Studio and Creator. Up to seven more strips can each use a built-in strip effect. They share the controller’s palette, gains and brightness. For separate palettes, pick a different controller at the top of Studio and apply a look there.
+| Signal | What to watch for |
+| --- | --- |
+| Beat | A beam sets off from alternating ends. |
+| Downbeat | The next island lights up. |
+| Transient | Sharp attacks scatter glitter. |
+| Spectrum | The changing frequency mix shifts the gradient. |
+| Loudness | The sound level drives intensity through the first modulation slot. |
 
-## What you can make
+In **Studio → Look → After-effects**, turn the layers off one by one to hear which sound each movement follows. Choose **Apply look** to save the result to the selected output. Applying changes a running output immediately.
 
-- **One strip.** Choose Crossfire, then assign both beams to Kick. Each hit sends a pair of lights towards one another. Leave the gaps dark or use the treble for sparks.
-- **A matrix.** Try Night Harbour. Different frequencies raise the buildings and cymbals break up the reflection underneath.
-- **Several lights.** Give up to eight outputs their own effects, brightness and band mix. WLED receives individual pixel data over DDP. Compatible Govee LAN lights receive a single colour for the whole lamp, up to five times a second.
+## What else can I do?
 
-Studio includes 86 strip effects and 14 matrix effects. Creator lets you combine up to eight layers, assign a sound and a zone to each, then save the result as a custom effect.
-
-## Try it on a computer
-
-The [desktop source preview](desktop/SpinFX-Desktop-1.4.0-Source.zip) uses the same Studio and lighting engine. Extract it and read its README before launching. It requires 64-bit Python 3.12. Linux x86-64 passed local tests with the dependencies already installed. Windows and macOS still need native testing. The Home Assistant edition is the route for ToothSpin hosting and mobile control.
-
-## Before installing
-
-This is an **experimental community app** for Home Assistant OS on 64-bit x86 or ARM. Home Assistant builds it locally, so the first installation needs internet access. SpinFX uses host networking for local devices and audio services, host audio for the optional microphone and the system D-Bus for the optional ToothSpin Bluetooth receiver. Use a trusted home network.
-
-**Already running a local SpinFX app?** This repository installs a **separate app** with its own data and Sendspin player. The local app's presets and settings do not transfer automatically. Read [Switching installations](#switching-installations) before you start either copy.
-
-**Timing in 1.4.0.** SpinFX keeps queued audio through a format change and skips expired blocks after a pause. For a gap of at least 100 ms, Diagnostics shows the wait before drawing, time spent drawing and time spent handing the frame to UDP. Ping and send speed cannot confirm when the LEDs changed. The [test report](VALIDATION.md) includes track changes and frame gaps. Check your own lights before a show.
+- **Build a look.** Pick one of 86 strip or 14 matrix effects, or combine up to eight layers in Creator. Use **Advanced → Live colour** or **Musical modulation** to tune the response. The group buttons stay visible on narrow screens.
+- **Mix a show.** Crossfade A/B looks, queue presets or let Automatic DJ change lighting on musical cues. It leaves the music queue alone. The Live mixer uses a direct WLED output.
+- **Split the room.** Give up to eight outputs their own looks. Divide one WLED strip into up to eight runs with separate directions, effects and band choices. Use the pixel map editor for an irregular layout. Compatible Govee LAN lights receive one colour per lamp.
+- **Use a native WLED effect.** The experimental audio bridge sends analysis to a reserved WLED controller. WLED renders its own effect. Direct pixel streaming stays off for that controller.
+- **Explore other inputs and lights.** Connect offers setup help for the external Sendspin Python CLI and a separate Hue Entertainment route. SpinFX cannot render its designs on Hue in this release.
 
 ## Install on Home Assistant OS
 
-[![Add the SpinFX 1.4.0 test branch to Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FHim-696%2FSpinFX%23candidate-1.4.0)
+[![Add the SpinFX community repository to Home Assistant](https://my.home-assistant.io/badges/supervisor_add_addon_repository.svg)](https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=https%3A%2F%2Fgithub.com%2FHim-696%2FSpinFX)
 
-The button opens the repository dialogue. For manual setup, copy `https://github.com/Him-696/SpinFX#candidate-1.4.0` including the branch suffix. Check the version before installing.
+For a first installation, use the button or add `https://github.com/Him-696/SpinFX` in **Settings → Apps → Install app → ⋮ → Repositories**. Find **SpinFX** under **SpinFX community beta**, select **Install**, then **Start → Open Web UI**. Enable **Start on boot** if you want the app to start automatically.
 
-1. Back up your existing SpinFX app and its data. Stop that copy and disable **Start on boot** for the test. Both copies need port 8876.
-2. Use the button above or open **Settings → Apps → Install app**. In the top-right menu choose **Repositories**, paste the address above and select **Add**.
-3. Find **SpinFX** under **SpinFX community beta**. Choose the copy marked **1.4.0**, select **Install** and wait for the build to finish. If you see only 1.3.0, check that the repository address ends in `#candidate-1.4.0`.
-4. Choose **Start**, then **Open Web UI**. Set up a test input and output. Leave **Start on boot** off. To roll back, stop the test copy, start the original and restore its previous startup setting. Companion requires 1.4.0 or newer.
+This experimental community app builds locally on 64-bit x86 or ARM and needs internet access for installation. It uses host networking, host audio for the optional microphone and system D-Bus for the optional ToothSpin Bluetooth receiver. Use a trusted home network. Direct Bluetooth drives the lights silently. For speaker playback see [Music and speakers](spinfx/DOCS.md#music-and-speakers). Use audio you have permission to visualise. SpinFX has no Spotify login or Spotify Connect destination.
 
-The repository installs the app only. You can use Studio without installing a Home Assistant Core integration. See the [Home Assistant repository guide](https://contributors.home-assistant.io/apps/guides/repository/) for how the app store handles repository addresses.
+## Update an existing app
 
-## Add dashboard controls
+1. Save any open drafts and end live shows. Create a Home Assistant backup that includes **SpinFX and its data**. Keep a copy outside the host. Record your output layout, player group and timing offsets. Stop the outputs if you want them to stay off when the app restarts.
+2. **Keep the same repository and branch.** For a 1.3.0 installation from `main`, update the existing main app. For a 1.4.0 installation from `candidate-1.4.0`, update that existing candidate app when the new version appears on its branch. The slug stays `spinfx`. Adding a second repository or switching branches creates a separate installation.
+3. Open [Settings → System → Updates](https://my.home-assistant.io/redirect/updates/). Use **Check for updates** if needed. Confirm that the existing SpinFX app offers **1.5.0-beta.1**, then choose **Update**. Allow time for a local build and a brief interruption while the player reconnects.
+4. Open the app and check the version beside the logo. Confirm the selected audio input, player group, presets, strip ranges, brightness and enabled outputs. Test one output at low brightness, including a track change.
 
-[![Add SpinFX Companion to Home Assistant](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Him-696&repository=SpinFX-Companion&category=integration)
-
-Run the app first. On Home Assistant 2026.11 or later, add the separate [SpinFX Companion](https://github.com/Him-696/SpinFX-Companion) as a custom Marketplace repository. Choose **Devices & services → Add integration → SpinFX Companion**. Keep the local address. Add a preset selector, brightness slider and output switch for each room. See the companion guide for automations and controller latency alerts.
+**Rollback.** Stop the beta and restore the pre-update Home Assistant backup including app data. Older versions may be unable to read settings saved by the beta.
 
 ## Update notifications
 
-Home Assistant checks the SpinFX app repository automatically. A newer app version appears in [Settings → System → Updates](https://my.home-assistant.io/redirect/updates/). To refresh now, open the menu there and select **Check for updates**. Keep your existing repository and branch to update in place. The test branch and the regular branch have separate installations. A ZIP copied into local apps does not track GitHub automatically.
-
 **Want a message under Notifications too?** [Import the SpinFX update blueprint](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FHim-696%2FSpinFX%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fspinfx_updates.yaml) · [View the YAML](https://github.com/Him-696/SpinFX/blob/main/blueprints/automation/spinfx_updates.yaml)
 
-1. Select **Import blueprint**. In **Settings → Automations & scenes → Blueprints**, select **SpinFX update notifications** to open the automation editor. If the import link does not open, paste the YAML page link into **Import blueprint** on that screen.
-2. Search for **SpinFX** in the update picker. Select the app, the optional Marketplace Companion, or both. Save the automation. The app works without Companion.
-3. To show an update that was already pending when you created the automation, open its menu and choose **Run actions**. If everything is current, it stays quiet.
-
-The notice shows the installed and available versions and links to the updates page. A newer release replaces the older notice for that item. Installing or skipping clears it. Home Assistant checks pending updates again at startup. The automation never installs software, sends phone messages or contacts GitHub.
-
-The app follows the version in its repository. Companion follows its own published Marketplace releases. If you added Companion by link, keep GitHub connected in Marketplace. Custom repositories check at startup and every 48 hours, so the two updates can appear at different times. [How Marketplace releases work](https://contributors.home-assistant.io/marketplace/guides/releases/).
-
-## Try one track
-
-1. Open **Audio → Connection guide** and choose a source. For Music Assistant, enable **Sendspin receiver** under **Input routing**, save the settings and include the SpinFX player in your speaker group. Play a track on that group and check the input meters.
-2. Open **Studio → Effects → LED strip → Crossfire**. Leave output stopped while you check the preview. Song titles and playback controls alone cannot drive the effect.
-3. In **Outputs**, add one controller and check its layout. Return to Studio, choose modest brightness, select **Apply look**, then **Start output**. Choose **Stop output** to release the controller. Closing the page leaves the engine running.
-
-Use audio you have permission to visualise. SpinFX has no Spotify sign-in or Spotify Connect destination. Bluetooth needs a compatible Bluetooth Classic adapter on the host. Direct Bluetooth lights the LEDs without playing through a speaker. See [Setup and troubleshooting](spinfx/DOCS.md) for other audio routes, speaker playback and controller settings.
+Import the blueprint and create an automation with your existing SpinFX update entity. Pick the optional Companion entity too if you use it. Choose **Run actions** to check a pending update. The notice links to the updates page. You decide when to install.
 
 ## Switching installations
 
-The address and branch of a repository affect how Home Assistant identifies the app. For routine updates, keep using the same repository address and update the existing app after backing it up.
+A local source copy or a different repository branch has separate settings and its own Sendspin player. A local ZIP installation does not follow this repository automatically. Back up the existing app, stop it and disable its automatic start before running another copy. Both use port 8876. [Switching installations](spinfx/DOCS.md#switching-installations) covers rollback and player selection.
 
-If you are moving from a local install or another repository, first save your drafts, back up the existing app and its data, and record your controller settings, presets, offsets and group membership. Keep the previous installation for rollback.
+## Optional SpinFX Companion
 
-1. Stop the existing app and turn off its automatic start before starting the new one. Both copies need local port 8876. If you use the older optional Core integration, pause its automations during testing because it connects to that same port.
-2. Start the new app, configure one output and identify the new Sendspin player by name. Use only one SpinFX player in the group and one sender for each controller.
-3. To go back, stop the new app and turn off its automatic start. Restart the previous copy, restore the original player in your group and check the lights before restoring your previous startup and automation settings.
+[SpinFX Companion](https://github.com/Him-696/SpinFX-Companion) adds Home Assistant dashboard controls and automation entities. It requires Home Assistant 2026.11.0 or newer and the SpinFX app 1.4.0 or newer running on the same host. [Open the custom Marketplace repository](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Him-696&repository=SpinFX-Companion&category=integration) and follow the Companion setup instructions. The two components update separately.
+
+## Earlier editions
+
+The [illustrated guide](https://github.com/Him-696/SpinFX/blob/30e0a4ea8278f852bdcf7d2defa78228eea9987f/docs/README.md), [PDF](https://github.com/Him-696/SpinFX/blob/30e0a4ea8278f852bdcf7d2defa78228eea9987f/docs/SpinFX-1.3.0-Manual.pdf), [offline HTML](https://github.com/Him-696/SpinFX/blob/30e0a4ea8278f852bdcf7d2defa78228eea9987f/docs/SpinFX-1.3.0-Manual.html) and [desktop source ZIP](https://github.com/Him-696/SpinFX/blob/30e0a4ea8278f852bdcf7d2defa78228eea9987f/desktop/SpinFX-Desktop-1.3.0-Source.zip) cover **1.3.0**. [GitHub Packages](https://github.com/Him-696/SpinFX/pkgs/container/spinfx-downloads) has older download bundles including the **1.4.0** candidate. The 1.5 beta described here targets Home Assistant OS. Use the current [app guide](spinfx/DOCS.md) for its controls.
 
 ## Beta feedback
 
 [Report a bug](https://github.com/Him-696/SpinFX/issues/new?template=01-bug.yml) · [Request an effect](https://github.com/Him-696/SpinFX/issues/new?template=02-effect.yml) · [Suggest a feature](https://github.com/Him-696/SpinFX/issues/new?template=03-feature.yml) · [Share feedback](https://github.com/Him-696/SpinFX/issues/new?template=04-feedback.yml) · [Get help](https://github.com/Him-696/SpinFX/issues/new?template=05-support.yml)
 
-Open **Feedback** in the app to prepare a draft with an optional timing summary. Copy it, review it and submit it yourself on GitHub. Issues are public. Please keep full diagnostic reports, network addresses and pairing details private.
+Use the form that best fits your idea or question. For timing issues include the effect, controller type, audio route and steps that reproduce the problem. Issues are public. Please keep full diagnostic reports, network addresses and pairing details private.
 
 ## Licence and credits
 

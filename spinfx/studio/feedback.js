@@ -148,7 +148,7 @@
   include.onchange = () => include.checked ? takeReading() : resetSnapshot();
   by('Refresh').onclick = takeReading;
   copy.onclick = async () => {
-    const header = /^\d+\.\d+\.\d+$/.test(version) ? 'SpinFX ' + version : 'SpinFX';
+    const header = /^\d+\.\d+\.\d+(?:-beta\.\d+)?$/.test(version) ? 'SpinFX ' + version : 'SpinFX';
     const value = [note.value.trim(), header, summary].filter(Boolean).join('\n\n');
     const request = ++edit;
     try {

@@ -61,10 +61,12 @@ _OPTIONS = dict(
         treble="Treble",
         all="All sound",
         low="Kick + bass",
+        loudness="Loudness",
+        spectral="Spectrum centre",
     ),
     trigger=dict(
-        hit="On hit", level="Follow level", beat="Beat", bar="Bar start",
-        peak="Transient", beat_strict="Beat only", bar_strict="Bar start only",
+        hit="On hit", level="Follow level", beat="Beat", bar="Downbeat",
+        peak="Transient", beat_strict="Beat only", bar_strict="Downbeat only",
         peak_strict="Transient only",
     ),
     blend=dict(
@@ -110,6 +112,8 @@ _TRACKS = {
     "mids": (2,),
     "treble": (3,),
     "low": (0, 1),
+    "loudness": (5,),
+    "spectral": (6,),
     "all": (0, 1, 2, 3, 4),
 }
 
@@ -495,6 +499,14 @@ class _Layer:
                 self.events.clear()
                 self.trail = None
                 peak = 0.0
+            elif "local" in schedule:
+                # Use independently tracked pulses, estimated bars and fast
+                # attacks. Never turn all three into one generic band edge.
+                peak = 0.0
+                event = schedule["local"].get(self.timing)
+                if event and ("local", event[0]) != self.last_marker:
+                    self.last_marker = ("local", event[0])
+                    peak = amount * event[1]
         self.quiet = 0.0 if amount else self.quiet + dt
         # Even a very slow trajectory cannot leave stale lights in a gap.
         if self.quiet >= 0.68:
@@ -809,7 +821,7 @@ def render(n, rows, elapsed, dt, m, params, state):
     output = np.zeros((height, width, 3))
     levels = tuple(
         max(0.0, min(1.0, float(m.get(k, 0.0))))
-        for k in ("kick", "bass", "mid", "high", "level")
+        for k in ("kick", "bass", "mid", "high", "level", "loudness", "spectral")
     )
     speed = (0.25 + 1.39 * params.get("speed", 0.54)) / 0.37
     depth = 0.56 + 0.68 * params.get("intensity", 0.65)

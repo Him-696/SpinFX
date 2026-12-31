@@ -1,24 +1,81 @@
-# SpinFX 1.4.0
+# SpinFX 1.5.0-beta.1 · Community beta
 
-Let the bass fill a strip behind the TV, send a beam down the wall on each kick and give a lamp the vocals. SpinFX turns one live audio feed into separate looks for up to eight outputs. Use WLED strips and matrices alongside compatible Govee LAN lamps.
+SpinFX turns one audio feed into independent looks for WLED strips, matrices and compatible Govee LAN lights. Start with one controller and a familiar track. Leave the output stopped while you preview.
 
 ## Community beta installation
 
-On Home Assistant OS, go to **Settings → Apps → Install app**. In the top-right menu choose **Repositories**, add the GitHub repository's root address and find **SpinFX** under **SpinFX community beta**. Installation builds the image on the host and needs internet access. Choose **Start → Open Web UI** to set up SpinFX. Automatic start is off by default.
+On Home Assistant OS, open **Settings → Apps → Install app → ⋮ → Repositories**. Add `https://github.com/Him-696/SpinFX` and select **SpinFX** under **SpinFX community beta**. Choose **Install**, then **Start → Open Web UI**. The host builds the image locally and needs internet access. Automatic start is off by default.
 
-**If you have a local copy, read Switching installations below first.** The repository app has separate data. Only run one copy at a time.
+Already running SpinFX? Update the existing app as described below. If moving from a local installation, see **Switching installations** first. Two copies will compete for the same port.
+
+## Update an existing app
+
+1. Save any open drafts and end live shows. Create a Home Assistant backup that includes **SpinFX and its data**. Keep a copy outside the host. Record your output layout, player group and timing offsets. Stop the outputs if you want them to stay off when the app restarts.
+2. **Keep the same repository and branch.** For a 1.3.0 installation from `main`, update the existing main app. For a 1.4.0 installation from `candidate-1.4.0`, update that existing candidate app when the new version appears on its branch. The slug stays `spinfx`. Adding a second repository or switching branches creates a separate installation.
+3. Open [Settings → System → Updates](https://my.home-assistant.io/redirect/updates/). Use **Check for updates** if needed. Confirm that the existing SpinFX app offers **1.5.0-beta.1**, then choose **Update**. Allow time for a local build and a brief interruption while the player reconnects.
+4. Open the app and check the version beside the logo. Confirm the selected audio input, player group, presets, strip ranges, brightness and enabled outputs. Test one output at low brightness, including a track change.
+
+**Rollback.** Stop the beta and restore the pre-update Home Assistant backup including app data. Older versions may be unable to read settings saved by the beta.
+
+## First light
+
+1. In **Audio**, connect an input and play music. For Music Assistant, enable Sendspin and add the SpinFX player to the group with your speakers. Check that the input levels move.
+2. In **Studio → Effects → LED strip**, choose **Crossfire**. The preview uses live audio even with the output stopped. **Waiting for sound** means the preview needs a signal. Choose **Trail** to see movement over time or **Pixels** for the current frame.
+3. In **Outputs**, select the controller type. Give each device a separate output and save its address and layout.
+4. Return to Studio, check the selected output and start at modest brightness. Choose **Apply look** to save the draft to that output. Choose **Start output** when ready. Applying a look to an enabled output changes the lights immediately.
+
+| Controller | Setup | When SpinFX stops sending |
+| --- | --- | --- |
+| **WLED · DDP** | Choose **Find** or enter a local IPv4 address and press **Check**. Confirm LED count, rows and channel profile. Keep WLED power limits enabled. | WLED returns to its own scene after its realtime timeout. |
+| **Govee · LAN** | Switch on a compatible RGB light, enable **LAN Control** in Govee Home and set a comfortable brightness there. Enter its local IPv4 address manually. Try 180 virtual LEDs, one row and RGB. | The lamp can keep its last colour, including during silence or at zero output. Use Govee Home to turn it off or restore a scene. |
+
+Govee receives one colour for the whole light, up to five changes per second. SpinFX sends RGB values only. Lamps may interpret brightness differently. Check the lamp itself, as the colour command has no delivery confirmation.
+
+## Where the music goes
+
+Start with the strip stopped. Choose a source in **Audio**, then open **Live**. The five meters above the mixer tell you what the input is actually delivering. The numbers on the first three meters count events. The colour bars show the latest pulse fading. Each meter names its own source, so Sendspin beat markers and a locally calculated spectrum can appear together.
+
+| Signal | What it measures | Try all five in Studio |
+| --- | --- | --- |
+| Beat | A regular musical pulse. A bass note can last several beats. | Launch a beam, alternating ends on successive beats. |
+| Downbeat | The first beat of a bar. A four-beat estimate can land on the wrong beat, especially after a break or in other time signatures. | Light the next island. |
+| Transient | A sudden attack such as a clap. It can fall between beats. | Scatter glitter. |
+| Spectrum | Sixteen frequency bands from low to high. The spectrum centre is a single control that rises as sound shifts towards the high bands. | Shift the colours along a gradient. |
+| Loudness | The overall sound level. Local audio uses a level estimate. Browser-tab input uses the supplied bands. | Vary intensity through modulation slot 1. |
+
+**Live → Try all five in Studio → Build preview** edits only the selected draft. It sets three layer triggers, dynamic colour and the first modulation slot. Save any previous draft you want to keep. For a clear test use **Energy**, a gradient and all sound bands. Fixed-colour shapes may ignore the palette. Check the preview before pressing **Apply look**. With an output already running, Apply changes that output. **Save preset** keeps the design for later. No demo music plays.
+
+For server markers use **Live → Sendspin settings** or **Audio → Input routing**. Enable **Sendspin receiver** and **Sendspin music timing**, then save. This reconnects the player. Play audio to a Sendspin group that includes SpinFX. The server may supply only some signals. A downbeat arrives as a flag on a beat. The local detector needs several regular beats before it can estimate a four-beat bar. Waiting means there is no usable signal yet. A high tempo confidence indicates a regular beat. Bar alignment can still be wrong. Strict Creator triggers can wait for real server events instead.
+
+### Build your own response
+
+- In **Studio → Look → After-effects**, toggle Glitter, Bass chase, Voice trail, Islands or Full-width pulse. Choose the trigger for each active layer and move its own blend slider. Stack them or switch one off without losing the other four. Start with the beam on Beat at 55% and glitter on Transient at 30%. A bright white effect leaves little space for overlays. Reduce the base intensity first.
+- **Voice trail** defaults to mids. Guitars and pianos can move it too. **Full-width pulse** adds a temporary wash. To restore the full base strip permanently, use **Layer timing & masks → Reset mask**. This leaves the five overlays alone.
+- **Studio → Look → Dynamic palettes** changes colour with the balance between bass and treble, the strongest frequency, the spectrum or low-end energy. Set Blend to control the amount, and Glide to soften jumps. Keep my colours limits the shift to your own gradient. Band restrictions use the local filtered mix so muted bands stay muted.
+- **Advanced** shows up to ten groups, depending on the effect. Use the visible grid on a phone or tablet and the side menu on a wide screen. Each number counts controls, or colour stops in the gradient editor. Search across groups, jump straight to **Live colour** or **Musical modulation**, or tap **↑ Groups** to come back. The section called **Lit sections & glitter** contains the detailed controls for every overlay.
+- In **Creator → Sound**, choose one of eight listening sources, including **Loudness** and **Spectrum centre**. **Follow level** tracks continuous changes. **Beat**, **Downbeat** and **Transient** launch an animation when the selected sound also clears the threshold. **Stay dark** requires the matching server marker. If the layer stays black, start with All sound and lower the threshold.
+
+### Perform with saved looks
+
+Open **Live** and select a WLED direct output. Preview works while the output is stopped. Choose **A / B** to crossfade the current saved look, starter designs or saved presets. The queue uses saved versions. Save edits in Studio before loading them. Split outputs mix only the first Studio strip. Other strips keep playing their own looks.
+
+**Playlist** runs two to twelve looks in order. Set a length in seconds, beats or bars and a fade up to five seconds. Silence pauses the clock and a missing beat or bar holds the look. **Automatic DJ** changes the lighting only. After the chosen minimum number of beats, it looks for a downbeat or a rise or drop in energy on a beat. After eight additional beats it can move on without a strong change. This does not change songs or analyse a whole track in advance.
+
+Use the colour rule to keep the current palette, let each design choose its own or shift with the audio. Intensity scales the designs. Brightness and wiring stay with the selected output. Optional adaptive performance can lower a target above 30 fps to 30 during sustained render load. It returns to the target after a sustained recovery. Network delays can still cause stutter.
+
+**Save set** stores up to 20 set definitions per output in this browser. Presets remain in SpinFX. Deleting one can break a set referencing it. **Run on output** needs an enabled WLED direct output. The show runs on the host when you close the tab. **End show** returns to the saved look. Stopping the output or restarting SpinFX ends the live session. Govee LAN lamps do not run the Live mixer.
+
+### Mapping and other devices
+
+**Connect → LED mapping** opens **Outputs → Pixel map**. For a single WLED strip or matrix, use Swap to exchange addresses, Wire in order to trace wiring or Gap to leave a logical cell dark. Import a WLED JSON map or paste a one-based sequence. For example, `3,2,-,1` corresponds to WLED JSON `{"map":[2,1,-1,0]}`. Undo and redo affect the draft. Check the addresses before saving the output. Apply a custom map in one place only. Split strips have their own range editor.
+
+**Connect → WLED audio bridge** sends sound analysis for a native WLED effect. Choose one controller and save its address. Enable AudioReactive receive on port 11988 in a compatible WLED build and select a native audio effect at low brightness. Reserve the controller under WLED native effects. Stop any other Audio Sync sender to this device before you start the bridge. SpinFX sends AudioSync v2 packets directly to that address using Sendspin spectrum when available, or local analysis. WLED controls brightness and colours. A packet count only confirms sends. Stop the bridge and release the reservation to return to direct mode, then start the output when ready. This is experimental. No separate bridge daemon is installed.
+
+**Connect → Hue Entertainment** explains the separate Music Assistant route. Hue renders separately and cannot display SpinFX designs in this build. **Connect → Sendspin Python CLI** prepares example commands for a computer with a supported audio input. Check the selected device and destination first. The helper cannot install software or execute commands remotely. AriaCast, the Music Assistant plugins and the CLI remain external.
 
 SpinFX uses the host network to find players and reach lights, host audio for optional microphone capture and the system D-Bus for the optional Bluetooth receiver. Keep these on a trusted local network. For ToothSpin, use a Bluetooth Classic adapter on the host that supports media audio.
 
 Check **Diagnostics** and watch the lights during real track changes. A high average frame rate can hide occasional long gaps.
-
-## 1.4.0 · Independent strip effects
-
-- Choose a separate look on up to eight controllers. Within a single WLED output, give two to eight runs their own effects, directions and sound bands. Leave unused pixels dark.
-- SpinFX skips expired blocks after a delay and avoids replaying stale hits. Diagnostics separates late audio from queue overflow. Use the silence hold for track changes and watch the real controller during setup.
-- Add the optional [SpinFX Companion](https://github.com/Him-696/SpinFX-Companion) for Home Assistant controls, per-output effects, presets, brightness and WLED latency warnings.
-- Open **Feedback** on any screen to suggest an effect or feature, report a problem, share your experience or ask for help. Review the optional timing summary before posting.
-- Fixed a mixer error after saving with no Studio draft. When several strips share a controller, mute now checks the other strips too.
 
 ## Different effects on different lights
 
@@ -55,27 +112,13 @@ Install the [optional companion](https://github.com/Him-696/SpinFX-Companion) on
 ## Connections and music timing
 
 - **Find the right input.** In **Audio → Connection guide**, choose your source or light. Three steps show what to do and where to check the signal. Some routes require a separate Music Assistant plugin. The guide never installs a plugin or changes an account.
-- **Make one movement tell you where the bar starts.** In **Audio → Input routing**, enable **Sendspin music timing** and save. The player reconnects. Open **Creator → Designs → Barline express** for a strip or **Orbital bloom** for a matrix. In **Sound**, use **Stay dark** to require a real marker or **Follow local hits** for tracks without one. Existing looks and the timing switch keep their original behaviour until you opt in.
+- **Make one movement tell you where the bar starts.** In **Audio → Input routing**, enable **Sendspin music timing** and save. The player reconnects. Open **Creator → Designs → Barline express** for a strip or **Orbital bloom** for a matrix. In **Sound**, use **Stay dark** to require a real marker or **Follow local hits** for tracks without one. Existing strict layers still require the server. Local estimates are available when fallback is allowed.
 - **Use real sections of your strip.** Try **Outputs → WLED inspector** to check the live sender, overrides and segment layout. Confirm the mapping and select up to eight simple, separate segments to build an editable Creator draft. The inspector reads WLED once. It never changes controller settings.
-- **Let WLED run its own effects.** In **Outputs → WLED native effects**, reserve a saved WLED controller to stop direct frames. Configure Music Assistant's experimental WLED Audio Sync plugin and WLED separately. Releasing the reservation leaves that output stopped. Other controllers can continue.
+- **Let WLED run its own effects.** In **Outputs → WLED native effects**, reserve a saved WLED controller to stop direct frames. Choose the experimental SpinFX bridge or a separate sender such as the Music Assistant plugin. Releasing the reservation leaves that output stopped. Other controllers can continue.
 - **Move the colours with the music.** Open **Advanced → Motion & modulation → Live colour**, or search for **Colour follows sound**. Try Ratio with 60% blend and 200 ms glide. Turn on **Keep my colours** to stay within your gradient. Each output uses its own mix. Solid-colour layers can ignore changes to the gradient.
 - **Check a slow track change.** Open **Diagnostics → Stream changes**. Compare the wait for the first decoded block with the wait for fresh audio after an end or clear event. These readings begin at the receiver. They cannot measure the entire time between tapping Next and hearing the speaker.
 
 **Use audio you have permission to visualise.** SpinFX has no Spotify sign-in or Connect destination. Music Assistant can manage Spotify speaker playback separately. Choose a playback-only group for that purpose. The preview can still analyse incoming audio even with the LEDs stopped.
-
-## First light
-
-1. In **Audio**, connect an input and play music. For Music Assistant, enable Sendspin and add the SpinFX player to the group with your speakers. Check that the input levels move.
-2. In **Studio → Effects → LED strip**, choose **Crossfire**. The preview uses live audio even with the output stopped. **Waiting for sound** means the preview needs a signal. Choose **Trail** to see movement over time or **Pixels** for the current frame.
-3. In **Outputs**, select the controller type. Give each device a separate output and save its address and layout.
-4. Return to Studio, check the selected output and start at modest brightness. Choose **Apply look** to save the draft to that output. Choose **Start output** when ready. Applying a look to an enabled output changes the lights immediately.
-
-| Controller | Setup | When SpinFX stops sending |
-| --- | --- | --- |
-| **WLED · DDP** | Choose **Find** or enter a local IPv4 address and press **Check**. Confirm LED count, rows and channel profile. Keep WLED power limits enabled. | WLED returns to its own scene after its realtime timeout. |
-| **Govee · LAN** | Switch on a compatible RGB light, enable **LAN Control** in Govee Home and set a comfortable brightness there. Enter its local IPv4 address manually. Try 180 virtual LEDs, one row and RGB. | The lamp can keep its last colour, including during silence or at zero output. Use Govee Home to turn it off or restore a scene. |
-
-Govee receives one colour for the whole light, up to five changes per second. SpinFX sends RGB values only. Lamps may interpret brightness differently. Check the lamp itself, as the colour command has no delivery confirmation.
 
 ## Build a custom effect
 
@@ -98,8 +141,8 @@ The built-in library has 86 strip and 14 matrix effects. Search for a movement s
 
 - **Studio → Sound mix** selects the bands that reach this output. On 72 built-in designs, **Band roles** sets what each band moves. In **Crossfire**, assign **Return beam** to **Kick** to fire both beams together. **Restore roles** restores the original assignments. **Reset mix** also enables all bands and returns their gains to 100%.
 - **Look → Palette** offers 52 palettes. Try **Cinema → Neon Noir** with Crossfire or **Nature → Amazon Rain** with Seed Bank. **Edit gradient** allows 2–24 colour stops.
-- **Advanced → Lit sections & glitter** shapes the gaps. Try **Kick glitter** over Energy. Set **Lit width** to 35% and **Where to sparkle** to **In the gaps**. **Full width** clears the section and glitter settings.
-- **Advanced → Reset all advanced settings** asks for confirmation. **Reset draft** restores effect controls, lit sections, glitter, sound and EQ, motion, finish, styling and gradient stops. It keeps band roles, mix, five palette colours, brightness, Creator layers, hardware and saved presets. Compare **Saved** and **Draft**. Choose **Undo reset** before applying to restore the previous controls.
+- **Advanced → Lit sections & glitter** shapes the gaps. Try Glitter over Energy. Set **Lit width** to 35% and **Where to sparkle** to **In the gaps**. **Reset mask** restores the full base width.
+- **Advanced → Reset all advanced settings** asks for confirmation. **Reset draft** restores effect controls, lit sections, all five after-effects, sound and EQ, motion, finish, styling and gradient stops. It keeps band roles, mix, five palette colours, brightness, Creator layers, hardware and saved presets. Compare **Saved** and **Draft**. Choose **Undo reset** before applying to restore the previous controls.
 
 ## Save and reuse
 
@@ -118,12 +161,24 @@ Direct Bluetooth drives the lights without playing through a speaker. For speake
 - If **WLED changes scene between songs**, go to **Outputs → Advanced output settings → Playback** and try **Release after silence** at 5,000 ms. This also delays release after playback stops.
 - **Closing Studio** leaves the engine running. Enabled outputs can resume after a restart. Use **Stop output** to leave a device stopped.
 
+## Update notifications
+
+Home Assistant checks the SpinFX app repository automatically. A newer app version appears in [Settings → System → Updates](https://my.home-assistant.io/redirect/updates/). To refresh now, open the menu there and select **Check for updates**. Keep your existing repository and branch to update in place. The test branch and the regular branch have separate installations. A ZIP copied into local apps does not track GitHub automatically.
+
+**Want a message under Notifications too?** [Import the SpinFX update blueprint](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FHim-696%2FSpinFX%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Fspinfx_updates.yaml) · [View the YAML](https://github.com/Him-696/SpinFX/blob/main/blueprints/automation/spinfx_updates.yaml)
+
+1. Select **Import blueprint**. In **Settings → Automations & scenes → Blueprints**, select **SpinFX update notifications** to open the automation editor. If the import link does not open, paste the YAML page link into **Import blueprint** on that screen.
+2. Search for **SpinFX** in the update picker. Select the app, the optional Marketplace Companion, or both. Save the automation. The app works without Companion.
+3. To show an update that was already pending when you created the automation, open its menu and choose **Run actions**. If everything is current, it stays quiet.
+
+The notice shows the installed and available versions and links to the updates page. A newer release replaces the older notice for that item. Installing or skipping clears it. Home Assistant checks pending updates again at startup. The automation never installs software, sends phone messages or contacts GitHub.
+
 ## Switching installations
 
-Home Assistant gives the repository app its own identity and data. Installing it alongside a local app creates a new installation. The same applies if the repository address or branch changes. The optional Core integration from the local distribution is separate and is not installed here.
+Home Assistant gives the repository app its own identity and data. Installing it alongside a local app creates a new installation. The same applies if the repository address or branch changes. Companion is a separate optional integration.
 
 1. Save drafts, back up the existing app and data, and record controller settings, presets, offsets and group membership. Keep the old installation.
-2. Stop the old copy and disable its automatic start. Both apps need local port 8876. Pause automations using the older optional Core integration because it connects to that same port.
+2. Stop the old copy and disable its automatic start. Both apps need local port 8876. Pause automations using SpinFX Companion because it connects to that same port.
 3. Start the new copy, set up the outputs again and choose its new player in Music Assistant. Check one light before enabling other outputs.
 4. To return to the previous installation, stop the new copy, disable its automatic start and restart the old one. Restore the original group, verify the lights, then restore your original startup and automation settings.
 
@@ -137,7 +192,7 @@ The lights need audio samples. A media player's song title, volume and position 
 
 1. If you have an existing Sendspin group after an in-place upgrade, start at step 5. When switching between separate installations, stop the old sender first.
 2. Enable Sendspin and give the new player a recognisable name. If there is just one Music Assistant server, leave the address empty for local IPv4 discovery. Otherwise use the server's Sendspin address, usually `ws://<host>:8927/sendspin`. Avoid URLs containing passwords, query strings or tokens.
-3. Check **Settings → Players** in Music Assistant. Fresh installations create a persistent receiver identity. An in-place update keeps the existing player. Identify the new player by its name and connection state. On a trusted home LAN, use **Connect unpaired** if prompted. This build supports guest playback and metadata. It does not provide a pairing-code UI or advertise the microphone to the server.
+3. Check **Settings → Players** in Music Assistant. Fresh installations create a persistent receiver identity. An in-place update keeps the existing player. Identify the new player by its name and connection state. On a trusted home LAN, use **Connect unpaired** if prompted. The player accepts guest playback and optional timing signals. It does not provide a pairing-code UI or advertise the microphone to the server.
 4. Choose a compatible group, or create one with your speakers and the SpinFX player. Remove any previous lighting receiver from that group. Start a track through the group. If two entries have similar names, temporarily rename the new one.
 5. Look for active Sendspin audio and moving input levels. An idle connection is normal between tracks. Start the lights at modest brightness and compare them with a clear beat. Start visual offset at zero. Positive values delay the lights and negative values move them earlier. Try 10–20 ms steps. Excessively early offsets exhaust the audio buffer and can cause drops.
 
@@ -185,8 +240,6 @@ The command only feeds the light analyser. Use a real-time PCM split from your p
 
 ## Feedback and licence
 
-Use **Feedback** or [open a form](https://github.com/Him-696/SpinFX/issues/new/choose). Review your notes before sharing. Reports are public. Never post a backup, full diagnostics, personal addresses or pairing codes.
+Select **Feedback** in SpinFX or [open a GitHub issue](https://github.com/Him-696/SpinFX/issues/new/choose). Include the SpinFX version, host architecture, audio route, output type, effect and steps to reproduce. Remove private details from screenshots and logs. Keep backups and pairing codes private.
 
-[LedFx](https://github.com/LedFx/LedFx) inspired SpinFX. Thank you to A. Hodges and the LedFx community for showing how much music you can bring out of a strip of lights. SpinFX has its own lighting engine and runs independently.
-
-SpinFX is distributed under the GNU General Public License version 3. The repository includes LICENSE.txt and spinfx/NOTICE.md with project, ToothSpin and font credits.
+SpinFX is distributed under the GNU General Public License version 3. See the [licence](https://github.com/Him-696/SpinFX/blob/main/LICENSE.txt) and [credits](https://github.com/Him-696/SpinFX/blob/main/spinfx/NOTICE.md) for LedFx, ToothSpin, WLED and the bundled fonts.

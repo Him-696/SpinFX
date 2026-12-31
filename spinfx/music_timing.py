@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from heapq import heapify, heappop, heappush
 from itertools import count
+from collections import Counter
 
 _EPOCHS = count(1)
 _MAX_PENDING = 2048
@@ -15,6 +16,20 @@ _LATE_US = 100_000
 # The slowest Creator monitor is 6 Hz. Let each layer observe a cue
 # for slightly longer than one monitor interval, deduplicated by timestamp.
 _VISIBLE_US = 200_000
+_PERIODIC = ("spectrum", "loudness")
+_EXPIRY_US = {"beat": 2_500_000, "bar": 12_000_000, "peak": 5_000_000,
+              "spectrum": 155_000, "loudness": 155_000}
+
+
+def visualizer_request():
+    # Kept lazy so a desktop installation without the optional receiver
+    # continues to support local audio. The v1 downbeat is a flag on a beat.
+    from aiosendspin.models.visualizer import VisualizerSpectrum, VisualizerStatePayload
+
+    return VisualizerStatePayload(
+        types=["beat", "peak", "spectrum", "loudness"], rate_max=30,
+        spectrum=VisualizerSpectrum(n_disp_bins=16, scale="log", f_min=28, f_max=16500),
+    )
 
 
 class MusicTiming:
@@ -38,6 +53,7 @@ class MusicTiming:
         self.pending = [p for p in self.pending if from_us is not None and p[0] < from_us]
         heapify(self.pending)
         self.queued = {p[:2] for p in self.pending}
+        self.pending_types = Counter(p[1] for p in self.pending)
         self.last = {}
         self.snapshot = None
 
@@ -45,18 +61,26 @@ class MusicTiming:
         # New types govern incoming messages only. Cues decoded under
         # the previous format still belong to the playout timeline.
         types = [k for k in ("peak", "beat") if k in fmt.types]
-        if "beat" in types and fmt.tracks_downbeats:
+        if "beat" in types and getattr(fmt, "tracks_downbeats", False):
             types.append("bar")
+        types.extend(k for k in _PERIODIC if k in fmt.types)
         self.types = tuple(types)
 
     def receive(self, frames):
         for frame in frames:
-            if frame.is_downbeat is not None:
+            if getattr(frame, "is_downbeat", None) is not None:
                 self._put(frame.timestamp_us, "beat", 1.0)
                 if frame.is_downbeat:
                     self._put(frame.timestamp_us, "bar", 1.0)
-            elif frame.peak_strength is not None:
+            elif getattr(frame, "peak_strength", None) is not None:
                 self._put(frame.timestamp_us, "peak", frame.peak_strength / 255.0)
+            elif getattr(frame, "loudness", None) is not None:
+                self._put(frame.timestamp_us, "loudness", frame.loudness / 65535.0)
+            elif getattr(frame, "spectrum", None) is not None and len(frame.spectrum) == 16:
+                # Same uint16 dB scale as loudness. Never use malformed or
+                # differently sized bins as if they were SpinFX's 16 bands.
+                self._put(frame.timestamp_us, "spectrum",
+                          tuple(v / 65535.0 for v in frame.spectrum))
 
     def _put(self, stamp, kind, strength):
         key = (stamp, kind)
@@ -71,6 +95,7 @@ class MusicTiming:
             self.totals["dropped"] += 1
             return
         self.queued.add(key)
+        self.pending_types[kind] += 1
         heappush(self.pending, (stamp, kind, strength))
 
     def play(self, timestamp):
@@ -85,26 +110,29 @@ class MusicTiming:
         while self.pending and self.pending[0][0] <= timestamp:
             stamp, kind, strength = heappop(self.pending)
             self.queued.remove((stamp, kind))
+            self.pending_types[kind] -= 1
             if timestamp - stamp > _LATE_US:
                 self.totals["late"] += 1
                 continue
             self.last[kind] = (stamp, strength)
-            self.totals[kind + "s"] += 1
+            if kind not in _PERIODIC:
+                self.totals[kind + "s"] += 1
         # A capability announcement is not evidence of a schedule. A server
         # may advertise bars and send only regular beats for this recording.
         # Keep a little longer between first beats of a bar or transients.
         def observed(kind):
-            ttl = {"beat": 2_500_000, "bar": 12_000_000, "peak": 5_000_000}[kind]
+            ttl = _EXPIRY_US[kind]
             if kind not in self.types:
-                ttl = _VISIBLE_US
+                ttl = min(ttl, _VISIBLE_US)
             return ((kind in self.last and 0 <= timestamp - self.last[kind][0] <= ttl)
-                    or any(p[1] == kind for p in self.pending))
+                    or (kind not in _PERIODIC and self.pending_types[kind] > 0))
 
-        available = tuple(k for k in ("peak", "beat", "bar") if observed(k))
+        available = tuple(k for k in ("peak", "beat", "bar", *_PERIODIC) if observed(k))
         if "bar" in available and "beat" not in available:
             available = tuple(k for k in available if k != "bar")
         self.snapshot = dict(
             epoch=self.epoch,
+            playhead=timestamp,
             available=available,
             **{k: v for k, v in self.last.items()
                if k in available and 0 <= timestamp - v[0] <= _VISIBLE_US},
@@ -119,7 +147,8 @@ class MusicTiming:
         elif not available:
             mode = "No markers · local hits only"
         else:
-            labels = {"beat": "Beats", "bar": "Bar starts", "peak": "Peaks"}
+            labels = {"beat": "Beats", "bar": "Bar starts", "peak": "Peaks",
+                      "spectrum": "Spectrum", "loudness": "Loudness"}
             mode = " + ".join(labels[k] for k in available)
         return dict(enabled=self.enabled, mode=mode, available=available, **self.totals)
 

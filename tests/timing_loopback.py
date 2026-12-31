@@ -20,6 +20,8 @@ from aiosendspin.server import SendspinServer, AudioFormat
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "spinfx"))
 from receivers import Receivers
+from dsp import Analyser
+from music_signals import Rhythm
 
 
 async def wait_for(test):
@@ -111,6 +113,33 @@ async def exercise(scheduled, bars):
                 offered = {k for _, _, m in delivered if m for k in m["available"]}
                 assert ("beat" in offered) == scheduled and ("bar" in offered) == (bars and scheduled)
                 assert marks["peaks"] > 0
+                # Run every delivered window through the same feature merge as
+                # the output thread. All measurements come from the real v1
+                # negotiated SDK stream on loopback, including periodic data.
+                assert {"spectrum", "loudness"} <= offered
+                detector, analyser = Rhythm(), Analyser()
+                frames = []
+                for samples, stamp, (_, rate, cues) in zip(played, playheads, delivered, strict=True):
+                    analyser.accept(samples, rate)
+                    audio = analyser.read(analyser.last, len(samples) / rate)
+                    audio["markers"] = cues
+                    frames.append(detector.update(audio, stamp * 1e-6)["music"])
+                sources = {k for f in frames for k, v in f["source"].items() if v == "Sendspin"}
+                remote = {"spectrum", "loudness", "transient"}
+                if scheduled:
+                    remote.add("beat")
+                    if bars:
+                        remote.add("downbeat")
+                assert sources == remote, (sources, remote)
+                for kind in ("spectrum", "loudness"):
+                    values = [f[kind] for f in frames if f["source"][kind] == "Sendspin"]
+                    assert len(values) > 20
+                    if kind == "spectrum":
+                        assert all(len(v) == 16 for v in values)
+                    assert np.max(values) > .15 and np.min(values) >= 0 and np.max(values) <= 1
+                for key in remote - {"spectrum", "loudness"}:
+                    assert any(f[key] > 0 and f["source"][key] == "Sendspin" for f in frames), key
+                print("Verified live Sendspin inputs", sorted(sources))
                 # The live scheduler intentionally drops overdue PCM hops. On
                 # a busy runner a missing beat is acceptable only if no audio
                 # block was delivered in the entire 100 ms timing window.

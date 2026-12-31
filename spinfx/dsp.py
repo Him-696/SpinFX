@@ -417,6 +417,7 @@ class Analyser:
         s = self.smooth.copy()
         return dict(
             spectrum=s,
+            rms=float(rms) if audible else 0.0,
             focus_lanes=(
                 _LaneCounts(freq, rate / len(data)) if audible else (0, 0, 0, 0)
             ),

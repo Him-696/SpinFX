@@ -21,13 +21,13 @@ from audio_input import _server_url
 from bluetooth_bridge import BluetoothBridge
 from receivers import Receivers, TOOTHSPIN_NAME
 from dsp import KEYS
-import composer, govee, companion
+import composer, govee, companion, live_show
 from discovery import discover_addresses
 from retired import RETIRED
 import collection
 from latency import Latency
 
-VERSION = "1.4.0"
+VERSION = "1.5.0-beta.1"
 ROOT = Path(__file__).parent / "studio"
 NAMES = {e["id"]: e["name"] for e in EFFECTS}
 PRESET_KEYS = (
@@ -312,6 +312,27 @@ class SpinFX:
                 return reply(dict(active=val))
         raise web.HTTPNotFound()
 
+    async def audio_sync(self, r):
+        """Arm sound data only for a saved, reserved WLED. Never persist it."""
+        body = await r.json()
+        require(type(body) is dict and set(body) == {"active", "revision"}
+                and type(body["active"]) is bool and type(body["revision"]) is int,
+                "Check the Audio Sync request.")
+        async with self.lock:
+            room = self.engine.rooms.get(r.match_info["id"])
+            if room is None:
+                raise web.HTTPNotFound(text="Unknown output.")
+            if body["active"]:
+                if body["revision"] != self.cfg["revision"]:
+                    raise web.HTTPConflict(text="The project changed. Reload before starting Audio Sync.")
+                o = room.o
+                require(o["native"] and not o["enabled"] and o["protocol"] == "wled",
+                        "Reserve this WLED controller first.")
+                room.audio_sync.start(local(o["host"]))
+            else:
+                room.audio_sync.stop()
+            return reply(room.audio_sync.status())
+
     async def check(self, r):
         ip = local((await r.json())["host"])
         start = time.monotonic()
@@ -346,6 +367,38 @@ class SpinFX:
             return reply(dict(hosts=await discover_addresses()))
         except OSError:
             return reply(dict(hosts=[]))
+
+    async def performance(self,r):
+        payload=await r.json()
+        async with self.lock:
+            room=self.engine.rooms.get(r.match_info['id'])
+            require(room is not None, 'Select a saved output.')
+            action=payload['action']
+            if action=='stop':
+                room.show=None
+                return reply(dict(active=False))
+            require(type(payload.get('revision')) is int, 'Check the project revision.')
+            if self.cfg['revision']!=payload.get('revision'):
+                raise web.HTTPConflict(text='Settings changed. Reload the page first.')
+            require(room.o['enabled'] and not room.o['native'] and room.o['protocol']=='wled',
+                    'Start a WLED direct output first, or use Preview.')
+            if action=='start':
+                show=live_show.create(room.o,payload['show'],self.cfg['presets'],STARTERS,PRESET_KEYS)
+                require(room.show is None, 'End the previous show first.')
+                room.show=show
+            else:
+                show=room.show
+                require(show is not None, 'Start a show first.')
+                if action=='fade':
+                    pos=payload['mix']
+                    require(show.mode=='manual' and type(pos) is int and 0<=pos<=100, 'Check slider.')
+                    show.target=pos/100
+                elif action=='next':
+                    require(show.mode!='manual','Select a playlist first.')
+                    show.requested=True
+                else:
+                    raise ValueError('Unknown performance action.')
+            return reply(dict(active=True,status=show.status()))
 
     async def monitor(self, r):
         require(len(self.clients) < 8, "Too many active previews.")
@@ -386,10 +439,28 @@ class SpinFX:
                     self.tab_owner = ws
                     self.engine.tab = (time.monotonic(), np.clip(x, 0, 1))
                     continue
+                if "fade" in d or "next" in d:
+                    show=ctx.get('show')
+                    if show and d.get("preview_id")==ctx.get("preview_id"):
+                        if "fade" in d and type(d["fade"])==int and 0<=d["fade"]<=100:
+                            show.target=d["fade"]/100
+                        if d.get("next") is True and show.mode!="manual":
+                            show.requested=True
+                    continue
                 # Drafts only reach this socket. There is no physical output on this path.
                 opt = {**d["output"], "enabled": False, "host": ""}
+                look = Look(opt)
+                preview_show = None
+                if d.get("show"):
+                    try:
+                        preview_show = live_show.create(
+                            opt, d["show"], self.cfg["presets"], STARTERS, PRESET_KEYS)
+                    except (ValueError, KeyError, TypeError):
+                        # A preset can disappear in another tab. Keep tab audio running.
+                        await ws.send_json(dict(preview_issue="Check the looks in your set. A preset may have changed.",
+                                                preview_id=int(d.get("preview_id", 0))))
                 ctx.update(
-                    look=Look(opt),
+                    look=look, show=preview_show,
                     compact=d.get("compact") is True,
                     preview_id=int(d.get("preview_id", 0)),
                     last=time.monotonic() - 0.04,
@@ -425,23 +496,30 @@ class SpinFX:
             ctx["onset"] = last
         look.master = self.cfg["analysis"]["master"] * 0.01
         limit = self.cfg["analysis"]["monitor_pixels"]
-        if compact:
+        original = self.engine.rooms.get(look.o["id"])
+        # While Live monitors the real sender there is no visible second deck.
+        # Skip its renderer, but leave ordinary Studio draft previews independent.
+        monitoring = ctx.get("show") and original and original.show is not None
+        if compact or monitoring:
             look.mixed = audio
             rgb = np.empty((0, 3), dtype=np.uint8)
         else:
-            rgb = view(look.render(a, dt, preview=True))
+            show=ctx.get('show')
+            if show:
+                rgb=view(show.render(a,dt,look.o,look.master,preview=True))
+                look.mixed=show.mixed
+            else:
+                rgb = view(look.render(a, dt, preview=True))
         ambient = None
         if not compact and look.o.get("protocol") == "govee":
             ambient = list(map(int, govee.representative(rgb)))
         if look.o["rows"] == 1 and len(rgb) > limit:
             rgb = rgb[np.linspace(0, len(rgb) - 1, limit).astype(int)]
-        original = self.engine.rooms.get(look.o["id"])
         wire = original.previous if original else None
         tx = None
         if wire is not None and original.last is not None and t - original.last < 0.35:
-            tx = base64.b64encode(
-                view(wire)[:: max(1, len(wire) // 240)].tobytes()
-            ).decode()
+            stride = 1 if original.o["rows"] > 1 else max(1, len(wire) // 240)
+            tx = base64.b64encode(view(wire)[::stride].tobytes()).decode()
         if original and original.o.get("protocol") == "govee":
             color = original.status(t).get("last_rgb")
             tx = base64.b64encode(bytes(color)).decode() if color is not None else None
@@ -454,15 +532,18 @@ class SpinFX:
             )
         return dict(
             compact=compact,
+            performance=ctx['show'].status() if ctx.get('show') else None,
             ambient=ambient,
             preview_id=ctx.get("preview_id", 0),
             pixels=base64.b64encode(rgb.tobytes()).decode(),
             tx=tx,
+            tx_rows=original.o["rows"] if original else 1,
             rows=look.o["rows"],
             bands=[round(float(look.mixed[k]), 3) for k in KEYS],
             tuned=[round(float(look.mixed[k]), 3) for k in KEYS],
             spectrum=np.round(look.mixed["spectrum"], 3).tolist(),
             pitch=round(float(look.mixed.get("pitch", 0)), 1),
+            music=audio.get("music"),
             input=[round(audio[k], 3) for k in KEYS],
             audio=status,
             outputs=self.live_outputs(),
@@ -518,6 +599,7 @@ def application(studio, ingress=False):
         target = r.match_info.get("asset", "index.html")
         if target not in (
             "index.html",
+            "live.js", "live.css", "advanced-nav.css", "pixelmap.js", "pixelmap.css", "cli.js",
             "studio.css",
             "studio.js",
             "plex-regular.woff2", "plex-bold.woff2", "barlow-bold.woff2",
@@ -548,12 +630,14 @@ def application(studio, ingress=False):
             web.get("/{asset}", asset),
             web.get("/api/state", studio.state),
             web.post("/api/save", studio.save),
+            web.post("/api/performance/{id}",studio.performance),
             web.get("/api/bluetooth", studio.bluetooth_control),
             web.post("/api/bluetooth", studio.bluetooth_control),
             web.get("/api/info", studio.info),
             web.get("/api/monitor", studio.monitor),
             web.get("/api/outputs", studio.outputs),
             web.put("/api/outputs/{id}", studio.enable),
+            web.put("/api/outputs/{id}/audio-sync", studio.audio_sync),
             web.get("/api/timing", studio.timing),
             web.post("/api/check", studio.check),
             web.post("/api/wled-inspect", controller_report),

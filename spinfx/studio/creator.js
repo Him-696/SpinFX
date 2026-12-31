@@ -1,7 +1,7 @@
 'use strict';
 (() => {
   const copy = x => JSON.parse(JSON.stringify(x));
-  const band = {kick:'var(--kick)',bass:'var(--bass)',mids:'var(--mids)',treble:'var(--treble)',low:'var(--signal)',all:'var(--white)'};
+  const band = {kick:'var(--kick)',bass:'var(--bass)',mids:'var(--mids)',treble:'var(--treble)',low:'var(--signal)',loudness:'#fa92c3',spectral:'var(--signal)',all:'var(--white)'};
   const slots = ['first','second','third','fourth','fifth'];
   const paths = {
     beam:'M3 13h22M10 9h16M18 5h7l5 4-5 4',
@@ -62,8 +62,8 @@
     const cueHints={
       hit:'A sudden rise starts the animation. A sustained note fires just once.',
       level:'Movement follows the current volume. Try this for voices and sustained notes.',
-      beat:'Launch on each beat in the track’s Sendspin schedule. Try All sound so a quiet kick doesn’t hide a beat.',
-      bar:'Launch on marked first beats of bars. The server must supply bar starts. SpinFX never counts off groups of four.',
+      beat:'Launch on a Sendspin beat or a locally detected pulse. Try All sound so a quiet kick doesn’t hide a beat.',
+      bar:'Use the first beat of a bar. With no markers, local timing estimates 4/4 after a steady pulse. Strict requires bar markers.',
       peak:'React to sharp sounds such as a snare or a handclap, even between beats.'
     };
     let lastTiming;
@@ -74,7 +74,7 @@
       const ready=lastTiming?.available?.includes(type);
       let text=ready?'Receiving '+({bar:'bar starts',beat:'beats',peak:'transients'})[type]+'. The selected sound still has to reach Threshold.':
           (lastTiming?.enabled?'No '+({bar:'bar starts',beat:'beats',peak:'transients'})[type]+' on this input. ':'Sendspin music timing is off. ')+
-          (strict?'This layer stays dark.':'This layer follows local hits.');
+          (strict?'This layer stays dark.':type==='bar'?'Waiting for a steady beat to estimate 4/4.':type==='beat'?'Using locally detected beats.':'Using locally detected transients.');
       if(target.textContent!==text)target.textContent=text;
     }
     const usable=name=>name.trim()&&!['__proto__','prototype','constructor'].includes(name.trim())&&!/[\p{C}\p{Z}]/u.test(name.replace(/ /g,''));
@@ -276,7 +276,8 @@
       }else if(tab==='Sound'){
         const trigger=l.trigger.split('_')[0],strict=l.trigger.endsWith('_strict');
         const triggers=Object.fromEntries(Object.entries(options.trigger).filter(([k])=>!k.endsWith('_strict')));
-        html=title('Listen to')+grid('source','cr-sources')+title('Trigger')+opts('trigger',triggers,trigger,'cr-two')+
+        html=title('Listen to')+grid('source','cr-sources')+
+          (l.source==='spectral'?hint('Higher notes raise this value. Choose Follow level to track the balance of all 16 bands.'):l.source==='loudness'?hint('Follow overall loudness. The Live page shows whether the level is local or comes from Sendspin.'):'')+title('Trigger')+opts('trigger',triggers,trigger,'cr-two')+
           hint(cueHints[trigger])+
           (['peak','beat','bar'].includes(trigger)?
             title('When timing is missing')+opts('missing',{hit:'Follow local hits',strict:'Stay dark'},strict?'strict':'hit','cr-two')+
