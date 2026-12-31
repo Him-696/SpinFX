@@ -4,7 +4,9 @@
 2. Match the app version in the manifest and runtime. Start the [app changelog](../spinfx/CHANGELOG.md) with a level-two heading containing just the version. Use a tag prefixed with `v` on the tested commit. Mark beta and candidate builds as pre-releases.
 3. Use the outline below. Delete empty sections. Name the control or screen, explain what changed for users and put breaking changes before routine updates. Distinguish simulations from physical tests.
 4. Build downloads from the tagged source. Check for personal settings and private files, test the ZIP and generate SHA256SUMS.txt. Attach the files to **Releases**. Check each download link and digest and update the [release index](../README.md#releases-and-downloads).
-5. Check the Home Assistant update workflow on each supported branch. Publishing a GitHub release alone does not update an installed app.
+5. For every major release, update **both** existing Home Assistant app repositories in the same release operation. Keep the original slug and branch names. Put the same tested `spinfx/` directory, including the new version and upgrade notes, on `main` (1.3 users) and `candidate-1.4.0` (1.4 users). Preserve each branch's other files. The Supervisor reads each branch directly.
+6. Verify **Home Assistant update checks** on both branches before publishing. On release, the read-only check compares both feeds with the tagged app and tests the update from each earlier version. A missing branch, conflicting version or different build needs human review. Correct the delivery before announcing the update, then rerun the check.
+7. Use the upgrade link in the notes and explain any required backup. Marketplace distributes **SpinFX Companion** separately. Validate Companion changes before publishing its matching integration release. Name supported app versions, including any beta suffix, and avoid suggesting a second repository install.
 
 ## Release outline
 

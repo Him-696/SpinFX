@@ -3,9 +3,11 @@ name: Home Assistant update checks
 on:
   push:
     branches: [main, candidate-1.4.0]
-    paths: ['spinfx/**', 'blueprints/automation/spinfx_updates.yaml', '.github/scripts/ha_updates.py', '.github/workflows/ha-updates.yml']
+    paths: ['spinfx/**', 'blueprints/automation/spinfx_updates.yaml', '.github/scripts/*.py', '.github/workflows/ha-updates.yml']
   pull_request:
-    paths: ['spinfx/**', 'blueprints/automation/spinfx_updates.yaml', '.github/scripts/ha_updates.py', '.github/workflows/ha-updates.yml']
+    paths: ['spinfx/**', 'blueprints/automation/spinfx_updates.yaml', '.github/scripts/*.py', '.github/workflows/ha-updates.yml']
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -28,8 +30,17 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.14"
-      - run: python -m pip install --quiet "homeassistant==${{ matrix.core }}"
-      - name: Check app version, release notes and notification behaviour
+      - name: Install Core and its matching Supervisor client
+        run: |
+          python -m pip install --quiet "homeassistant==${{ matrix.core }}"
+          python - <<'PY'
+          import homeassistant, json, pathlib, subprocess, sys
+          manifest = pathlib.Path(homeassistant.__file__).parent / "components/hassio/manifest.json"
+          subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", *json.loads(manifest.read_text())["requirements"]], check=True)
+          PY
+      - name: Test for missed branches and mismatched releases
+        run: python .github/scripts/test_release_channels.py
+      - name: Check both app feeds, Supervisor release notes and notifications
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
           TARGET_BRANCH: ${{ github.base_ref || github.ref_name }}

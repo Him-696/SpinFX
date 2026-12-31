@@ -7,7 +7,10 @@ import re
 import shutil
 import subprocess
 import tempfile
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
+
+from release_channels import check_channels
 
 from aiohttp import ThreadedResolver
 from awesomeversion import AwesomeVersion
@@ -15,6 +18,7 @@ import yaml
 
 from homeassistant import bootstrap, loader
 from homeassistant.components import persistent_notification as bell
+from homeassistant.components.hassio.update import ENTITY_DESCRIPTION, SupervisorAddonUpdateEntity
 from homeassistant.components.update import UpdateEntity
 from homeassistant.core import HomeAssistant
 
@@ -46,7 +50,7 @@ def check_versions():
         previous = yaml.safe_load(git("show", base + ":spinfx/config.yaml"))["version"]
         changed = git("diff", "--name-only", base, "HEAD", "--", "spinfx/").splitlines()
         runtime = [p for p in changed if not p.lower().endswith(".md")]
-        if previous != version or (runtime and os.getenv("TARGET_BRANCH") == "main"):
+        if previous != version or (runtime and os.getenv("TARGET_BRANCH") in {"main", "candidate-1.4.0"}):
             assert AwesomeVersion(version) > AwesomeVersion(previous), (
                 f"Home Assistant needs a newer app version than {previous} for these changes"
             )
@@ -137,6 +141,35 @@ async def exercise(hass, _adapters):
     assert not await settle()
     print("Skip, installation, outage, progress, recovery, dismissal and manual run passed.")
 
+    # Use Core's actual Supervisor entity. Only the installed app and store
+    # snapshot are simulated. No real Supervisor, devices or installs are touched.
+    version = yaml.safe_load((ROOT / "spinfx/config.yaml").read_text())["version"]
+    changes = (ROOT / "spinfx/CHANGELOG.md").read_text()
+    older = re.findall(r"^## (.+)$", changes, re.MULTILINE)[1:]
+    assert {"1.3.0", "1.4.0"}.issubset(older)
+    for previous in older:
+        slug = "testrepo_spinfx"
+        row = SimpleNamespace(slug=slug, name="SpinFX", version=previous, version_latest=version)
+        data = SimpleNamespace(addon=row, auto_update=False)
+        coordinator = SimpleNamespace(data=SimpleNamespace(addons={slug: data}),
+                                      get_changelog=AsyncMock(return_value=changes),
+                                      last_update_success=True)
+        entity = SupervisorAddonUpdateEntity(coordinator, ENTITY_DESCRIPTION, data)
+        assert entity.state == "on", (previous, version, entity.state)
+        filtered = await entity.async_release_notes()
+        assert filtered and filtered.startswith(f"## {version}\n"), filtered
+        assert re.findall(r"^## (.+)$", filtered, re.MULTILINE) == [version, *older[:older.index(previous)]]
+        set_update(APP, entity.latest_version, entity.installed_version, state=entity.state)
+        notices = await settle()
+        assert list(notices) == [app_id], notices
+        assert previous in notices[app_id]["message"] and version in notices[app_id]["title"]
+        assert "(/config/updates)" in notices[app_id]["message"]
+        row.version = version
+        assert entity.state == "off"
+        set_update(APP, entity.latest_version, entity.installed_version, state=entity.state)
+        assert not await settle()
+        print(f"Supervisor {previous} -> {version}: available, correct notes, one optional notice, cleared on install.")
+
 
 async def main():
     with tempfile.TemporaryDirectory() as tmp:
@@ -152,4 +185,5 @@ async def main():
 
 if __name__ == "__main__":
     check_versions()
+    check_channels()
     asyncio.run(main())
