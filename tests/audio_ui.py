@@ -39,14 +39,23 @@ with isolated_studio() as (url, _), sync_playwright() as p:
     expect(switch).to_have_attribute("aria-checked", "false")
     wait = page.get_by_text
     # Open each built-in setup guide without following any external links.
-    page.click("#cxGuide > summary")
+    page.click("#cxAudioGuide")
     guides = page.locator("#cxChoices [data-cx]")
     assert guides.count() == 14
     for guide in guides.all():
         guide.click()
         expect(guide).to_have_attribute("aria-pressed", "true")
         expect(page.locator("#cxSteps")).to_be_visible()
-    page.click("#cxGuide > summary")
+    page.click("[data-page=audio]")
+    for key in ["sendspin","btTitle","share","udp","cxAnalysis"]:
+        page.click(f".cxIndex [data-cx-jump={key}]")
+        expect(page.locator("#"+key)).to_be_focused()
+    expect(page.locator("#analyserSettings")).to_be_visible()
+    page.click("#cxAnalysis")
+    page.click("[data-cx-guide=bluetooth]")
+    expect(page.locator("[data-cx=bluetooth]")).to_have_attribute("aria-pressed","true")
+    page.click(".cxShortcuts [data-cx-jump=btTitle]")
+    expect(page.locator("#btTitle")).to_be_focused()
 
     # Do not open a microphone or a PCM socket. Verify the form state, reject
     # an incomplete local sender, then close the unused routes before saving.
@@ -91,8 +100,15 @@ with isolated_studio() as (url, _), sync_playwright() as p:
     page.click("#btSet")
     wait("Lights-only offset saved").wait_for()
     assert state()["audio"]["toothspin_offset_ms"] == -90
-    page.click("#saveAudio")
-    wait("Audio settings saved").wait_for()
+    # Global saving must neither reject nor commit an unfinished player offset.
+    for pos, value in enumerate(("", "245")):
+        page.fill("#btOffset", value)
+        page.fill("#player", "Draft main" if pos else "Temporary")
+        with page.expect_response(lambda r: r.request.method == "POST" and r.ok):
+            page.click("#saveAudio")
+        wait("Audio settings saved").wait_for()
+        assert state()["audio"]["toothspin_offset_ms"] == -90
+        expect(page.locator("#btOffset")).to_have_value(value)
     assert state()["audio"]["toothspin"] and state()["audio"]["name"] == "Draft main"
     assert ini["outputs"] == state()["outputs"]
     audio()

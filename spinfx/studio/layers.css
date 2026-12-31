@@ -1,0 +1,106 @@
+/* Per-look after-effects. Keep the switches at one edge and the two
+   primary controls on the same baseline, even in the narrow inspector. */
+#layerPanel {container:layers / inline-size;min-width:0}
+#layerPanel #layerNote,#layerPanel #fxMaskNote {
+  font-size:13px;line-height:1.45;margin:0 0 12px
+}
+#quickLayers {display:grid;gap:9px;min-width:0;grid-template-columns:minmax(0,1fr)}
+#quickLayers .fxLayer {
+  background:var(--carbon);border:1px solid var(--rule);border-radius:9px;
+  padding:6px 13px 12px;min-width:0;scroll-margin:15px
+}
+#quickLayers .fxLayer.enabled {border-color:var(--signal-line)}
+#quickLayers .fxLayer.mutedLayer {border-color:var(--kick)}
+#quickLayers .fxLayerHead {position:relative;display:grid;grid-template-columns:24px 1fr auto;min-height:44px;gap:10px;align-items:center}
+#quickLayers .fxLayerHead svg {
+  width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.65;
+  stroke-linecap:round;stroke-linejoin:round;color:var(--muted)
+}
+#quickLayers .enabled .fxLayerHead svg {color:var(--signal)}
+#quickLayers .fxLayerHead strong {font-size:15px;font-weight:700;line-height:1.25;color:var(--white)}
+#quickLayers button,#layerPanel .fxActions button {min-height:44px;min-width:0;touch-action:manipulation;font-size:13px}
+#quickLayers .fxPower {
+  display:inline-flex;gap:8px;align-items:center;justify-content:flex-end;
+  padding:6px 2px;min-width:72px;background:transparent;border:0;color:var(--muted);font-weight:700
+}
+/* The complete name and icon are part of the single switch target. */
+#quickLayers .fxPower {position:static}
+#quickLayers .fxPower::before {position:absolute;inset:0;content:''}
+#quickLayers .fxPower[aria-pressed=true] {color:var(--signal)}
+#quickLayers .fxPower:hover {color:var(--white)}
+#quickLayers .fxTrack {
+  display:inline-flex;align-items:center;background:var(--stroke);border:1px solid var(--highlight);
+  width:38px;height:22px;border-radius:13px;padding:3px;box-sizing:border-box
+}
+#quickLayers .fxTrack::after {
+  content:'';display:block;width:14px;height:14px;background:var(--white);border-radius:50%
+}
+#quickLayers .enabled .fxTrack {background:var(--signal);border-color:var(--signal)}
+#quickLayers .enabled .fxTrack::after {transform:translateX(16px);background:var(--black)}
+#quickLayers .fxLayer small {display:block;font-size:13px;line-height:1.4;color:var(--muted);margin:0;overflow-wrap:anywhere}
+#quickLayers .fxLayer>small {margin-left:34px}
+#quickLayers .mutedLayer>small {color:var(--kick);font-weight:700}
+#quickLayers .fxTools {margin-top:12px}
+#quickLayers .fxParameters {display:grid;grid-template-columns:minmax(150px,.86fr) minmax(0,1.14fr);gap:20px}
+#quickLayers label,#quickLayers output {font-size:13px;line-height:1.4;font-weight:700;color:var(--label);margin:0}
+#quickLayers output {text-align:right;color:var(--signal);font-variant-numeric:tabular-nums}
+#quickLayers .layerBlend {display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px}
+#quickLayers input[type=range] {min-width:0;width:100%;height:44px;margin:0;grid-column:1/-1}
+#quickLayers .fxChoice {display:grid;grid-template-columns:minmax(0,1fr);gap:3px;align-items:center}
+#quickLayers .choiceTrigger {width:100%;max-width:none;padding:8px 10px;background:var(--key)}
+#quickLayers .choiceTrigger:hover,#quickLayers .choiceTrigger[aria-expanded=true] {background:var(--rule)}
+#quickLayers .pickText {white-space:normal;line-height:1.3;overflow-wrap:anywhere}
+#quickLayers .fxLayerFoot {display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0 -8px;flex-wrap:wrap}
+#quickLayers .fxExpand {
+  display:inline-flex;align-items:center;gap:9px;border:0;background:transparent;color:var(--signal);
+  padding:4px 2px;font-size:13px;font-weight:700
+}
+#quickLayers .fxExpand .chevron {border-color:currentColor;width:7px;height:7px}
+#quickLayers .fxExpand[aria-expanded=true] .chevron {transform:rotate(225deg);margin-top:3px}
+#quickLayers .fxActivity {display:inline-flex;gap:8px;align-items:center;font-size:12px;color:var(--muted)}
+#quickLayers .layerMeter {display:block;width:56px;height:5px;background:var(--stroke);border-radius:3px;overflow:hidden}
+#quickLayers .layerMeter::before {content:'';display:block;height:100%;background:var(--signal);transform:scaleX(var(--level,0));transform-origin:left}
+#quickLayers .mutedLayer .fxActivity {visibility:hidden}
+#quickLayers .fxDetails {border-top:1px solid var(--rule);margin-top:8px}
+#quickLayers .fxDetailField {padding:12px 0;border-bottom:1px solid var(--rule)}
+#quickLayers .fxDetailField small {margin-top:4px}
+#quickLayers :is(.fxDetailHead,.fxDetailValue) {display:flex;justify-content:space-between;align-items:center;gap:6px}
+#quickLayers .fxDetailField .fxChoice {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#quickLayers .fxDetailField .choiceTrigger {max-width:230px;flex:1 1 160px}
+#quickLayers .fxDetailValue input {
+  background:var(--slate);border:1px solid var(--stroke);min-width:0;width:78px;
+  padding:6px;height:44px;text-align:right;font-weight:700;font-size:16px;border-radius:6px
+}
+#quickLayers .fxDetailValue span {min-width:18px;font-variant-numeric:tabular-nums;color:var(--label);font-size:13px}
+#quickLayers .fxDetailValue span:empty {visibility:hidden}
+#quickLayers .fxReset {margin-top:12px;width:100%;font-size:13px}
+#layerPanel .fxActions {display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 8px}
+#layerPanel .fxActions button {display:flex;margin:0;flex:1 1 158px;justify-content:center;padding:9px 8px;gap:7px;white-space:normal}
+#layerPanel #focusJump i:last-child {margin:0}
+#layerPanel .fxActions i {flex:none}
+#layerPanel .fxActions svg {width:16px;height:16px}
+@container layers (max-width:394px) {
+  #layerPanel #layerNote {min-height:2.9em}
+  #quickLayers .fxParameters {grid-template-columns:minmax(0,1fr);gap:10px}
+  #quickLayers .fxParameters .fxChoice {grid-template-columns:auto minmax(0,1fr);gap:16px}
+  #quickLayers .fxLayerFoot {margin-top:-4px}
+}
+@container layers (max-width:300px) {
+  #quickLayers .fxLayer {padding-inline:10px}
+  #quickLayers .fxLayerHead {gap:6px;grid-template-columns:20px minmax(0,1fr) auto}
+  #quickLayers .fxLayerHead svg {width:19px}
+  #quickLayers .fxLayerHead strong {font-size:14px}
+  #quickLayers .fxLayer>small {margin-left:0}
+  #quickLayers .fxTrack {width:36px}
+  #quickLayers .enabled .fxTrack::after {transform:translateX(14px)}
+  #quickLayers .fxActivity {font-size:0;gap:0}
+  #quickLayers .layerMeter {width:45px}
+}
+@media(prefers-reduced-motion:no-preference){
+  #quickLayers .fxTrack::after {transition:transform .13s ease}
+}
+@media(forced-colors:active){
+  #quickLayers .fxTrack::after {background:ButtonText}
+  #quickLayers .enabled .fxTrack {border-color:Highlight}
+  #quickLayers .enabled .fxTrack::after {background:Highlight}
+}

@@ -14,6 +14,11 @@
   const paintRange = window.spinRange;
   const clone = (x) => JSON.parse(JSON.stringify(x));
   const icons = {
+    windows:'M2 6h4v12H2zM10 6h4v12h-4zM18 6h4v12h-4z',
+    iris:'M5 5a10 10 0 1 0 14 14A10 10 0 0 0 5 5M3 8h13M12 2l6 11M21 8l-6 11M21 16H8M12 22 6 11M3 16 9 5',
+    stops:'M3 7h18v10H3zM7 7v10M12 7v10M16 7v10M19 7v10',
+    levels:'M4 20v-9m0-4V4m-2 3h4v4H2zM12 20v-4m0-4V4m-2 8h4v4h-4zM20 20V9m0-4V4m-2 1h4v4h-4z',
+    fine:'M3 15V9m3 9V6m3 7v-2m3 5V8m3 12V4m3 13V7m3 7v-4',
     pen:'M4 16L16 4a2.8 2.8 0 0 1 4 4L8 20l-5 1zM14 6l4 4M12 20h9',
     spark:'M9 3l1.6 6.4L17 11l-6.4 1.6L9 19l-1.6-6.4L1 11l6.4-1.6ZM19 3v5m-2.5-2.5h5M19 15v6m-3-3h6',
     bluetooth: 'M6 6l12 12-6 4V2l6 4L6 18',
@@ -263,66 +268,63 @@
     };
     click('resetAdvanced',async()=>{
       if(!await promptPreset('Reset all advanced settings?',
-        'Reset effect controls, after-effects, lit sections, gradient stops, colour processing, layout, trails, motion, sound and EQ in this draft. Keep Creator layers, band mix, five colours, brightness, hardware and saved presets.','Reset draft'))return;
+        'Reset this draft’s effect controls, movement inputs, lit sections, gradient stops, colour, layout, motion and sound processing. Keep Studio after-effects, dynamic palettes, the five colours, band mix, brightness, Creator layers and saved presets.','Reset draft'))return;
       const previous={id:active,effect:effect().id,changed,values:{}};
-      for(const k of resetKeys){previous.values[k]=clone(draft[k]);draft[k]=clone(meta.default[k]);}
-      if(effect().roles && previous.values.details?.order)
-        draft.details={...clone(customDefaults()),order:previous.values.details.order};
+      for(const k of resetKeys)previous.values[k]=clone(draft[k]);
+      replaceAdvanced(meta.default);
       advancedBefore=previous;
       $('advSearch').value='';resetDisplay();edit();editor();note('Advanced defaults loaded in the draft. Review before applying.');
     });
     click('restoreAdvanced',()=>{
       if(!advancedBefore||advancedBefore.id!==active||advancedBefore.effect!==effect().id)return;
-      Object.assign(draft,advancedBefore.values);
+      replaceAdvanced(advancedBefore.values);
       advancedBefore=null;changed=JSON.stringify(draft)!==JSON.stringify(chosen());
       resetDisplay();editor();push();note('Previous advanced settings restored');
     });
   }
 
   const customDefaults = () => meta.tuning.detail_defaults[draft.effect] || {};
-  const advGroups = () => {
-    const t = meta.tuning,
-      result = [];
-    const add = (id, name, items) => {
-      if (items.length) result.push({ id, name, items });
-    };
-    const controls = composed(draft) ? [] : t.details[draft.effect] || [];
-    add('details', effect().name, effect().roles ? controls.filter((field) => field.key !== 'order') : controls);
-    {
-      add('focus','Lit sections & glitter', t.focus);
-      result.push({ id: 'stops', name: 'Gradient editor', items: [] });
-      add(
-        'finish',
-        'Colour & balance',
-        t.finish.filter((s) => !['Layout', 'Trails'].includes(s.group)),
-      );
-      add(
-        'finish',
-        'Layout & trails',
-        t.finish.filter((s) => ['Layout', 'Trails'].includes(s.group)),
-      );
-      add('motion', 'Motion & modulation', t.motion);
-      add('style', 'Lens & texture', t.style);
-    }
-    {
-      add(
-        'sound',
-        'Sound & beats',
-        t.sound.filter((s) => !['Fine EQ', 'Equaliser'].includes(s.group)),
-      );
-      add(
-        'sound',
-        'Equaliser',
-        t.sound.filter((s) => s.group === 'Equaliser'),
-      );
-      add(
-        'sound',
-        '16-band EQ',
-        t.sound.filter((s) => s.group === 'Fine EQ'),
-      );
-    }
-    return result;
+  // Keep each field in a single editor. The legacy keys remain stable in presets.
+  const maskField = s => s.group==='Lit sections';
+  const motionField = s => s.group!=='Live colour';
+  const familyNames=['Pattern','Colour & movement','Sound response'];
+  const groupInfo={
+    'Lit sections': [0,'windows','Where light appears','Limit the base effect to part of each section. Narrow the width before adjusting the position or adding movement.'],
+    'Layout & trails': [0,'grid','Copies, blur & fades','Change how the pattern repeats, then shape its edges and the light left behind.'],
+    'Lens & texture': [0,'iris','Shape, tint & spacing','Bend the image, recolour shadows or cut a repeating pattern into the light. Start with one treatment at a time.'],
+    'Gradient editor': [1,'stops','Colour positions','Drag a colour stop or type its percentage. Add extra stops for shorter transitions between colours.'],
+    'Colour & balance': [1,'layers','Hue, background & RGB','Adjust the colour of the finished image. Set a background level to keep some light between hits.'],
+    'Motion & modulation': [1,'wave','Animation & sound links','Choose the animation speed, then link a signal to a control. Each of the four links can move a different part of the effect.'],
+    'Sound & beats': [2,'pulse','Attack, release & hits','Shape how this output responds to the music. Short attack catches fast notes. Longer release keeps a glow between them.'],
+    'Equaliser': [2,'levels','Four bands & crossovers','Decide where the bands meet and which notes stand out. Changes affect the lights on this output only.'],
+    '16-band EQ': [2,'fine','Individual frequencies','Fine-tune a narrow range. Try small changes around a sound you want to follow. The speakers stay unchanged.'],
   };
+  const advGroups = () => {
+    const t=meta.tuning, groups=[];
+    const add=(id,name,items)=>{if(items.length||id==='stops')groups.push({id,name,items});};
+    const controls=composed(draft)?[]:t.details[draft.effect]||[];
+    add('details', effect().name, effect().roles?controls.filter(s=>s.key!=='order'):controls);
+    const layout=s=>['Layout','Trails'].includes(s.group);
+    add('focus','Lit sections',t.focus.filter(maskField));
+    add('finish','Layout & trails',t.finish.filter(layout));
+    add('style','Lens & texture',t.style);
+    add('stops','Gradient editor',[]);
+    add('finish','Colour & balance',t.finish.filter(s=>!layout(s)));
+    add('motion','Motion & modulation',t.motion.filter(motionField));
+    add('sound','Sound & beats',t.sound.filter(s=>!['Fine EQ','Equaliser'].includes(s.group)));
+    add('sound','Equaliser',t.sound.filter(s=>s.group==='Equaliser'));
+    add('sound','16-band EQ',t.sound.filter(s=>s.group==='Fine EQ'));
+    return groups;
+  };
+  // Applying or undoing an Advanced reset must leave current Studio-only values intact.
+  function replaceAdvanced(values) {
+    const preserve={};
+    for(const [key,owns] of [['focus',maskField],['motion',motionField]]){
+      preserve[key]=Object.fromEntries(meta.tuning[key].filter(s=>!owns(s)).map(s=>[s.key,draft[key][s.key]]));
+    }
+    for(const key of resetKeys)draft[key]=clone(values[key]);
+    for(const key of ['focus','motion'])Object.assign(draft[key],preserve[key]);
+  }
   const fieldButton = (name, fn, cls) => {
     const b = node('button', name, cls);
     b.type = 'button';
@@ -416,7 +418,7 @@
     sheet.dataset.kind = el.id || 'control';
     txt('choiceTitle',opener.dataset.label);
     txt('choiceContext', palette ? 'COLOUR' :
-        el.id === 'geometry' ? 'PREVIEW ONLY' : el.id === 'target' || el.id === 'mode' || el.id.startsWith('stripEffect') ? 'OUTPUTS' : 'STUDIO');
+        el.id === 'geometry' ? 'PREVIEW ONLY' : el.id === 'target' || el.id === 'mode' || el.id.startsWith('stripEffect') ? 'OUTPUTS' : deep?'ADVANCED':'STUDIO');
     query.value = '';
     query.hidden = el.options.length < 7;
     query.placeholder = ({scheme:"Find a palette",geometry:"Find a layout"})[el.id] || "Search choices";
@@ -456,6 +458,10 @@
         } else fig.innerHTML = icon(value === 'auto' ? 'layers' : 'screen');
         btn.append(fig);
         words.append(node('small',layoutNames[value]));
+      } else if (el.id.startsWith('movement-')) {
+        const issue=movementStatus(value);
+        if (issue) words.append(node('small',issue));
+        else if (!directCode(value)) words.append(node('small','Includes mixed music signals'));
       } else if (el.id.startsWith('stripEffect')) {
         const effect = meta.effects.find(e=>e.id===value);
         if(effect?.description) words.append(node('small',effect.description));
@@ -521,6 +527,7 @@
     const k = s.key,
       el = node('div', null, 'parameter'),
       line = node('div', null, 'row spread');
+    el.dataset.field=k;
     const reset = fieldButton('↺', () => change(defaults[k]), 'tiny');
     reset.title = 'Reset ' + s.label;
     reset.setAttribute('aria-label', reset.title);
@@ -529,11 +536,17 @@
     const input = node(s.options ? 'select' : 'input');
     input.setAttribute('aria-label', s.group + ' · ' + s.label);
     const control = node('div', null, 'row value');
+    const stateLabel = isToggle ? node('span',null,'switchState') : null;
+    if(stateLabel)stateLabel.setAttribute('aria-hidden','true');
     let num;
     function sync() {
       input.value = String(values[k]);
       if (s.options) syncPick(input);
-      if (input.type === 'checkbox') input.checked = values[k];
+      if (input.type === 'checkbox') {
+        input.checked = values[k];
+        stateLabel.textContent=input.checked?'On':'Off';
+        stateLabel.classList.toggle('active',input.checked);
+      }
       if (input.type === 'range') {
         paintRange(input);
         num.value = String(values[k]);
@@ -547,6 +560,7 @@
         sync();
         return;
       }
+      if (values[k] === x) {sync();return;}
       values[k] = x;
       sync();
       update();
@@ -583,7 +597,7 @@
       input.id = 'toggle-' + ++checkboxId;
       title.htmlFor = input.id;
       input.onchange = () => change(input.checked);
-      control.append(input);
+      control.append(stateLabel,input);
     }
     control.append(reset);
     line.append(title, control);
@@ -610,7 +624,9 @@
       );
       clear.setAttribute('aria-label', 'Reset ' + group);
       heading.append(node('strong', group), clear);
+      block.dataset.group=group;
       block.append(heading);
+      if(host===$('pages'))decorateAdvanced(block,group);
       for (const item of subset) block.append(formControl(item, data, base, onEdit));
       host.append(block);
     }
@@ -665,34 +681,13 @@
     push();
   }
   function advancedView(open) {setPage(open?'advanced':'studio');}
-  const guidance={
-    'Lit sections & glitter':'Stack after-effects, set each trigger and adjust the lit sections of the original look.',
-    'Gradient editor':'Tap a colour to change it. Move a stop by editing its percentage along the gradient.',
-    'Colour & balance':'Adjust how colours mix. Start with saturation if the strip looks washed out.',
-    'Layout & trails':'For cleaner beats, shorten the trail. For softer edges, add a little horizontal blur.',
-    'Motion & modulation':'Try Live colour on a gradient effect. Ratio follows the balance of lows and highs. Use a small blend to start.',
-    'Lens & texture':'Bend the pattern, tint its shadows or leave repeating gaps between lights.',
-    'Sound & beats':'Start with attack and release. A shorter attack catches sharper sounds. Release sets how fast light fades.',
-    'Equaliser':'Change which frequencies move the lights. These controls leave the speakers alone.',
-    '16-band EQ':'Make small changes to individual ranges. The left end covers low notes, the right end covers high notes.',
-  };
-  const groupInfo={
-    'Lit sections & glitter':['spark','After-effects & masks'],
-    'Gradient editor':['shuffle','Colour stops'],
-    'Colour & balance':['layers','Hue & RGB trim'],
-    'Layout & trails':['grid','Blur & repeats'],
-    'Motion & modulation':['swap','Speed & signals'],
-    'Lens & texture':['rotate','Distortion & gaps'],
-    'Sound & beats':['pulse','Attack & release'],
-    'Equaliser':['wave','Gain & crossovers'],
-    '16-band EQ':['wave','Fine tuning']
-  };
+  const usesPhoneMenu=()=>matchMedia('(max-width:960px)').matches;
   function revealControls(subgroup){
-    const block=subgroup && all('#pages .fieldset').find(el=>el.querySelector('strong')?.textContent===subgroup);
+    const block=subgroup && all('#pages .fieldset').find(el=>el.dataset.group===subgroup);
     const target=block||$('listIntro');
     target.tabIndex=-1;
     target.focus({preventScroll:true});
-    if(block || matchMedia('(max-width:960px)').matches){
+    if(block || usesPhoneMenu()){
       target.scrollIntoView({block:'start',behavior:'instant'});
     }else if($('desk').getBoundingClientRect().top<0){
       $('desk').scrollIntoView({block:'start',behavior:'instant'});
@@ -705,28 +700,172 @@
     else advancedView(true);
     revealControls(subgroup);
   }
+  function openStudioTool(id){
+    setPage('studio');switchTab('style');
+    const panel=$(id);panel.open=true;
+    panel.querySelector('summary').focus({preventScroll:true});
+    panel.scrollIntoView({block:'start',behavior:'instant'});
+  }
+  function studioLink(id){
+    const layers=id==='layerPanel';
+    const b=fieldButton('',()=>openStudioTool(id),'toolLink');
+    b.dataset.tool=id;
+    b.innerHTML=icon(layers?'spark':'layers');
+    const title=node('span');
+    title.append(node('strong',layers?'After-effects':'Dynamic palettes'),
+      node('small',layers?'Triggers, timing and blend in Studio':'Audio-driven colour in Studio'));
+    b.append(title);b.insertAdjacentHTML('beforeend',icon('openlink'));
+    return b;
+  }
   function headingFor(list,q){
+    const current=list.find(g=>g.name===section);
+    const custom=current.id==='details';
     txt('tuneName',effect().name);
-    txt('advCurrent',q?'Search results':section);
-    txt('sectionTitle',q?'Search results':section===effect().name?'Effect controls':section);
-    txt('sectionHelp',q?'Matching settings for '+effect().name+'. Clear the search to browse all controls.':guidance[section]||describeLook());
+    txt('advCurrent',q?'Search results':custom?'Effect controls':section);
+    txt('sectionTitle',q?'Search results':custom?'Effect controls':section);
+    txt('sectionHelp',q?'Matching controls for '+effect().name+'. Studio tools open the same draft.':custom?describeLook():groupInfo[section][3]);
     const rail=$('groupRail');rail.replaceChildren();
+    const families=familyNames.map((name,i)=>{
+      const f=node('div',null,'advFamily');
+      f.setAttribute('role','group');f.setAttribute('aria-label',name);f.dataset.family=i;
+      f.append(node('h3',name));return f;
+    });
     for(const g of list){
+      const specific=g.id==='details';
+      const [family,symbol,hint]=specific?[-1,'settings','Effect controls']:groupInfo[g.name];
       const b=fieldButton('',()=>chooseSection(g.name));
       b.setAttribute('aria-pressed',String(!q&&g.name===section));
       b.setAttribute('aria-controls','pages');
-      const [symbol,hint]=g.id==='details'?['settings','Effect controls']:groupInfo[g.name];
+      b.dataset.section=g.name;
       const count=g.id==='stops'?(draft.stops.length||draft.palette.length):g.items.length;
       const label=node('span',null,'groupLabel');
       label.append(node('strong',g.name),node('span',hint));
       b.innerHTML=icon(symbol);
-      b.append(label,node('small',count));
-      rail.append(b);
+      const n=node('small',count);n.setAttribute('aria-hidden','true');
+      b.append(label,n);
+      if(specific){b.classList.add('advSpecific');rail.append(b);}
+      else families[family].append(b);
     }
-    $('focusRecipes').hidden=!!q||section!=='Lit sections & glitter';
-    const yes=section===effect().name;
-    $('sectionTitle').classList.toggle('specific',yes);
+    rail.append(...families);
+    $('sectionTitle').classList.toggle('specific',custom);
     txt('scopeSource','Input preview');
+    $('advTrail').classList.toggle('searchMode',!!q);
+    const local=$('advLocal');local.replaceChildren();
+    if(!q){
+      if(section==='Lit sections')local.append(studioLink('layerPanel'));
+      if(['Gradient editor','Colour & balance'].includes(section))local.append(studioLink('dynamicPanel'));
+      if(section==='Motion & modulation'){
+        const btn=fieldButton('Jump to modulation',()=>revealControls('Modulation 1'),'subJump');
+        btn.id='advModulation';local.append(btn);
+      }
+      if(section==='Equaliser')local.append(fieldButton('Fine-tune all 16 bands',()=>chooseSection('16-band EQ'),'subJump'));
+      if(section==='16-band EQ')local.append(fieldButton('Four-band equaliser',()=>chooseSection('Equaliser'),'subJump'));
+    }
+    local.hidden=!local.childElementCount;
+  }
+  // Explain what each stage changes before the individual parameter tips.
+  const stageTips={
+    Layout:'Group neighbouring LEDs or repeat the pattern across a row. Panel slant is visible on multiple rows.',
+    Trails:'Blur spreads light across nearby pixels. Fade in and afterglow smooth changes over time.',
+    Lens:'Try a projection first. Lens mix blends the result with the original shape.',
+    'Sound response':'Raise Audio zoom or Audio swing to let the selected signal move the lens.',
+    Duotone:'Raise Duotone mix to replace shadows and highlights with the two colours below.',
+    'Pixel texture':'Select a texture to add a repeating pattern. Depth decides how strongly it cuts into the effect.',
+    Colour:'Background fills the dark space. Saturation and hue adjust the main colour.',
+    'Colour motion':'Hue rotation runs continuously. Audio hue and drift follow the selected sound.',
+    Balance:'Adjust the individual channels if neutral colours look tinted on this output.',
+    Motion:'Time scale changes the pace. For sound-driven movement, set a source and destination below.',
+    Input:'If quiet passages disappear, lower the noise gate. Use extra delay only when light arrives before sound.',
+    Dynamics:'Use a slower attack for softer entrances or a longer release for lingering light.',
+    Beats:'If one drum hit triggers twice, increase the minimum gap. If fast hits disappear, shorten it.',
+    Equaliser:'Set the audible range for the lights. Each crossover sets the boundary with the next band.',
+    'Fine EQ':'The bars show your gain settings, from bass on the left to treble on the right. Select a bar to reach that band.',
+  };
+  function decorateAdvanced(block,group){
+    const head=block.firstElementChild;
+    const tip=stageTips[group];
+    if(tip)block.append(node('p',tip,'stageTip'));
+    if(group==='Lit sections'){
+      const mask=node('div',null,'maskSketch');
+      const cells=node('div');cells.setAttribute('aria-hidden','true');
+      for(let i=0;i<96;i++)cells.append(node('i'));
+      mask.append(cells,node('p'));block.append(mask);
+    } else if(group==='Fine EQ' && !$('advSearch').value.trim()){
+      const curve=node('div',null,'eqCurve');curve.setAttribute('role','group');curve.setAttribute('aria-label','Jump to a frequency range');
+      for(const s of meta.tuning.sound.filter(s=>s.group==='Fine EQ')){
+        const b=fieldButton('',()=>{
+          const row=block.querySelector('[data-field="'+s.key+'"]');
+          row.querySelector('input[type=range]').focus({preventScroll:true});
+          row.scrollIntoView({block:'center',behavior:'instant'});
+        });
+        b.dataset.key=s.key;b.append(node('i'));curve.append(b);
+      }
+      block.append(curve);
+    }
+    if(/^Modulation [1-4]$/.test(group)||['Duotone','Pixel texture','Sound response','Trails','Colour motion','Lens'].includes(group)){
+      const flag=node('span',null,'stageState');
+      head.firstElementChild.after(flag);
+      if(group.startsWith('Modulation'))block.classList.add('modRow');
+    }
+  }
+  function syncAdvanced(){
+    if(!deep)return;
+    const groups=advGroups(),m=draft.motion,s=draft.style,f=draft.finish;
+    for (const b of all('#groupRail [data-section]')){
+      const g=groups.find(item=>item.name===b.dataset.section);
+      if(!g)continue;
+      const base=g.id==='details'?customDefaults():meta.default[g.id];
+      const changed=g.id==='stops'?Number(!!draft.stops.length):
+        g.items.filter(field=>draft[g.id][field.key]!==undefined&&draft[g.id][field.key]!==base[field.key]).length;
+      const count=g.id==='stops'?(draft.stops.length||draft.palette.length):g.items.length;
+      const routed=g.id==='details' && effect().roles && orderOf()!==naturalOrder;
+      b.classList.toggle('customised',!!changed || !!routed);
+      b.title=g.name+' · '+count+(g.id==='stops'?' stops':' controls')+(changed||routed?' · Customised':'');
+      b.setAttribute('aria-description',b.title);
+      b.querySelector('small').textContent=count;
+    }
+    for(const block of all('#pages .fieldset')){
+      const group=block.dataset.group;
+      const flag=block.querySelector('.stageState');
+      if(flag){
+        let state={Duotone:s.tint>0,'Pixel texture':s.mask!=='off'&&s.depth>0,
+          'Sound response':!!((s.lens_mix&&(s.pulse||s.swing))||(s.tint&&s.split_drive)),
+          Trails:!!(f.blur||f.blur_y||f.rise||f.trail),
+          'Colour motion':!!(f.audio_hue||f.audio_drift||f.cycle),
+          Lens:s.lens_mix>0&&(s.projection!=='flat'||s.zoom!==100||!!s.angle||!!s.pulse||!!s.swing)}[group];
+        let label='';
+        if(group.startsWith('Modulation')){
+          const slot=group.slice(-1);
+          const src=m['input'+slot];
+          state=src!=='off' && m['depth'+slot]!==0;
+          const name=k=>meta.tuning.motion.find(a=>a.key===k+slot).options[m[k+slot]];
+          if(state)label=name('input')+' → '+name('dest');
+          else if(src!=='off')label='Off · zero depth';
+        }
+        flag.classList.toggle('running',state);
+        flag.textContent=label||(state?'On':'Off');
+      }
+      const mask=block.querySelector('.maskSketch');
+      if(mask){
+        const {span,pieces,anchor,feather,travel}=draft.focus;
+        // Cross-section of the window at rest, before a sound source moves it.
+        const w=mask.firstChild.childElementCount;
+        const width=Math.max(pieces/w,span*.01),centre=width/2+(1-width)*anchor*.01;
+        [...mask.firstChild.children].forEach((el,i)=>{
+          const u=((i+.5)*pieces/w)%1,edge=width/2-Math.abs(u-centre);
+          el.style.opacity=String(span===100?1:feather?Math.max(.09,Math.min(1,.5+edge/Math.max(pieces/w,feather*.01*width))):u>=centre-width/2&&u<centre+width/2?1:.09);
+        });
+        mask.lastChild.textContent=span===100?'Full width · Lower Lit width to reveal gaps between sections.':
+          pieces+(pieces===1?' section':' sections')+' · '+span+'% width'+(travel==='off'?'':' · Shown at rest');
+      }
+      for(const b of block.querySelectorAll('.eqCurve button')){
+        const key=b.dataset.key,v=draft.sound[key];
+        const spec=meta.tuning.sound.find(a=>a.key===key);
+        b.title=spec.label+' · '+(v>0?'+':'')+v+' dB';b.setAttribute('aria-label',b.title);
+        b.style.setProperty('--gain',Math.abs(v/((v<0?spec.min:spec.max)||1))*46+'%');
+        b.classList.toggle('cut',v<0);
+      }
+    }
   }
   // Keep the latest 30 preview frames on a separate surface, at one pixel per LED.
   const traceStrip=document.createElement('canvas'), tracePen=traceStrip.getContext('2d');
@@ -778,13 +917,26 @@
     headingFor(groupList,q);
     for (const g of groupList) picker.add(new Option(g.name, g.name));
     picker.value = section;
-    const normalise=text=>text.toLowerCase().replace(/[-_]+/g,' ');
+    const normalise=text=>text.toLowerCase().replace(/[-_]+/g,' ').replace(/color/g,'colour');
     const terms=normalise(q).split(/\s+/);
     const matches=text=>{
       const words=normalise(text);
       return terms.every(term=>words.includes(term));
     };
     let results=0;
+    if(q){
+      // Search points to the canonical editor and never creates a second set of layer switches.
+      for(const [id,terms,fields] of [
+        ['layerPanel','studio after effects layers spark glitter bass chase voice trail islands full width pulse timing triggers blend',
+          meta.tuning.focus.filter(s=>!maskField(s))],
+        ['dynamicPanel','studio live colour dynamic palettes glide keep my colours colour follows sound',
+          meta.tuning.motion.filter(s=>!motionField(s))],
+      ]){
+        if(matches(terms)||fields.some(s=>matches([s.group,s.label,s.key].join(' ')))){
+          pages.append(studioLink(id));results++;
+        }
+      }
+    }
     for (const g of groupList) {
       if (!q && g.name !== section) continue;
       if (g.id === 'stops') {
@@ -797,14 +949,20 @@
       const base = g.id === 'details' ? customDefaults() : meta.default[g.id];
       const data = g.id === 'details' && !Object.keys(draft.details).length ? clone(base) : draft[g.id];
       const items = !q ? g.items : g.items.filter(s=>{
-        const alias=s.group==='Live colour'?'dynamic palettes':
-          s.group.startsWith('Modulation ')?'musical modulation':'';
+        const alias=s.group.startsWith('Modulation ')?'musical modulation links':
+          s.group==='Lit sections'?'mask base width gaps':s.group==='Fine EQ'?'equalizer fine tune':'';
         return matches([g.name,groupInfo[g.name]?.[1],s.label,s.group,alias,
           window.spinHint(s),s.help,s.key,...Object.values(s.options||{})].join(' '));
       });
+      if (g.id==='details' && effect().roles && (!q || matches(
+          ['movement inputs band roles assignments routing selector source',...effect().roles].join(' ')))) {
+        movementEditor(pages,data,q);
+        if(q)results++;
+      }
       results+=items.length;
       displayFields(pages, items, data, base, () => {
         if(g.id==='details') draft.details=data;
+        syncAdvanced();
         edit();
       }, renderAdvanced);
     }
@@ -814,6 +972,7 @@
     if (!pages.childElementCount)
       pages.append(node('p', 'No matching controls for this effect. Try blur, beat or palette.'));
     pages.scrollTop = 0;
+    syncAdvanced();
   }
   function sampleGradient(points, x) {
     const i = Math.max(
@@ -841,16 +1000,28 @@
     const block = node('div', null, 'fieldset stops');
     const points = draft.stops.length ? clone(draft.stops) : draft.palette.map((c, i) => [25 * i, c]);
     const preview = node('div', null, 'ramp');
+    const handles = [];
     function paint() {
       preview.style.background =
         'linear-gradient(90deg,' + points.map((p) => p[1] + ' ' + p[0] + '%').join(',') + ')';
+      for (const {handle, i, pos} of handles) {
+        const [n, colour] = points[i];
+        handle.style.setProperty('--stop', colour);
+        handle.style.left = n + '%';
+        handle.setAttribute('aria-valuenow', n);
+        handle.setAttribute('aria-valuetext', n + '%');
+        handle.setAttribute('aria-valuemin', pos.min = points[i-1][0]+1);
+        handle.setAttribute('aria-valuemax', pos.max = points[i+1][0]-1);
+        pos.value = n;
+      }
     }
     const sample = (x) => sampleGradient(points, x);
     function update(rebuild = false) {
       draft.stops = clone(points);
       draft.palette = gradientPalette(points);
       colours();
-      paint();
+      if (!rebuild) paint();
+      syncAdvanced();
       edit();
       if (rebuild) renderAdvanced();
     }
@@ -903,7 +1074,6 @@
       }),
     );
     block.append(actions);
-    paint();
     points.forEach((p, i) => {
       const row = node('div', null, 'row stopRow'),
         picker = node('input'),
@@ -938,14 +1108,44 @@
       );
       del.setAttribute('aria-label', 'Remove stop ' + (i + 1));
       del.disabled = pos.disabled = !i || i === points.length - 1;
-      pos.onchange = () => {
-        p[0] = Math.min(points[i + 1][0] - 1, Math.max(points[i - 1][0] + 1, Math.round(+pos.value)));
-        pos.value = p[0];
-        update();
-      };
+      if (!pos.disabled) {
+        const handle = node('button');
+        handle.type = 'button';
+        handle.setAttribute('role','slider');
+        handle.setAttribute('aria-label','Move stop ' + (i+1));
+        handles.push({handle, i, pos});
+        preview.append(handle);
+        function move(value) {
+          const next = Math.max(+pos.min, Math.min(+pos.max, Math.round(value)));
+          pos.value = next;
+          if (p[0] === next) return;
+          p[0] = next;
+          update();
+        }
+        pos.onchange = () => move(pos.value === '' ? p[0] : +pos.value);
+        handle.onkeydown = e => {
+          const next = {ArrowLeft:p[0]-1, ArrowRight:p[0]+1, ArrowUp:p[0]+1, ArrowDown:p[0]-1,
+            Home:+pos.min, End:+pos.max, PageUp:p[0]+10, PageDown:p[0]-10}[e.key];
+          if (next === undefined) return;
+          e.preventDefault();
+          move(next);
+        };
+        let start;
+        handle.onpointerdown = e => {
+          if (!e.isPrimary || e.button !== 0) return;
+          start = {id:e.pointerId, x:e.clientX, n:p[0], w:preview.getBoundingClientRect().width};
+          handle.setPointerCapture(e.pointerId);
+        };
+        handle.onpointermove = e => {
+          if (start?.id === e.pointerId && handle.hasPointerCapture(e.pointerId))
+            move(start.n + (e.clientX - start.x) * 100 / start.w);
+        };
+        handle.onlostpointercapture = () => {start = null;};
+      }
       row.append(picker, hex, pos, node('small', '%'), del);
       block.append(row);
     });
+    paint();
     pages.append(block);
   }
   function setupAdvanced() {
@@ -972,8 +1172,10 @@
       current.focus({preventScroll:true});
       $('advMenu').scrollIntoView({block:'start',behavior:'instant'});
     };
-    $('advColour').onclick=()=>chooseSection('Motion & modulation','Live colour');
-    $('advModulation').onclick=()=>chooseSection('Motion & modulation','Modulation 1');
+    for(const dir of [-1,1])$(dir<0?'advPrev':'advNext').onclick=()=>{
+      const list=advGroups(),idx=list.findIndex(g=>g.name===section);
+      chooseSection(list[(idx+dir+list.length)%list.length].name);
+    };
     $('backToStudio').onclick=()=>setPage('studio');
 
     function showMonitor(show){
@@ -989,15 +1191,7 @@
       try{localStorage.setItem('spinfx-hide-advanced-preview',$('monitorRack').hidden?'yes':'no');}catch{}
       push();
     };
-    $('focusJump').onclick=()=>chooseSection('Lit sections & glitter');
-    $('focusRecipes').append(node('span','Layer switches are independent. Lit width only masks the base effect.'));
-    for(const [label,key,src] of window.spinLayers){
-      const b=fieldButton(label,()=>{liveDeck.toggle(key,src);renderAdvanced();});
-      b.dataset.layer=key;
-      $('focusRecipes').append(b);
-    }
-    const full=fieldButton('Reset mask',()=>{for(const k of ['span','pieces','anchor','travel','floor','feather'])draft.focus[k]=meta.default.focus[k];edit();renderAdvanced()});
-    $('focusRecipes').append(full);
+    $('focusJump').onclick=()=>chooseSection('Lit sections');
     $('compareSaved').onclick = () => compare(true);
     $('compareDraft').onclick = () => compare(false);
   }
@@ -1588,10 +1782,6 @@
         resetDisplay();
       }
     }
-    if(deep && draft.focus) for(const b of $('focusRecipes').querySelectorAll('[data-layer]')){
-      const match=draft.focus[b.dataset.layer]!=='off';
-      b.setAttribute('aria-pressed',String(match));
-    }
     liveDeck?.sync(changed);
     if (ws?.readyState === 1)
       ws.send(JSON.stringify({
@@ -1825,103 +2015,105 @@
   const musicSelected = () => draft.signal_gains.some((gain, i) => gain > 0 && (draft.react_bands & (16 << i)));
   const naturalOrder = 'kbmh';
   const orderOf = () => draft.details?.order || naturalOrder;
-  const bandLabel = (key) => bandNames[naturalOrder.indexOf(key)];
+  // Old presets store four post-mix positions. New overrides name an isolated
+  // source. Choosing a movement never changes the nine source switches or gains.
+  const directCode = c => /^[1-9]$/.test(c);
+  const movementLabel = c => directCode(c) ? mixNames[Number(c)-1] : bandNames[naturalOrder.indexOf(c)]+' mix';
+  const movementCount = order => [...order].filter((c,i)=>c!==naturalOrder[i]).length;
   function describeLook() {
     const e = effect();
-    if (!e.roles || orderOf() === naturalOrder) return e.description;
-    return e.roles.map((role, i) => bandLabel(orderOf()[i]) + ' → ' + role).join(' · ');
+    if (!e.roles || orderOf()===naturalOrder) return e.description;
+    return e.roles.map((name,i) => movementLabel(orderOf()[i])+' → '+name).join(' · ');
   }
-  function setRoles(order, message) {
-    if (!effect().roles || order === orderOf()) return;
-    if (!Object.keys(draft.details).length) draft.details = clone(customDefaults());
-    draft.details.order = order;
-    resetDisplay();
-    txt('desc', describeLook());
-    drawMix();
-    txt('roleChange', message);
-    edit();
+  function movementStatus(code) {
+    if (!directCode(code) && musicSelected()) return '';
+    const n=directCode(code)?Number(code)-1:naturalOrder.indexOf(code);
+    if (!(draft.react_bands & (1<<n))) return 'Off in Sound mix';
+    if (!(n<4 ? draft.gains[n] : draft.signal_gains[n-4])) return 'Gain at zero';
+    return '';
   }
-  function showRoles(e) {
-    const root = $('roleRows');
-    $('roleMap').hidden = !e.roles;
-    if (!e.roles) {
-      root.replaceChildren();
-      delete root.dataset.forEffect;
-      return;
-    }
-    if (root.dataset.forEffect !== e.id) {
-      root.replaceChildren();
-      root.dataset.forEffect = e.id;
-      txt('roleChange', '');
-      const header = node('div',null,'roleLine roleTitle');
-      header.setAttribute('aria-hidden','true');
-      header.append(node('span','Motion'));
-      for (const c of naturalOrder) {
-        const col = node('span',bandLabel(c));
-        col.dataset.lane = c;
-        header.append(col);
-      }
-      root.append(header);
-      e.roles.forEach((name,i) => {
-        const row = node('div',null,'roleLine roleBody');
-        row.setAttribute('role','group');
-        row.setAttribute('aria-label',name);
-        row.append(node('span',name,'roleName'));
-        for (const c of naturalOrder) {
-          const slot = fieldButton('', () => {
-            const order = [...orderOf()];
-            order[i]=c;
-            setRoles(order.join(''),bandLabel(c)+' controls '+name+'.');
-          },'roleSlot');
-          slot.dataset.lane = c;
-          slot.setAttribute('aria-describedby','roleHint');
-          slot.onkeydown = ev => {
-            const j = naturalOrder.indexOf(c);
-            const at = {ArrowLeft:[i,j-1],ArrowRight:[i,j+1],ArrowUp:[i-1,j],ArrowDown:[i+1,j]}[ev.key];
-            if (!at) return;
-            ev.stopPropagation();ev.preventDefault();
-            const [r,col] = at;
-            if(r>=0 && r<4 && col>=0 && col<4) root.children[r+1].children[col+1].focus();
-          };
-          row.append(slot);
-        }
-        root.append(row);
-      });
-    }
-    const order=orderOf();
-    $('restoreRoles').disabled = order === naturalOrder;
-    const music = musicSelected();
-    const muted = c => !music && (!(draft.react_bands & (1<<naturalOrder.indexOf(c))) || draft.gains[naturalOrder.indexOf(c)] === 0);
-    for(const btn of $('routeAll').querySelectorAll('button')){
-      const c=btn.dataset.lane;
-      btn.setAttribute('aria-pressed', String(order===c.repeat(4)));
-      btn.classList.toggle('unheard',muted(c));
-    }
-    const noSignal=[...order].every(muted);
-    txt('roleHint', noSignal ? 'Every assigned band is muted. Enable a source or raise its gain above.' :
-      music ? 'Music signals feed all four bands. Choose which band controls each row after mixing.' :
-      'Pick one band per row, or set all four at once. A band can control several rows.');
-    $('roleHint').classList.toggle('silent',noSignal);
-    for (const el of root.querySelectorAll('[data-lane]')) el.classList.toggle('unheard',muted(el.dataset.lane));
-    [...root.querySelectorAll('.roleBody')].forEach((row,i) => {
-      const key=order[i];
-      row.classList.toggle('roleOff',muted(key));
-      row.firstChild.textContent=e.roles[i]+(muted(key)?' · off':'');
-      for (const btn of row.querySelectorAll('button')) {
-        const c=btn.dataset.lane;
-        btn.setAttribute('aria-pressed',String(c===key));
-        btn.setAttribute('aria-label',e.roles[i]+' · '+bandLabel(c)+(muted(c)?' (off)':''));
-        btn.title = c===key ? bandLabel(c)+' controls '+e.roles[i] : 'Use '+bandLabel(c)+' for '+e.roles[i];
-      }
+  function movementEditor(pages,data,search) {
+    const e=effect(), panel=node('details'), summary=node('summary');
+    panel.id='movementInputs';
+    panel.open=!!search || data.order!==naturalOrder;
+    const info=node('span',null,'moveBrief');
+    summary.append(node('strong','Movement inputs'),info);
+    const intro=node('p','Auto follows the effect’s own mix. Choose a single source to drive one movement on its own. A source must be on in Sound mix.');
+    const rows=node('div',null,'movementGrid');
+    const footer=node('div',null,'moveActions');
+    const reset=fieldButton('Reset movements',()=>change(naturalOrder));
+    reset.id='resetMovements';
+    const go=fieldButton('Sound mix ↗',jumpToMix);
+    footer.append(reset,go);
+    panel.append(summary,intro,rows,footer);
+    const controls=e.roles.map((name,i)=>{
+      const row=node('div',null,'movementRow');
+      const caption=node('label',name);
+      const select=node('select');
+      select.id='movement-'+i;
+      select.setAttribute('aria-label',name+' input');
+      caption.htmlFor=select.id;
+      const status=node('small');status.id='movement-status-'+i;
+      select.add(new Option('Auto · '+bandNames[i],naturalOrder[i]));
+      // Keep a custom route from an earlier release intact until explicitly changed.
+      const prior=data.order[i];
+      if (!directCode(prior) && prior!==naturalOrder[i])
+        select.add(new Option(movementLabel(prior)+' · saved',prior));
+      mixNames.forEach((label,index)=>select.add(new Option(label,String(index+1))));
+      select.onchange=()=>{
+        const order=[...data.order];order[i]=select.value;
+        change(order.join(''));
+      };
+      row.append(caption,select,status);
+      attachPick(select);
+      row.querySelector('.choiceTrigger').setAttribute('aria-describedby',status.id);
+      rows.append(row);
+      return {row,select,status};
     });
+    function sync(){
+      let quiet=0;
+      controls.forEach(({row,select,status},i)=>{
+        const code=data.order[i], issue=movementStatus(code);
+        select.value=code;
+        syncPick(select);
+        if(issue)quiet++;
+        row.classList.toggle('isMuted',!!issue);
+        status.hidden=!issue;
+        status.textContent=issue;
+      });
+      const count=movementCount(data.order);
+      info.textContent=(count?count+' custom':'Auto')+(quiet?' · '+quiet+' muted':'');
+      reset.disabled=!count;
+    }
+    function change(next){
+      if(next===data.order)return;
+      data.order=next;
+      draft.details=data;
+      sync();
+      txt('desc',describeLook());
+      if(!search)txt('sectionHelp',describeLook());
+      resetDisplay();
+      drawMix();
+      syncAdvanced();
+      edit();
+    }
+    sync();
+    pages.append(panel);
+  }
+  function mixRouteNote(){
+    const b=$('movementJump');
+    const count=effect().roles ? movementCount(orderOf()) : 0;
+    b.hidden=!count;
+    if(!count)return;
+    const muted=[...orderOf()].filter((code,i)=>code!==naturalOrder[i]&&movementStatus(code)).length;
+    b.classList.toggle('quiet',!!muted);
+    b.textContent=count+' custom movement '+(count===1?'input':'inputs')+(muted?' · '+muted+' muted':'')+' · Edit in Advanced ↗';
   }
   function drawMix() {
-    showRoles(effect());
+    mixRouteNote();
     const mask = draft.react_bands;
     const names = mixNames.filter((_, i) => mask & (1 << i));
-    const single = effect().roles && new Set(orderOf()).size === 1 ? bandLabel(orderOf()[0]) : '';
-    const summary = mask === 15 ? (single ? 'All rows · ' + single : '4 bands') :
-      mask === 511 ? 'All 9' : names.join(' + ');
+    const summary = mask === 15 ? '4 bands' : mask === 511 ? 'All 9' : names.join(' + ');
     txt('bandSummary', summary);
     txt('mixCount', names.length + '/9');
     for (const b of all('#bandSwitches .mixBar button')) {
@@ -1937,7 +2129,8 @@
     for (const {bit, key, index, button, input, output, label, solo} of mixRows) {
       const on = !!(mask & bit), gain = draft[key][index];
       button.setAttribute('aria-pressed', String(on));
-      solo.setAttribute('aria-pressed', String(mask === bit));
+      solo.setAttribute('aria-pressed', String(mask === bit && !!beforeSolo));
+      solo.disabled = mask===bit && !beforeSolo;
       label.classList.toggle('mutedBand', !on && !(layerMask & bit));
       input.disabled = !on && !(layerMask & bit);
       if (+input.value !== gain) input.value = gain;
@@ -1952,8 +2145,7 @@
     $('mixGuide').classList.toggle('caution', muted || conflict);
     txt('mixGuide', muted && layerMask ? 'Studio mix is muted. Independent Creator layers can still light up.' : muted ? 'The selected gains are zero. Raise a slider to see a response.' :
       conflict ? 'The beat detector uses a muted band. Choose Automatic under Advanced → Sound & beats.' :
-      mask === 15 ? 'Tap a band to isolate it, or add music signals below. Solo lets you try one source on its own.' :
-      'Tap names to combine sources. Tap Solo to try one, then tap Solo again to return to the mix.');
+      'Tap a name to turn it on or off. Tap Solo to isolate one source and again to restore the mix.');
   }
   function updateMixMeters(f) {
     const music = f.music || {};
@@ -1977,6 +2169,15 @@
     resetDisplay();
     edit();
   }
+  function jumpToMix(){
+    if(selectPage!=='studio')setPage('studio');
+    switchTab('mix');
+    const target = $('bandSwitches');
+    target.tabIndex=-1;
+    target.focus({preventScroll:true});
+    target.scrollIntoView({block:'start',behavior:'instant'});
+  }
+  window.spinMixJump=jumpToMix;
   function bindMix() {
     for (const b of all('#bandSwitches .mixBar button')) {
       b.onclick = () => chooseMix(Number(b.dataset.mask));
@@ -1989,9 +2190,8 @@
       row.style.setProperty('--channel', signal ? 'var(--signal)' : 'var(--' + name.toLowerCase() + ')');
       const button = fieldButton(name, () => {
         const old = draft.react_bands;
-        // Keep one-tap band isolation from the classic mix. A fifth source
-        // joins the four directly. In a custom mix each tap flips one bit.
-        chooseMix(old === 15 && !signal ? bit : (old ^ bit) || 15);
+        if(old===bit){note('Keep at least one source on. Add another first, or use Solo.');return;}
+        chooseMix(old ^ bit);
       }, 'sourceName');
       button.dataset.mask = bit;
       const meter = node('i');
@@ -2020,13 +2220,16 @@
     });
     updateMixMeters({});
     click('mixLive', () => setPage('live'));
-    for(const c of naturalOrder){
-      const b=fieldButton(bandLabel(c),()=>setRoles(c.repeat(4),bandLabel(c)+' controls all four rows.'));
-      b.dataset.lane=c;
-      b.setAttribute('aria-label','Set all rows to '+bandLabel(c));
-      $('routeAll').append(b);
-    }
-    click('restoreRoles', () => setRoles(naturalOrder, 'Original roles restored.'));
+    click('movementJump',()=>{
+      if(!effect().roles)return;
+      chooseSection(effect().name);
+      const panel=$('movementInputs');
+      if(panel){
+        panel.open=true;
+        panel.querySelector('summary').focus({preventScroll:true});
+        panel.scrollIntoView({block:'start',behavior:'instant'});
+      }
+    });
     click('bandJump', () => {
       switchTab('mix');
       $('bandSwitches').querySelector('[aria-pressed=true]').focus({ preventScroll: true });
@@ -2333,10 +2536,6 @@
     if (!f.compact) {meters(f); if(deep) scopeFrame(raw(f.pixels),f.rows);}
     if (!$('mix').hidden && selectPage === 'studio' && !f.compact) {
       updateMixMeters(f);
-      const header = $('roleRows').firstElementChild;
-      if (header) f.tuned.forEach((x,i) => {
-        header.children[i+1].style.setProperty('--bandLevel',Math.max(0,Math.min(100,Math.round(100*x)))+'%');
-      });
     }
     if (f.revision > cfg.revision && !saving && !warning) {
       warning = true;
@@ -2357,9 +2556,10 @@
         bluetooth: 'ToothSpin · direct',
       }[a.source] || a.source;
     txt('audioState', title);
+    if (selectPage === 'audio' || selectPage === 'connectors')
+      window.spinConnections?.update(f, cfg, active, radio, meta.studio_ingress);
     if (selectPage === 'audio') {
       updateBluetooth(a);
-      window.spinConnections?.update(f, cfg, active, radio, meta.studio_ingress);
       txt('beatStatus',a.timing?.mode || 'Music timing off');
       txt('inputRead', a.playing ? title : a.connected ? 'Sendspin ready' :
         a.toothspin?.connected ? 'Lights-only player ready' : 'Waiting for sound');
@@ -2881,7 +3081,7 @@
     });
     active = cfg.outputs[0].id;
     bindNext();
-    liveDeck=window.spinLive({meta,recipe:async()=>{
+    liveDeck=window.spinLive({meta,confirm:promptPreset,recipe:async()=>{
       if(!await promptPreset('Try all five music signals?', 'This draft adds Glitter, Bass chase and Islands, sets Dynamic palettes to Spectrum at 76% and assigns Loudness to the first modulation slot. Choose Off in Dynamic palettes to keep the original colours. Your saved look stays unchanged until you apply.','Build preview'))return;
       Object.assign(draft.focus,{chase:'pulse',chase_mix:58,chase_dir:'alternate',islands:'downbeat',islands_mix:56,spark:'transient',scope:'all',glitter_mix:62});
       Object.assign(draft.motion,{reactive_palette:'spectrum',palette_mix:76,input1:'loudness',dest1:'amount',depth1:36});
@@ -2947,7 +3147,6 @@
       draft.gains = [1, 1, 1, 1];
       draft.signal_gains = [1, 1, 1, 1, 1];
       draft.react_bands = 15;
-      if (effect().roles && draft.details.order) draft.details.order = naturalOrder;
       editor();
       edit();
     });
@@ -3074,13 +3273,8 @@
         enabled: false,
       });
       const routes=strips.read();
-      if (routes.length) {
-        if(changed && draft.react_bands!==before.react_bands && draft.react_bands!==routes[0].bands){
-          note('Apply or discard your Studio band changes before saving this split.');return;
-        }
-        o.strips = routes;
-        o.react_bands = routes[0].bands;
-      } else delete o.strips;
+      if (routes.length) o.strips = routes;
+      else delete o.strips;
       // Keep playback only for edits that cannot affect the wiring or pixel limits.
       const safeEdit = item => {
         const {name, fps, enabled, device, ...fixed} = item;
@@ -3090,7 +3284,6 @@
       o.enabled = chosen().enabled && safeEdit(o) === safeEdit(chosen());
       await commit(next, o.enabled ? 'Output saved · still running' : 'Output saved and stopped');
       outputForms.delete(o.id);
-      if(o.strips?.length && draft.id===o.id)draft.react_bands = o.react_bands;
       if(outputFormId===o.id)strips.load(chosen());
       refresh(true);
       setPage('studio');
@@ -3123,7 +3316,7 @@
       fillOutput();
     });
     click('saveAudio', async () => {
-      if (!validOffset('offset') || (cfg.audio.toothspin && !validOffset('btOffset'))) return;
+      if (!validOffset('offset')) return;
       const next = clone(cfg);
       next.analysis = clone(analysisDraft);
       next.audio = {
@@ -3131,7 +3324,6 @@
         name: $('player').value.trim(),
         server_url: $('server').value.trim(),
         offset_ms: $('offset').valueAsNumber,
-        toothspin_offset_ms: cfg.audio.toothspin ? $('btOffset').valueAsNumber : cfg.audio.toothspin_offset_ms,
         sendspin: $('sendspin').checked,
         visualizer: $('visualizer').checked,
         udp: $('udp').checked,

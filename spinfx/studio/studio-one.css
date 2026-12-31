@@ -26,11 +26,6 @@ header{background:var(--carbon)}
 #focusJump svg{width:16px}
 #focusJump:hover{background:var(--signal-bed)}
 #scheme~.choiceTrigger{max-width:72%}
-#routeAll {margin:8px 0 13px}
-#routeAll button{color:var(--voice);font-size:11.5px;min-height:44px;padding:0;background:var(--key);border-color:var(--rule)}
-#routeAll button[aria-pressed=true]{background:var(--voice);color:var(--slate)}
-#routeAll span{font-size:12px;font-weight:650}
-#roleHint.silent{color:#ffd691}
 #paletteIndex{display:flex;margin:0 12px 10px;gap:3px;background:var(--carbon);flex:none;border-radius:10px;justify-content:space-between}
 #paletteIndex button{background:transparent;border:none;color:var(--label);font-size:12px;padding:5px;min-height:42px;flex:1 0 auto}
 #paletteIndex button[aria-pressed=true]{background:var(--rule);color:var(--white)}
@@ -77,9 +72,6 @@ header{background:var(--carbon)}
 #listIntro{margin:25px 0 16px;scroll-margin:10px}
 #sectionTitle{font-weight:640;font-size:clamp(21px,1.9vw,27px);letter-spacing:-.033em;margin:0 0 4px}
 #sectionHelp{margin:0;color:var(--label);max-width:80ch;font-size:14px;line-height:1.5}
-#focusRecipes{display:flex;flex-wrap:wrap;gap:7px;margin:16px 0 3px}
-#focusRecipes button{min-height:43px;font-size:13px;background:var(--signal-bed);border:1px solid var(--signal-line);color:var(--signal)}
-#focusRecipes button:hover{background:var(--signal-bed)}
 #pages{display:grid;gap:16px;overflow:visible;padding:0;overscroll-behavior:auto;min-width:0}
 #pages .fieldset{min-width:0;background:var(--slate);border:1px solid var(--rule);border-radius:15px;margin:0;padding:0 20px 6px;overflow:hidden}
 #pages .fieldset:not(.stops){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 34px}
@@ -103,7 +95,6 @@ header{background:var(--carbon)}
 #dockNote{max-width:42%;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;color:var(--label);font-size:13px}
 #pages input,#pages button{scroll-margin-bottom:90px}
 #pages .parameter .hint:empty{display:none}
-#roleRows .roleSlot:focus-visible{outline-color:var(--voice)}
 @media(max-height:620px){.sidebar{position:static}}
 @media (max-width:1099px) {
  #nav button,#nav #advancedToggle{font-size:12px;padding-inline:8px;gap:4px}
@@ -184,7 +175,6 @@ header{background:var(--carbon)}
 .monitorTools{flex-shrink:0;gap:7px}
 #toggleScope{color:var(--label);font-size:12px;border:1px solid var(--rule);background:transparent;min-height:42px;padding:6px 12px}
 #toggleScope[aria-expanded=false]{color:var(--signal);border-color:var(--signal-line)}
-#focusRecipes button[aria-pressed=true]{color:var(--signal);border-color:var(--signal);background:var(--signal-bed);box-shadow:inset 0 -2px 0 var(--signal)}
 #monitorRack[hidden]+#listIntro{margin-top:2px}
 @media(max-width:540px){
   .mixTitle{flex-wrap:wrap;gap:7px}

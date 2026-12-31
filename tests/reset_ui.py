@@ -30,6 +30,8 @@ async def run(root):
     )
     o["device"]["hold_ms"] = 10000
     o["focus"]["span"] = 28
+    o["focus"].update(spark="kick",glitter_mix=64)
+    o["motion"].update(reactive_palette="spectrum",palette_mix=68)
     o["motion"]["rate"] = 1.5
     o["sound"]["bass_db"] = 2
     o["style"]["zoom"] = 75
@@ -83,10 +85,10 @@ async def run(root):
             await expect(q("#restoreAdvanced")).to_be_hidden()
             expected = deepcopy(o)
             expected.update(deepcopy(tuning.EXTRAS))
-            expected["details"] = {
-                **tuning.details.DEFAULT[o["effect"]],
-                "order": "mmhk",
-            }
+            expected["focus"].update(spark="kick",glitter_mix=64)
+            expected["motion"].update(reactive_palette="spectrum",palette_mix=68)
+            # Movement inputs now live in Advanced, alongside the other details.
+            expected["details"] = {}
             assert client.cfg["outputs"] == [expected], {
                 k: v for k, v in client.cfg["outputs"][0].items() if v != expected[k]
             }

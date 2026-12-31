@@ -1,42 +1,161 @@
 'use strict';
 window.spinLayers=[
- ['Glitter','spark','kick','glitter_mix','Scatter sparks on an attack.'],
+ ['Glitter','spark','kick','glitter_mix','Scatter sparks on each new hit.'],
  ['Bass chase','chase','bass','chase_mix','Launch one travelling beam per hit.'],
- ['Voice trail','trail','mid','trail_mix','Trace changes in the mids. Other instruments can trigger it too.'],
- ['Islands','islands','low','islands_mix','Light separate pools in sequence.'],
- ['Full-width pulse','wash','pulse','wash_mix','Add a brief wash on each beat.']
+ ['Voice trail','trail','mid','trail_mix','Draw a fading ribbon that follows the sound.'],
+ ['Islands','islands','low','islands_mix','Step through separate pools of light.'],
+ ['Full-width pulse','wash','pulse','wash_mix','Flash the entire strip on each hit.']
 ];
-window.spinLive=({meta,recipe,config,chosen,api,note,raw,page,draft,edit,attachPick,syncPick,preview,send})=>{
+window.spinLive=({meta,recipe,config,chosen,api,note,raw,page,draft,edit,attachPick,syncPick,preview,send,confirm:confirmLayers})=>{
  const $=id=>document.getElementById(id), all=q=>Array.from(document.querySelectorAll(q));
  const put=(id,s)=>{const e=$(id);if(e.textContent!==s)e.textContent=s};
  const btn=(t,fn)=>{const b=document.createElement('button');b.textContent=t;b.onclick=fn;return b};
  const el=(type,text)=>{let e=document.createElement(type);e.textContent=text;return e};
  const bind=(id,f)=>$(id).onclick=async()=>{try{await f()}catch(e){note(e.message)}};
- const chips=[],triggers=meta.tuning.focus.find(f=>f.key==='spark').options;
- const memory={};
- const toggle=(k,src)=>{
+ // Layers belong to the look. Keep each field bound to the current draft so
+ // changing outputs or loading a preset never edits an earlier selection.
+ const chips=[],layerDefaults=meta.default.focus;
+ const memory=new Map();
+ const recall=k=>chosen().id+'-'+k;
+ const layerArt={
+   spark:'M8 2l1.6 5.4L15 9l-5.4 1.6L8 16l-1.6-5.4L1 9l5.4-1.6z M18 11v10m-5-5h10M19 3v4m-2-2h4M5 19v2',
+   chase:'M2 16h13l5-4-5-4H8M5 12h10m-13 0h.1',
+   trail:'M2 15q3-14 5 0t5-4q2-15 5 0t5-2',
+   islands:'M2 16h4v3H2zM10 9h4v10h-4zM18 5h4v14h-4z',
+   wash:'M1 12h5l3-7 5 14 3-7h6M2 6v12M22 6v12'
+ };
+ const keyArt=k=>{
+   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+   svg.setAttribute('viewBox','0 0 24 24');
+   svg.setAttribute('aria-hidden','true');
+   const line=document.createElementNS(svg.namespaceURI,'path');
+   line.setAttribute('d',layerArt[k]);svg.append(line);
+   return svg;
+ };
+ function toggle(k,src){
    const f=draft().focus;
    if(f[k]==='off'){
-     f[k]=memory[chosen().id+'-'+k]||src;
-     if(k==='spark'&&f.glitter_mix===100&&!memory[chosen().id+'-'+k])f.glitter_mix=68;
-   }else{memory[chosen().id+'-'+k]=f[k];f[k]='off'}
-   edit()
- };
- for(const [name,k,src,mix,hint] of window.spinLayers){
-   let row=el('div',''),b=btn(name,()=>toggle(k,src)),r=el('input',''),s=el('select',''),v=el('output','');
-   b.dataset.fx=k;r.type='range';r.min=0;r.max=100;
-   s.setAttribute('aria-label',name+' trigger');r.setAttribute('aria-label',name+' blend');
-   for(const [key,label] of Object.entries(triggers))if(key!=='off')s.add(new Option(label,key));
-   s.onchange=()=>{draft().focus[k]=s.value;edit()};
-   r.oninput=()=>{draft().focus[mix]=+r.value;edit()};
-   const adjust=el('div',''),info=el('small',hint),level=el('span','');
-   adjust.className='layerBlend';adjust.append(r,v);
-   level.className='layerMeter';level.setAttribute('aria-hidden','true');
-   r.id='blend-'+k;v.setAttribute('for',r.id);
-   info.id='help-'+k;r.setAttribute('aria-describedby',info.id);
-   row.append(b,s,adjust,info,level);$('quickLayers').append(row);attachPick(s);
-   chips.push({k,src,mix,b,r,v,s,row,hint,level,info});
+     f[k]=memory.get(recall(k))||src;
+     // Legacy presets keep their full-strength glitter. Start a fresh layer
+     // lower to leave some headroom for the other four layers.
+     if(k==='spark'&&f.glitter_mix===100&&!memory.has(recall(k)))f.glitter_mix=68;
+   }else{memory.set(recall(k),f[k]);f[k]='off'}
+   edit();
  }
+ const box=(type,cls,text='')=>{const node=el(type,text);node.className=cls;return node};
+ function triggerPicker(field,label,name,id){
+   const group=box('div','fxChoice'),s=el('select',''),caption=el('label',label);
+   caption.htmlFor=s.id=id;
+   s.setAttribute('aria-label',name);
+   for(const [key,text] of Object.entries(field.options))if(key!=='off')s.add(new Option(key==='spectral'?'Spectrum centre':text,key));
+   s.onchange=()=>{draft().focus[field.key]=s.value;edit()};
+   group.append(caption,s);attachPick(s);
+   return {group,s};
+ }
+ function detailControl(field,name,owner){
+   const {key,label,min,max,step,unit}=field;
+   const id='layer-'+key,description=el('small',window.spinHint(field));
+   description.id=id+'-hint';
+   const control=box('div','fxDetailField');
+   const title=name+' · '+label;
+   if(field.options){
+     const {group,s}=triggerPicker(field,label,title,id);
+     group.querySelector('button').setAttribute('aria-describedby',description.id);
+     control.append(group,description);owner.append(control);
+     return (f,active)=>{s.disabled=!active;s.value=f[key];syncPick(s)};
+   }
+   const head=box('div','fxDetailHead'),caption=el('label',label),r=el('input',''),n=el('input','');
+   const value=box('div','fxDetailValue');
+   caption.htmlFor=id;
+   Object.assign(r,{type:'range',id,min,max,step});
+   Object.assign(n,{type:'number',min,max,step,inputMode:'numeric'});
+   r.setAttribute('aria-label',title);n.setAttribute('aria-label',title+' value');
+   for(const input of [r,n])input.setAttribute('aria-describedby',description.id);
+   const suffix=(unit||'').trim();
+   const update=(f,active)=>{
+     r.disabled=n.disabled=!active;
+     r.value=n.value=f[key];
+     window.spinRange(r,r.value+(suffix==='ms'?' ':'')+suffix);
+   };
+   r.oninput=()=>{draft().focus[key]=+r.value;edit()};
+   n.onchange=()=>{
+     if(!Number.isFinite(n.valueAsNumber)){n.value=draft().focus[key];return}
+     r.value=n.value;
+     n.value=r.value;
+     if(draft().focus[key]!==+r.value)r.oninput();
+   };
+   n.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();n.blur()}};
+   value.append(n,el('span',suffix));head.append(caption,value);
+   control.append(head,r,description);owner.append(control);
+   return update;
+ }
+ for(const [name,k,src,mix,hint] of window.spinLayers){
+   const schema=meta.tuning.focus;
+   const source=schema.find(f=>f.key===k);
+   const settings=schema.filter(f=>f.group===source.group&&f.key!==k&&f.key!==mix);
+   const row=box('article','fxLayer'),header=box('div','fxLayerHead');
+   row.dataset.layerId=k;row.setAttribute('aria-label',name);
+   const b=btn('',()=>toggle(k,src)),state=box('span','fxState');
+   b.dataset.fx=k;b.className='fxPower';
+   b.setAttribute('aria-label',name);
+   b.append(state,box('span','fxTrack'));
+   header.append(keyArt(k),el('strong',name),b);
+   const info=el('small',hint);info.id='help-'+k;
+   b.setAttribute('aria-describedby',info.id);
+   const tools=box('div','fxTools');tools.id='fx-tools-'+k;
+   b.setAttribute('aria-controls',tools.id);
+   const main=box('div','fxParameters');
+   const {s,group}=triggerPicker(source,'Trigger',name+' trigger','fx-trigger-'+k);
+   const adjust=box('div','layerBlend'),r=el('input',''),v=el('output',''),label=el('label','Blend');
+   Object.assign(r,{type:'range',min:0,max:100,id:'blend-'+k});
+   r.setAttribute('aria-label',name+' blend');
+   r.setAttribute('aria-describedby',info.id);
+   r.oninput=()=>{draft().focus[mix]=+r.value;edit()};
+   label.htmlFor=r.id;v.setAttribute('for',r.id);
+   adjust.append(label,v,r);main.append(group,adjust);
+   const detail=box('div','fxDetails'),footer=box('div','fxLayerFoot');
+   const heading={spark:'Spark settings',chase:'Beam settings',trail:'Trail timing',islands:'Island count',wash:'Pulse timing'}[k];
+   const expand=btn(heading,()=>{
+     detail.hidden=!detail.hidden;
+     expand.setAttribute('aria-expanded',String(!detail.hidden));
+   });
+   expand.className='fxExpand';expand.append(box('span','chevron'));
+   detail.id='fx-detail-'+k;detail.hidden=true;
+   expand.setAttribute('aria-controls',detail.id);expand.setAttribute('aria-expanded','false');
+   const stateSync=settings.map(f=>detailControl(f,name,detail));
+   const activity=box('span','fxActivity','Activity'),level=box('span','layerMeter');
+   level.setAttribute('aria-hidden','true');activity.append(level);footer.append(expand,activity);
+   const defaults=Object.fromEntries(settings.map(f=>[f.key,layerDefaults[f.key]]));
+   defaults[k]=src;defaults[mix]=k==='spark'?68:layerDefaults[mix];
+   const reset=btn('Reset '+name,()=>{
+     Object.assign(draft().focus,defaults);
+     memory.delete(recall(k));edit();
+   });
+   reset.className='fxReset';
+   reset.setAttribute('aria-label','Reset '+name+' settings and keep it on');
+   detail.append(reset);tools.append(main,footer,detail);
+   row.append(header,info,tools);$('quickLayers').append(row);
+   chips.push({k,src,mix,b,r,v,s,row,hint,level,info,state,tools,stateSync,defaults,reset});
+ }
+ bind('resetLayers',async()=>{
+   const target=draft();
+   if(!await confirmLayers('Reset all after-effects?', 'Turn off all five layers and restore their settings in this draft. Your main effect and lit sections stay as they are.', 'Reset after-effects'))return;
+   if(draft()!==target)return;
+   for(const {k,defaults} of chips){
+     for(const key of Object.keys(defaults))target.focus[key]=layerDefaults[key];
+     memory.delete(recall(k));
+   }
+   edit();$('layerPanel').querySelector('summary').focus({preventScroll:true});
+   note('After-effects reset in the draft.');
+ });
+ const colourKeys = meta.tuning.motion.filter(s=>s.group==='Live colour').map(s=>s.key);
+ bind('dynReset',()=>{
+   const m=draft().motion;
+   for (const key of colourKeys) m[key]=meta.default.motion[key];
+   edit();
+   $('dynamicPanel').querySelector('summary').focus({preventScroll:true});
+   note('Dynamic palette reset. Your base colours are unchanged.');
+ });
  const paletteModes={off:['Off','Use the original palette.'],ratio:['Ratio','Balance low notes against mids and treble.'],dominant:['Dominant','Track the strongest frequency band, from low to high.'],spectrum:['Spectrum','Let all 16 frequency bands reshape your gradient.'],hue:['Bass','Shift colour with bass strength.']};
  for(const [val,[title]] of Object.entries(paletteModes)){
    const b=btn(title,()=>{draft().motion.reactive_palette=val;edit()});b.dataset.palette=val;$('dynamicModes').append(b)
@@ -46,34 +165,40 @@ window.spinLive=({meta,recipe,config,chosen,api,note,raw,page,draft,edit,attachP
  }
  let layerHelp='', layerDraft='', layersEnabled=false;
  function describeLayers(held=false,quiet=false){
-   const status=held?'Preview paused. Resume it to see layer activity.':
-     quiet?'Waiting for sound. '+layerHelp:layerHelp;
+   const status=held?'Preview paused. Resume to see activity.':
+     quiet?'Waiting for sound. Play to see layer activity.':layerHelp;
    put('layerNote',(layersEnabled?status:layerHelp)+layerDraft);
  }
  function sync(changed){
    if(!draft())return;
-   let n=0,muted=0;
-   for(const {k,src,mix,b,r,v,s,row,hint,info,level} of chips){
-     const state=draft().focus,active=state[k]!=='off';
-     const noGaps=k==='spark'&&state.scope==='gaps'&&state.span===100;
-     const silent=active&&(!state[mix]||noGaps);
+   let n=0,muted=0,dirty=false;
+   const values=draft().focus;
+   for(const {k,src,mix,b,r,v,s,row,hint,info,level,state,tools,stateSync,defaults,reset} of chips){
+     const active=values[k]!=='off',noGaps=k==='spark'&&values.scope==='gaps'&&values.span===100;
+     const silent=active&&(!values[mix]||noGaps);
      if(silent)muted++;else if(active)n++;
+     dirty ||= Object.keys(defaults).some(key=>values[key]!==layerDefaults[key]);
      row.classList.toggle('mutedLayer',silent);
-     info.textContent=!state[mix]?'Muted at 0%. Raise the blend to see this layer.':
-       noGaps?'No gaps at full width. Lower Lit width or set Where to sparkle to Whole strip.':hint;
+     put(info.id,!active?hint:!values[mix]?'Muted at 0%. Raise Blend to see this layer.':
+       noGaps?'Muted. Choose Whole strip in Spark settings, or reduce Lit width in Advanced to create gaps.':hint);
      level.style.setProperty('--level','0');
-     row.classList.toggle('enabled',active);b.setAttribute('aria-pressed',String(active));
-     s.disabled=!active;s.value=active?state[k]:memory[chosen().id+'-'+k]||src;syncPick(s);
-     r.disabled=!active;r.value=state[mix];v.textContent=r.value+'%';window.spinRange(r,v.textContent);
+     row.classList.toggle('enabled',active);
+     b.setAttribute('aria-pressed',String(active));
+     if(state.textContent!==(active?'On':'Off'))state.textContent=active?'On':'Off';
+     tools.hidden=!active;
+     s.disabled=!active;s.value=active?values[k]:memory.get(recall(k))||src;syncPick(s);
+     r.disabled=!active;r.value=values[mix];v.textContent=r.value+'%';window.spinRange(r,v.textContent);
+     for(const syncField of stateSync)syncField(values,active);
+     reset.disabled=!active||Object.keys(defaults).every(key=>values[key]===defaults[key]);
    }
+   $('resetLayers').disabled=!dirty;
    put('layerCount',muted?(n?n+' on · ':'')+muted+' muted':n?n+' on':'Off');
    const location=draft().strips?.length?' on the first strip':'';
    layersEnabled=n>0;
-   layerHelp=n?'The small bars show preview activity'+location+' before layers blend.':
-     'Turn on a layer, choose its trigger and adjust the blend.';
-   layerDraft=changed?' Choose Apply look to save changes to this output.':'';
+   layerHelp=n?'Bars show activity before blending'+location+'.':
+     muted?'Check the muted layers below.':'Turn on a layer or stack all five.';
+   layerDraft=changed?' Use Apply look to send changes.':'';
    describeLayers();
-
    let m=draft().motion;
    for(const b of $('dynamicModes').children)b.setAttribute('aria-pressed',String(b.dataset.palette===m.reactive_palette));
    const [name,hint]=paletteModes[m.reactive_palette]||paletteModes.off;
@@ -86,6 +211,9 @@ window.spinLive=({meta,recipe,config,chosen,api,note,raw,page,draft,edit,attachP
    if(dynamic&&!m.palette_lock)warnings.push(name+' can replace up to '+m.palette_mix+'% of your palette. Select Keep my colours to stay within it.');
    $('paletteNotice').hidden=!warnings.length;
    put('paletteNotice',warnings.join(' '));
+   $('dynReset').disabled=!colourKeys.some(key=>m[key]!==meta.default.motion[key]);
+   put('dynLockState',m.palette_lock?'On':'Off');
+   $('dynLockState').classList.toggle('active',m.palette_lock);
    $('dynControls').hidden=!enabled;
    $('dynView').hidden=!dynamic;
    $('dynRamp').style.background='';
@@ -123,17 +251,15 @@ window.spinLive=({meta,recipe,config,chosen,api,note,raw,page,draft,edit,attachP
    put('cxPlayer',config().audio.name+' · '+(a.group_name&&a.group_name!==config().audio.name?a.group_name:'Check the group in Music Assistant')+' · '+(config().audio.visualizer?'Music timing requested':'Local music analysis'));
  }
  const jump=(id,where,open=false)=>{page(where);const t=$(id);if(open)t.open=true;t.scrollIntoView({block:'center'})};
- for(const k of ['goLive','goMusic','cxOpenLive','showLink'])bind(k,()=>page('live'));
+ for(const k of ['goLive','goMusic','cxOpenLive','showLink'])bind(k,()=>{
+   page('live');
+   if(k==='goLive'||k==='showLink') window.spinWorkspace?.('booth');
+ });
  for(const k of ['goTiming','cxTiming'])bind(k,()=>{jump('visualizer','audio');$('visualizer').focus({preventScroll:true})});
  for(const [k,t] of [['connectMap','pixelEditor'],['connectBridge','nativeMode'],['connectCheck','wiPanel']])bind(k,()=>{
    if(chosen().protocol!=='wled'){page('lights');note('Choose a WLED output first.');return}
    jump(t,'lights',true);if(t==='pixelEditor'){const d=$(t).querySelector('details');if(d)d.open=true}
  });
- for(const b of all('[data-open-route]'))b.onclick=()=>{
-   const k=b.dataset.openRoute;page('audio');$('cxGuide').open=true;
-   document.querySelector('[data-cx-mode="'+(k==='govee'?'out':'in')+'"]').click();
-   document.querySelector('[data-cx="'+k+'"]').click();$('cxGuide').scrollIntoView({block:'center'});
- };
  let bridge,bridgeBusy=false;
  bind('sendNative',async()=>{
    if(bridgeBusy||bridge?.id!==chosen().id)return;

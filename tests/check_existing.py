@@ -50,7 +50,7 @@ if __name__ == "__main__":
     else:
         base = read(Path(sys.argv[1]).resolve())
         current = read(Path(__file__).resolve().parents[1])
-        assert base[0] == "1.3.0" and current[0] == "1.5.0-beta.3"
+        assert base[0] == "1.3.0" and current[0] == "1.5.0-beta.5"
         assert base[1] == current[1] and len(current[1]) == 300, "Legacy effect frames changed"
         # Upgrade just the old fixture using the same defaults as a real project.
         # No fields are dropped from either side of the comparison.

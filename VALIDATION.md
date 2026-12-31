@@ -1,39 +1,58 @@
-# SpinFX 1.5.0-beta.3 · Validation
+# SpinFX 1.5.0-beta.5 · Validation
 
-The following checks ran locally during development of the community beta. They cover the lighting engine and interface before publication. Check the [repository workflows](https://github.com/Him-696/SpinFX/actions) separately for the status of a particular commit.
+The lighting engine and interface were tested during development with temporary projects, generated audio, local Chromium sessions and simulated devices. These checks cover software behaviour. They cannot establish Bluetooth pairing, radio performance, network delivery, physical LED timing or end-to-end sync on your equipment. See [repository workflows](https://github.com/Him-696/SpinFX/actions) for checks on individual commits.
 
-## Checks and limits
+## What changed for existing users
 
-- Compared with 1.3.0, all 19,200 legacy frames matched across 100 effects, three profiles and two geometries. The ten starter looks also matched after migration.
+Studio has one nine-source **Sound mix**. Leave the optional **Movement inputs** on Auto for the original effect behaviour. Older saved assignments still use the original mixed bands. A new direct assignment follows only its chosen source. Switching that source off or setting its gain to zero silences the movement. **Reset mix** and **Reset movements** each affect their own controls.
 
-- All 352 Python tests passed on a full rerun. All 33 browser scripts passed across runs and retries in Chromium. Two older checks needed updated expectations for the nine Creator inputs and the WLED guidance. The isolated mixer test now loads the shared slider code.
-- The slider tests read the rendered pixels on both sides of the thumb at 360, 704 and 1360 CSS pixels. They also checked keyboard changes, touch input, zero blend, a paused preview and live activity bars. The wider layout checks covered 20 viewport widths.
-- Switching between Kingfisher and Spectrum changed pixels in all 100 built-in effects, both with Dynamic palettes off and with Spectrum at 76%. Some differences can be subtle. Colours can change again in fixed-colour layers, finishing controls and hardware.
-- In eight simulations, each of Glitter, Bass chase and Islands changed the rendered result. Each run produced 16 chases. The tests used eight seconds of synthetic pulses with Energy and Escapement, four or nine inputs, and 22 or 60 frames per second.
-- A draft with Kingfisher, three overlays and a glide of 1,810 ms survived Apply look and a restart. Turning off Dynamic palettes kept all three layers and their blend values.
-- Studio and an in-memory DDP capture matched for 936 frames across RGB and RGBW tests. The simulation uses the same clock for both paths. Under concurrent test load, the host clock had introduced artificial gaps and one audio queue test timed out. The queue test passed on rerun. These comparisons check pixel data and cannot establish real-time delivery.
-- The first-cue tests checked 0, 100 and 500 ms of response delay. Long-strip tests checked isolated bright pixels in the Studio and transmitted-frame previews. The tests did not measure physical strips, speakers, wireless delivery or end-to-end sync.
+Before updating, back up SpinFX with its app data. Earlier versions cannot interpret the new direct assignments. To roll back, restore the matching backup.
 
-## Reproduce the checks
+## Test results
 
-Install the app dependencies in an isolated Python environment. For browser tests, install Pillow, Playwright and Chromium. Run the following from the repository root. Set `SPINFX_CHROME` to your Chromium executable if needed. Run timing checks separately from browser tests to reduce scheduling noise.
+| Area | Result |
+| --- | --- |
+| Core and interface | 362 Python tests and 35 Chromium interface scripts passed across runs. |
+| Source selection | The preview accepted all 511 non-empty mixes. Tests covered Solo, keyboard and touch, presets, master selection, muted sources, gains, gating, delay and strip overrides. |
+| Individual movements | All nine inputs drove each of the 72 supported effects in isolation, giving 648 cases. A separate validation test accepted all 28,561 four-slot combinations of old and new codes on a representative effect. |
+| Silver Screen | The four selections Beat, Downbeat, Loudness and Transient persisted after Apply look and reload. No physical output was enabled. |
+| Existing looks | 16,032 frames for previous assignments matched the beta.4 development build. A separate comparison with 1.3.0 matched 19,200 frames across 100 effects, three profiles and two geometries. All ten starter presets matched after migration. These comparisons cover the tested fixtures. |
+| Saving | Checked strip geometry with a newer saved mix and a separate unsaved draft. General audio saves and ToothSpin offset edits were exercised separately. |
+| Studio and Advanced | The browser changed and reset 422 individual effect fields across 100 effects, 102 shared controls, ten analysis controls and eight device fields. The renderer sweep covered 585 fields, 2,762 settings and layout cases and 1,400 colour profile and layout cases. |
+| Palettes and layers | Switching palettes changed pixels on all 100 effects with dynamic colour off and with Spectrum on. Removing each of five layers changed the rendered result in eight synthetic runs. The Kingfisher setup with three layers survived a restart. |
+| Other pages | Tests covered 18 connection guides, Creator, Live, the output mixer, multiple strips, Diagnostics and feedback. Checks included simulated pairing and idle states, retention of drafts and navigation without starting a device. |
+| Layout | An offline sweep of 152 view and width combinations found no horizontal page overflow or measured control overflow beyond a two-pixel tolerance. Widths ranged from 320 to 1440 CSS pixels. |
+
+## Repeat the local checks
+
+Use the [tagged repository](https://github.com/Him-696/SpinFX/tree/v1.5.0-beta.5) with its `tests/` directory. The Home Assistant release ZIP contains the app for manual installation. The commands below use a separate Linux environment with Python 3.12. Keep real outputs stopped. Chromium requires its usual system libraries. If using an existing browser binary, set `SPINFX_CHROME` to its path and skip the browser download.
 
 ```sh
-export PYTHONPATH="$PWD/spinfx:$PWD/tests" OPENBLAS_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
+git clone --depth 1 --branch v1.5.0-beta.5 https://github.com/Him-696/SpinFX.git
+cd SpinFX
+python3.12 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r spinfx/requirements.txt Pillow playwright
+python -m playwright install chromium
+export PYTHONPATH="$PWD/spinfx:$PWD/tests" OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
 python -m unittest discover -s tests
 python tests/look_audit.py
-python tests/slider_tracks_ui.py
-python tests/look_roundtrip_ui.py
-python tests/palette_preview_ui.py
-python tests/studio_touch_ui.py
+python tests/control_sweep.py
+python tests/browser_smoke.py
+for check in tests/*_ui.py
+do
+  python "$check" || exit 1
+done
 ```
 
-## What to check on your equipment
+For the 1.3.0 comparison, use `python tests/check_existing.py /path/to/extracted-1.3.0` with a clean release tree. The beta.4 comparison, Silver Screen persistence check and offline layout sweep ran separately during development.
 
-1. After backing up and updating, compare the output list, saved presets, brightness, ranges and Sendspin group with your previous setup.
-2. Choose **Studio → Look → Dynamic palettes → Off** and enable **Bass chase → Beat**. Play a familiar track. Compare **Live → Music signals** with what you hear. Check the source label on each meter. The estimated downbeat can fall on the wrong beat.
-3. Start one direct WLED output at low brightness. Test a normal transition, a manual skip and a pause longer than your configured silence delay. Watch for unexpected scene changes. Compare **Diagnostics → Stream changes** with the timing on the strip.
-4. For the optional bridge, check a compatible WLED native audio effect separately. A packet counter confirms sends only. End the bridge and release the reservation before returning to direct output.
-5. End any Live show and confirm that the saved look returns. Stop the output when finished.
+## Check on your own setup
 
-[Report a problem](https://github.com/Him-696/SpinFX/issues/new?template=01-bug.yml) with the exact version, audio source, controller model and reproduction steps. Remove network details, credentials and pairing information from screenshots. See the [app guide](spinfx/DOCS.md) for recovery steps.
+1. Confirm the output list, brightness, presets, strip ranges and Sendspin group match your backup.
+2. In **Studio → Sound mix**, select **All 9**. In **Advanced → Silver Screen → Movement inputs**, assign Film advance to Beat and Shutter to Downbeat. Leave the other movements on Auto.
+3. Switch off Downbeat in Sound mix. Check that Shutter is marked as muted. Turn Downbeat back on. Use **Apply look** when ready to send the change. The downbeat is an estimate and may land on a different beat than expected.
+4. Test at low brightness through normal playback, a track skip and a pause longer than the configured silence delay. Compare **Diagnostics → Stream changes** with the actual strip. Check the app inside the Home Assistant WebView as well.
+5. Use **Reset movements** and confirm the Sound mix selection remains intact. Restore the original preset when finished.
+
+[Report a problem](https://github.com/Him-696/SpinFX/issues/new?template=01-bug.yml) with your version, audio route, controller model and steps to reproduce. Remove personal details, network addresses and pairing information from screenshots and logs. Keep your backups private.

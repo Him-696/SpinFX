@@ -49,7 +49,7 @@ async def test(data):
                     "document.documentElement.scrollWidth <= innerWidth"
                 )
                 assert not await p.evaluate(
-                    """() => [...document.querySelectorAll('.choiceTrigger:enabled, .roleSlot,#choiceItems button')].filter(el=>el.offsetWidth && !el.hidden).some(el=>el.getBoundingClientRect().width < 43.9 || el.getBoundingClientRect().height < 39.9)"""
+                    """() => [...document.querySelectorAll('.choiceTrigger:enabled, #resetMovements, #choiceItems button')].filter(el=>el.offsetWidth && !el.hidden).some(el=>el.getBoundingClientRect().width < 43.9 || el.getBoundingClientRect().height < 39.9)"""
                 )
                 assert await q("select:visible").count() == 0
                 if await q("#choiceSheet").is_visible():
@@ -107,16 +107,36 @@ async def test(data):
             await p.tap("#undo")
             await expect(q("#choose-scheme")).to_contain_text("Afterglow")
             await p.tap("#bandJump")
-            await q(".roleBody").first.locator("button").first.tap()
-            await p.keyboard.press("ArrowRight")
-            await p.keyboard.press("Enter")
-            await expect(
-                q(".roleBody").first.locator("[aria-pressed=true]")
-            ).to_have_attribute("data-lane", "b")
-            await expect(q("#name")).to_have_text("Aftershock")
-            await snapshot("route")
-            await p.tap("#restoreRoles")
+            await expect(q("#roleMap, #roleRows, #routeAll")).to_have_count(0)
             await p.tap("#advancedToggle")
+            await p.tap("#groupRail button.advSpecific")
+            await p.tap("#movementInputs > summary")
+            await expect(q("#movementInputs .movementRow")).to_have_count(4)
+            await expect(q("#movement-0")).to_have_value("k")
+            opener = q("#choose-movement-0")
+            await opener.tap()
+            await expect(q("#choiceItems [data-value]")).to_have_count(10)
+            await size()
+            await p.keyboard.press("Escape")
+            await expect(opener).to_be_focused()
+            await expect(q("#movement-0")).to_have_value("k")
+            await opener.press("Enter")
+            await p.keyboard.press("Home")
+            await p.keyboard.press("ArrowRight")
+            await p.keyboard.press("ArrowRight")
+            await expect(q('#choiceItems [data-value="2"]')).to_be_focused()
+            await p.keyboard.press("Enter")
+            await expect(q("#choiceSheet")).to_be_hidden()
+            await expect(q("#movement-0")).to_have_value("2")
+            await expect(opener).to_contain_text("Bass")
+            await expect(q("#movement-1")).to_have_value("b")
+            await expect(q("#name")).to_have_text("Aftershock")
+            await expect(q("#bandSummary")).to_have_text("4 bands")
+            await size()
+            await snapshot("route")
+            await p.tap("#resetMovements")
+            await expect(q("#movement-0")).to_have_value("k")
+            await p.locator("#groupRail").get_by_text("Motion & modulation",exact=True).tap()
             await p.tap("#advModulation")
             await p.get_by_role("button", name="Modulation 1 · Source ·").tap()
             await p.tap("#choiceItems [data-value=high]")
@@ -132,7 +152,7 @@ async def test(data):
             assert studio.cfg["outputs"] == cfg["outputs"] and not errors, errors
             await b.close()
             print(
-                "Touch, keyboard, search, cancel, focus return, custom gradient, two outputs, independent role selection and eight viewport sizes passed."
+                "Touch, keyboard, search, cancel, focus return, custom gradient, two outputs, movement routing and eight viewport sizes passed."
             )
     finally:
         await studio.close()

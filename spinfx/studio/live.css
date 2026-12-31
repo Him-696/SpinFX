@@ -28,29 +28,14 @@
  #dynamicModes button{grid-column:span 2;padding-inline:2px;font-size:12px}
  #dynamicModes button:nth-child(n+4){grid-column:span 3}
 }
-:is(#dynamicModes,#quickLayers,#mixModes) button[aria-pressed=true]{background:var(--signal-bed);color:var(--signal);border-color:var(--signal-line)}
-#quickLayers>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:6px 8px;margin:10px 0 12px}
-#quickLayers button{padding:8px;font-size:13px;min-height:42px;min-width:0;white-space:normal}
-#quickLayers .choiceTrigger,#lvRows .choiceTrigger{width:100%;max-width:none}
-#quickLayers .choiceTrigger{font-size:12px}
-#quickLayers .enabled{padding-bottom:12px;border-bottom:1px solid var(--rule)}
-#quickLayers>div:not(.enabled) :is(.layerBlend,.layerMeter,small){display:none}
-#quickLayers .layerBlend{display:flex;align-items:center;grid-column:1/-1;gap:12px;min-width:0}
-#quickLayers .layerBlend input{flex:1;min-width:0}
-#quickLayers output{min-width:4ch;text-align:right;font-weight:bold;font-size:14px}
-#quickLayers small{grid-column:1/-1;padding-right:72px}
-#quickLayers .enabled{position:relative}
-#quickLayers .layerMeter{position:absolute;bottom:21px;right:0;width:58px;height:5px;background:var(--stroke);border-radius:3px;overflow:hidden}
-#quickLayers .layerMeter::before{content:"";display:block;height:100%;background:var(--signal);transform:scaleX(var(--level,0));transform-origin:left}
-#quickLayers .mutedLayer small{color:var(--kick);padding:0}
-#quickLayers .mutedLayer .layerMeter{display:none}
+:is(#dynamicModes,#mixModes) button[aria-pressed=true]{background:var(--signal-bed);color:var(--signal);border-color:var(--signal-line)}
+#lvRows .choiceTrigger{width:100%;max-width:none}
 #paletteNotice{font-size:13px;line-height:1.45;margin:10px 0 0;padding:0 0 0 10px;border-left:2px solid var(--signal);color:var(--label)}
 #dynView:not([hidden]){display:flex;gap:14px;align-items:center;margin-top:12px}
 #dynRamp{flex:1;height:14px;border-radius:4px;background:var(--rule)}
 #dynControls[hidden],#dynView[hidden]{display:none!important}
 #dynamicPanel label.check{min-height:40px;cursor:pointer}
 #dynamicPanel input[type=checkbox]{height:20px;width:20px;margin:0}
-#quickLayers input{width:100%;margin:0}
 #live,#connectors{padding:0 0 44px;max-width:1240px;margin:auto}
 .lvGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:16px}
 .lvStack{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
@@ -58,7 +43,7 @@
 .lvTitle{justify-content:space-between;gap:10px;margin:0 0 14px}
 .lvTitle :is(h1,h2),.lvPad h2{margin:0;font:700 26px/1.06 var(--display);letter-spacing:.015em;text-transform:uppercase}
 .lvTitle h1{font-size:34px}
-.lvTitle span,#lvRules output,#dynamicPanel output,#quickLayers output,.lvPad a{color:var(--signal);font-variant-numeric:tabular-nums}
+.lvTitle span,#lvRules output,#dynamicPanel output,.lvPad a{color:var(--signal);font-variant-numeric:tabular-nums}
 .lvPad :is(button,summary),.bridgeBox button{min-height:43px;font-size:14px;padding:9px 12px;white-space:normal}
 .lvPad summary{padding-left:0;cursor:pointer;font-weight:700}
 .lvPad :is(p,li,small),#dynamicPanel p,#layerPanel p,#layerPanel small{color:var(--muted);font-size:14px;line-height:1.5;overflow-wrap:anywhere}
@@ -109,6 +94,13 @@
 #savedSets button:first-child{overflow-wrap:anywhere}
 @media(max-width:840px){.lvGrid{grid-template-columns:minmax(0,1fr)}.lvPad{padding:15px}#goLive{flex:1 0 auto}}
 @media(max-width:540px){#goMusic,#goLive{width:100%;font-size:12px;padding:7px;gap:6px}#goMusic .extraMeter{display:none}#musicMeters>div{padding:7px}#musicMeters small,#musicMeters b{font-size:12px}#musicMeters{gap:5px}#mixModes button{font-size:13px;padding:6px}#liveStrip{height:66px}.lvTitle h2{font-size:22px}.lvPad{padding:12px}}
-@media(max-width:370px){#musicMeters small,#musicMeters b{font-size:11px}#quickLayers button{font-size:12px;padding:4px}}
+@media(max-width:370px){#musicMeters small,#musicMeters b{font-size:11px}}
 .musicDemo{margin:12px 0 0;border-top:1px solid var(--rule);padding-top:12px}
 .musicDemo p{margin:7px 0}#fiveSignal{color:var(--signal)}
+
+#dynFoot {display:flex;align-items:center;gap:12px;margin-top:8px}
+#dynFoot #dynHelp {margin:0;flex:1;font-size:13px;line-height:1.45}
+#dynFoot #dynReset {flex:none;padding:6px 10px;min-height:44px;display:flex;gap:6px;align-items:center}
+#dynamicPanel label.check {min-height:44px}
+#dynLockState {margin-left:auto}
+@container (max-width:328px) { #dynFoot {display:grid;gap:6px} #dynFoot #dynReset {justify-content:center} }

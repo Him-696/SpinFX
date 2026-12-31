@@ -160,7 +160,7 @@ def run():
         click("#bandJump")
         for i, value in enumerate(["0", "0.61", "1.48", "2.27"]):
             q("#mixers input").nth(i).fill(value)
-        click('[data-mask="1"]')
+        click('[aria-label="Solo Kick"]')
         expect(q("#mixGuide")).to_contain_text("zero")
         click('[data-mask="15"]')
         assert state() == cfg

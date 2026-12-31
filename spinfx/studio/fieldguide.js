@@ -175,13 +175,13 @@
     punch: 'Accent strength',
     glide: 'Motion smoothing',
     relax: 'Settle time',
-    order: 'Band roles',
+    order: 'Movement inputs',
   };
   const bandTips = {
     punch: 'Emphasise sudden rises in each band. Raise this if new beats disappear behind sustained notes.',
     glide: 'Soften changes in position without delaying the sound input. Lower this to follow quick notes more closely.',
     relax: 'Set how quickly each shape settles after a note. Shorten it for clearer gaps between hits.',
-    order: 'Assign a band to each movement in Sound mix. The same band can drive several movements.',
+    order: 'Choose an input for a movement in Advanced. Auto follows its original mix.',
   };
   const effectTips = {
     Crossfire: {

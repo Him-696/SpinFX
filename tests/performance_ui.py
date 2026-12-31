@@ -22,12 +22,13 @@ with isolated_studio(config) as (url, root), sync_playwright() as pw:
         return page.request.get(url+"api/state").json()["config"]
     q(".card").first.wait_for()
     q("[data-page=audio]").tap()
-    q("#cxGuide > summary").tap()
+    q("#cxAudioGuide").tap()
     q("[data-cx=spotify]").tap()
     guide = q("#cxSteps")
     expect(guide).to_contain_text("no Spotify sign-in")
     assert guide.locator("a, input, button, form").count() == 0
     assert not q("#cxBody input, #cxBody form, #cxBody a[href]").count()
+    q("#cxJump").tap()
     assert not q("#visualizer").is_checked()
     q("#visualizer").check()
     with page.expect_response("**/api/save"):
@@ -62,8 +63,8 @@ with isolated_studio(config) as (url, root), sync_playwright() as pw:
     assert not cfg()["outputs"][0]["native"] and not cfg()["outputs"][0]["enabled"]
     q("[data-page=advanced]").click()
     q("#advSearch").fill("Colour follows sound")
-    page.get_by_role("button",name="Live colour · Colour follows sound ·").click()
-    q('#choiceItems [data-value=spectrum]').click()
+    q('#pages [data-tool="dynamicPanel"]').click()
+    q('#dynamicModes [data-palette=spectrum]').click()
     q("#apply").click()
     expect(q("#apply")).to_be_disabled()
     assert cfg()["outputs"][0]["motion"]["reactive_palette"]=="spectrum"

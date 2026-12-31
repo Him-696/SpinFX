@@ -1,4 +1,4 @@
-"""Studio and Advanced after-effects on an isolated, disabled output."""
+"""Studio after-effects and independent Advanced masking on an isolated, disabled output."""
 
 import asyncio, os, sys, json, tempfile
 from pathlib import Path
@@ -77,21 +77,56 @@ async def run(root):
                 await expect(q("#choiceItems button:visible")).to_have_count(count)
             await click('[data-value="Neon Noir"]')
             await click("#bandJump")
-            for role in "khmb":
-                await click(f"#routeAll [data-lane={role}]")
-                await expect(
-                    q(f".roleBody [data-lane={role}][aria-pressed=true]")
-                ).to_have_count(4)
-            await expect(q("#bandSummary")).to_have_text("All rows · Bass")
-            await click(".roleBody:last-child [data-lane=h]")
-            await expect(q(".roleBody [data-lane=b][aria-pressed=true]")).to_have_count(
-                3
-            )
+            await expect(q("#roleMap, #roleRows, #routeAll")).to_have_count(0)
+            await expect(q("#bandSummary")).to_have_text("4 bands")
+            await click("#advancedToggle")
+            await click("#groupRail button.advSpecific")
+            panel = q("#pages #movementInputs")
+            await expect(panel).to_be_visible()
+            await panel.locator("summary").first.click()
+            await expect(panel.locator(".movementRow")).to_have_count(4)
+
+            async def assign(row, value):
+                await click(f"#choose-movement-{row}")
+                await expect(q("#choiceItems [data-value]")).to_have_count(10)
+                await click(f'#choiceItems [data-value="{value}"]')
+                await expect(q(f"#movement-{row}")).to_have_value(value)
+                await expect(q("#bandSummary")).to_have_text("4 bands")
+
+            # Any of the nine inputs can drive a movement. Direct assignments
+            # never implicitly turn on additional inputs in Sound mix.
+            for value, label in enumerate(("Kick", "Bass", "Mids", "Treble", "Beat",
+                                            "Downbeat", "Transient", "Spectrum", "Loudness"), 1):
+                await assign(0, str(value))
+                await expect(q("#choose-movement-0")).to_contain_text(label)
+                await expect(q("#movementInputs .movementRow.isMuted #movement-0")).to_have_count(
+                    int(value > 4)
+                )
+            # Bass can be reused on every row without changing Sound mix.
+            for row in range(4):
+                await assign(row, "2")
+            await expect(panel.locator(".movementRow.isMuted")).to_have_count(0)
+            await assign(3, "4")
+            await click("#backToStudio")
+            await expect(q("#bandSummary")).to_have_text("4 bands")
+            await expect(q("#desc")).to_contain_text("Treble →")
             await click("[data-tab=style]")
             await click("#layerPanel summary")
             await expect(q("#quickLayers [data-fx]")).to_have_count(5)
             await click('#quickLayers [data-fx="spark"]')
             await expect(q("#layerCount")).to_have_text("1 on")
+            # Studio exclusively owns the layer stack. A switch must never
+            # replace another layer or change the spatial mask on the base look.
+            layers = dict(spark="kick", chase="bass", trail="mid", islands="low", wash="pulse")
+            enabled = q("#quickLayers [data-fx][aria-pressed=true]")
+            await expect(q('#quickLayers [data-fx="spark"]')).to_have_attribute("aria-pressed", "true")
+            for count, key in enumerate(("chase", "trail", "islands", "wash"), start=2):
+                await click(f'#quickLayers [data-fx="{key}"]')
+                await expect(enabled).to_have_count(count)
+            await click('#quickLayers [data-fx="chase"]')
+            await expect(enabled).to_have_count(4)
+            await click('#quickLayers [data-fx="chase"]')
+            await expect(enabled).to_have_count(5)
             await click("#focusJump")
             await expect(q("#studio")).to_be_hidden()
             await expect(q("#advanced")).to_be_visible()
@@ -105,19 +140,8 @@ async def run(root):
             )
             await click("#toggleScope")
             await expect(q("#monitorRack")).to_be_hidden()
-            # Studio and Advanced edit the same stack. A layer switch must never
-            # replace another layer or change the spatial mask on the base look.
-            layers = dict(spark="kick", chase="bass", trail="mid", islands="low", wash="pulse")
-            enabled = q("#focusRecipes [data-layer][aria-pressed=true]")
-            await expect(q('#focusRecipes [data-layer="spark"]')).to_have_attribute("aria-pressed", "true")
-            for count, key in enumerate(("chase", "trail", "islands", "wash"), start=2):
-                await click(f'#focusRecipes [data-layer="{key}"]')
-                await expect(enabled).to_have_count(count)
-            await click('#focusRecipes [data-layer="chase"]')
-            await expect(enabled).to_have_count(4)
-            await click('#focusRecipes [data-layer="chase"]')
-            await expect(enabled).to_have_count(5)
-            await expect(q("#pages .parameter .hint")).to_have_count(len(out["focus"]))
+            await expect(q('#advanced [data-layer]')).to_have_count(0)
+            await expect(q("#pages .parameter .hint")).to_have_count(6)
             assert (
                 min(map(len, await q("#pages .parameter .hint").all_text_contents()))
                 > 20
@@ -126,7 +150,7 @@ async def run(root):
             await expect(v).to_have_value("100")
             await v.fill("40")
             await v.press("Enter")
-            await q("#focusRecipes").get_by_text("Reset mask", exact=True).click()
+            await q('#pages .clearGroup[aria-label="Reset Lit sections"]').click()
             await expect(v).to_have_value("100")
             await expect(enabled).to_have_count(5)
             await v.fill("29")
@@ -152,7 +176,8 @@ async def run(root):
             await click("#store")
             await expect(q('[aria-label="Load Three on Bass"]')).to_be_visible()
             cfg_look = client.cfg["presets"]["Three on Bass"]
-            assert cfg_look["details"]["order"] == "bbbh"
+            assert cfg_look["details"]["order"] == "2224"
+            assert cfg_look["react_bands"] == 15
             assert cfg_look["focus"] == dict(out["focus"], **layers, span=29, glitter_mix=68)
             assert cfg_look["palette"][0].lower() == "#150a26"
             assert client.cfg["outputs"][0] == out
@@ -161,18 +186,23 @@ async def run(root):
             await click('[aria-label="Load Three on Bass"]')
             await expect(q("#layerCount")).to_have_text("5 on")
             await click("#advancedToggle")
+            await click("#groupRail button.advSpecific")
+            await expect(panel.locator(".movementRow").first).to_be_visible()
+            for row, value in enumerate("2224"):
+                await expect(q(f"#movement-{row}")).to_have_value(value)
             await click("#apply")
             await expect(q("#apply")).to_be_disabled()
             actual = client.cfg["outputs"][0]
             assert (
                 actual["focus"] == cfg_look["focus"]
-                and actual["details"]["order"] == "bbbh"
+                and actual["details"]["order"] == "2224"
+                and actual["react_bands"] == 15
             )
             assert actual["device"]["hold_ms"] == 10000 and actual["brightness"] == 0.23
             assert not actual["enabled"] and not actual["host"] and not errors, errors
             await b.close()
             print(
-                "Categories, artwork, palettes, five independent after-effects, mask reset, A/B, routing, presets and isolated apply passed."
+                "Categories, artwork, palettes, five independent after-effects, mask reset, A/B, all nine movement sources, presets and isolated apply passed."
             )
     finally:
         await client.close()

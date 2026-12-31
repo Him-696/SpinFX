@@ -27,7 +27,12 @@
 .stripBounds input:invalid {border-color:var(--kick)}
 .stripBounds .stripReverse {padding:7px 9px}
 .stripCard .choiceTrigger,.stripPrimary {width:100%;max-width:100%;min-width:0;min-height:44px;line-height:1.4}
-.stripPrimary {font-size:14px;font-weight:700;display:flex;align-items:center;overflow-wrap:anywhere;padding:8px 11px;border:1px dashed var(--stroke);border-radius:6px;color:var(--label)}
+.stripMainCard {grid-template-rows:auto auto 1fr}
+.stripPrimary {display:flex;flex-direction:column;gap:5px;overflow-wrap:anywhere;padding:12px;background:var(--slate);border:1px solid var(--rule);border-radius:6px;color:var(--label);font-size:14px}
+.stripPrimary small {font-size:13px;color:var(--muted)}
+.stripPrimary strong {font-size:16px;color:var(--white);margin-bottom:8px}
+.stripSources {margin-bottom:10px}
+#stripPanel .stripMixJump {margin-top:auto;color:var(--signal);border-color:var(--signal-line);background:var(--signal-bed);white-space:normal}
 .stripBank button {min-width:0;min-height:44px;padding:5px 1px;font-size:13px}
 .stripBank button[aria-pressed=true] {color:var(--signal);border-color:var(--signal-line);background:var(--signal-bed)}
 #stripPanel #stripTip {font-size:13px}
