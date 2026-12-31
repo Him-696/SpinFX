@@ -1,0 +1,11 @@
+# Used by GitHub's Generate release notes button. Review direct commits as well.
+changelog:
+  categories:
+    - title: Breaking changes
+      labels: [breaking-change, breaking]
+    - title: Added
+      labels: [feature, enhancement, added]
+    - title: Fixed
+      labels: [bug, fix, fixed]
+    - title: Changed
+      labels: ["*"]

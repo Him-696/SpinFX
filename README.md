@@ -2,7 +2,7 @@
 
 Send a beam along a strip on every beat. Let the first beat of each bar light a different part of the room. Add a few sparks for the cymbals. SpinFX listens to one audio feed and lets you choose which parts of the music move each light.
 
-**[Install on Home Assistant OS](#install-on-home-assistant-os)** · **[Update an existing app](#update-an-existing-app)** · [App guide](spinfx/DOCS.md) · [Release notes](spinfx/CHANGELOG.md) · [Testing and limits](VALIDATION.md)
+**[Install on Home Assistant OS](#install-on-home-assistant-os)** · **[Update an existing app](#update-an-existing-app)** · [App guide](spinfx/DOCS.md) · **[Releases & downloads](https://github.com/Him-696/SpinFX/releases)** · [Testing and limits](VALIDATION.md)
 
 ![Live mixer showing five music meters, an estimated downbeat and the A/B crossfader](docs/live-mixer.png)
 
@@ -65,9 +65,17 @@ A local source copy or a different repository branch has separate settings and i
 
 [SpinFX Companion](https://github.com/Him-696/SpinFX-Companion) adds Home Assistant dashboard controls and automation entities. It requires Home Assistant 2026.11.0 or newer and the SpinFX app 1.4.0 or newer running on the same host. [Open the custom Marketplace repository](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Him-696&repository=SpinFX-Companion&category=integration) and follow the Companion setup instructions. The two components update separately.
 
-## Earlier editions
+## Releases and downloads
 
-The [illustrated guide](https://github.com/Him-696/SpinFX/blob/30e0a4ea8278f852bdcf7d2defa78228eea9987f/docs/README.md), [PDF](https://github.com/Him-696/SpinFX/blob/30e0a4ea8278f852bdcf7d2defa78228eea9987f/docs/SpinFX-1.3.0-Manual.pdf), [offline HTML](https://github.com/Him-696/SpinFX/blob/30e0a4ea8278f852bdcf7d2defa78228eea9987f/docs/SpinFX-1.3.0-Manual.html) and [desktop source ZIP](https://github.com/Him-696/SpinFX/blob/30e0a4ea8278f852bdcf7d2defa78228eea9987f/desktop/SpinFX-Desktop-1.3.0-Source.zip) cover **1.3.0**. [GitHub Packages](https://github.com/Him-696/SpinFX/pkgs/container/spinfx-downloads) has older download bundles including the **1.4.0** candidate. The 1.5 beta described here targets Home Assistant OS. Use the current [app guide](spinfx/DOCS.md) for its controls.
+[Browse all releases](https://github.com/Him-696/SpinFX/releases) for new features, changes, fixes and known issues. For automatic update checks, [install through Home Assistant](#install-on-home-assistant-os). Use the versioned ZIPs for manual setups or to reproduce an earlier build.
+
+| Version | Downloads and notes |
+| --- | --- |
+| [1.5.0-beta.1](https://github.com/Him-696/SpinFX/releases/tag/v1.5.0-beta.1) | Home Assistant source ZIP, offline guide and checksums. Includes the Live mixer and Automatic DJ. |
+| [1.4.0 candidate](https://github.com/Him-696/SpinFX/releases/tag/v1.4.0-rc.7a5c927) | Independent strip effects, Companion, desktop source, illustrated manuals, checksums and test report. |
+| [1.3.0 beta 1](https://github.com/Him-696/SpinFX/releases/tag/v1.3.0-beta.1) | First community beta, desktop source, PDF and offline HTML manuals, and checksums. |
+
+[Full app changelog](spinfx/CHANGELOG.md) · [Read the current guide](spinfx/DOCS.md)
 
 ## Beta feedback
 
