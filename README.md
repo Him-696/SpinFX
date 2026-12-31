@@ -1,4 +1,4 @@
-# SpinFX 1.5.0-beta.1 · Community beta
+# SpinFX 1.5.0-beta.2 · Community beta
 
 Send a beam along a strip on every beat. Let the first beat of each bar light a different part of the room. Add a few sparks for the cymbals. SpinFX listens to one audio feed and lets you choose which parts of the music move each light.
 
@@ -6,7 +6,23 @@ Send a beam along a strip on every beat. Let the first beat of each bar light a 
 
 ![Live mixer showing five music meters, an estimated downbeat and the A/B crossfader](docs/live-mixer.png)
 
-*SpinFX 1.5.0-beta.1 with a simulated input. The strip is stopped while the mix is previewed.*
+*Live mixer from beta.1 with simulated input and the strip stopped. For the new input controls, open Studio → Sound mix.*
+
+## Mix nine inputs in Studio and Creator
+
+The five signals on the Live page are now selectable alongside Kick, Bass, Mids and Treble. Start a track and leave the lights stopped while you try these combinations.
+
+| What you want to see | Where to set it |
+| --- | --- |
+| A bass meter that also pulses on the beat | Open **Studio → Energy → Sound mix**. Tap **Solo** next to Bass, then tap **Beat**. Lower Bass to 0.6× if the beat gets lost. |
+| A beam and glitter that move independently | Open **Creator → Designs → Twin rails**. On the bass beam, open **Sound** and add Beat. On the treble glitter layer add Transient. Tap **S** on either layer to preview it alone. |
+| A different response on each controller or strip | Use **Outputs → Output mixer** for separate controllers or **Outputs → Strip effects** for separate runs on one WLED controller. Each can have its own selection. |
+
+**Layer inputs** decide what moves a Creator layer. **Trigger** decides when it fires. Pick **Studio mix** to follow the main effect, or give that layer its own inputs. The gains in Studio still apply. Existing presets keep their previous selection.
+
+Use **Audio → Connection guide → Audio in** to find the setup steps for your app, speaker or input. The buttons open instructions and signal checks. To inspect beat timing and signal sources, use **Live**.
+
+[How to use the nine inputs](spinfx/DOCS.md#choose-the-sound-for-one-effect) · [Save and recall a preset](spinfx/DOCS.md#save-and-reuse) · [Set up Home Assistant controls](#optional-spinfx-companion)
 
 ## Try the five music signals
 
@@ -30,7 +46,7 @@ In **Studio → Look → After-effects**, turn the layers off one by one to hear
 
 - **Build a look.** Pick one of 86 strip or 14 matrix effects, or combine up to eight layers in Creator. Use **Advanced → Live colour** or **Musical modulation** to tune the response. The group buttons stay visible on narrow screens.
 - **Mix a show.** Crossfade A/B looks, queue presets or let Automatic DJ change lighting on musical cues. It leaves the music queue alone. The Live mixer uses a direct WLED output.
-- **Split the room.** Give up to eight outputs their own looks. Divide one WLED strip into up to eight runs with separate directions, effects and band choices. Use the pixel map editor for an irregular layout. Compatible Govee LAN lights receive one colour per lamp.
+- **Split the room.** Give up to eight outputs their own looks. Divide one WLED strip into up to eight runs with separate directions, effects and input choices. Use the pixel map editor for an irregular layout. Compatible Govee LAN lights receive one colour per lamp.
 - **Use a native WLED effect.** The experimental audio bridge sends analysis to a reserved WLED controller. WLED renders its own effect. Direct pixel streaming stays off for that controller.
 - **Explore other inputs and lights.** Connect offers setup help for the external Sendspin Python CLI and a separate Hue Entertainment route. SpinFX cannot render its designs on Hue in this release.
 
@@ -45,11 +61,13 @@ This experimental community app builds locally on 64-bit x86 or ARM and needs in
 ## Update an existing app
 
 1. Save any open drafts and end live shows. Create a Home Assistant backup that includes **SpinFX and its data**. Keep a copy outside the host. Record your output layout, player group and timing offsets. Stop the outputs if you want them to stay off when the app restarts.
-2. **Keep the same repository and branch.** For a 1.3.0 installation from `main`, update the existing main app. For a 1.4.0 installation from `candidate-1.4.0`, update that existing candidate app when the new version appears on its branch. The slug stays `spinfx`. Adding a second repository or switching branches creates a separate installation.
-3. Open [Settings → System → Updates](https://my.home-assistant.io/redirect/updates/). Use **Check for updates** if needed. Confirm that the existing SpinFX app offers **1.5.0-beta.1**, then choose **Update**. Allow time for a local build and a brief interruption while the player reconnects.
+2. **Keep your current repository and branch.** Update the app you already have, whether you installed 1.3.0 from `main`, 1.4.0 from `candidate-1.4.0` or 1.5.0-beta.1 on either branch. Adding a second repository or switching branches creates a separate installation with its own data.
+3. Open [Settings → System → Updates](https://my.home-assistant.io/redirect/updates/). Use **Check for updates** if needed. Confirm that the existing SpinFX app offers **1.5.0-beta.2**, then choose **Update**. Allow time for a local build and a brief interruption while the player reconnects.
 4. Open the app and check the version beside the logo. Confirm the selected audio input, player group, presets, strip ranges, brightness and enabled outputs. Test one output at low brightness, including a track change.
 
 **Rollback.** Stop the beta and restore the pre-update Home Assistant backup including app data. Older versions may be unable to read settings saved by the beta.
+
+**Already have Companion from Marketplace?** Select **SpinFX** in Updates for the new Sound mix and Creator controls. The **SpinFX Companion** entry is for the dashboard integration, which updates separately. A local ZIP installation requires a manual update.
 
 ## Update notifications
 
@@ -71,11 +89,12 @@ A local source copy or a different repository branch has separate settings and i
 
 | Version | Downloads and notes |
 | --- | --- |
+| [1.5.0-beta.2](https://github.com/Him-696/SpinFX/releases/tag/v1.5.0-beta.2) | Nine inputs per effect and Creator layer, separate controller and strip mixes, and new Connection guide buttons. |
 | [1.5.0-beta.1](https://github.com/Him-696/SpinFX/releases/tag/v1.5.0-beta.1) | Home Assistant source ZIP, offline guide and checksums. Includes the Live mixer and Automatic DJ. |
 | [1.4.0 candidate](https://github.com/Him-696/SpinFX/releases/tag/v1.4.0-rc.7a5c927) | Independent strip effects, Companion, desktop source, illustrated manuals, checksums and test report. |
 | [1.3.0 beta 1](https://github.com/Him-696/SpinFX/releases/tag/v1.3.0-beta.1) | First community beta, desktop source, PDF and offline HTML manuals, and checksums. |
 
-[Full app changelog](spinfx/CHANGELOG.md) · [Read the current guide](spinfx/DOCS.md)
+[Full app changelog](spinfx/CHANGELOG.md) · [Read the current guide](spinfx/DOCS.md) · [Archived 1.3.0 manual](docs/README.md)
 
 ## Beta feedback
 

@@ -5,6 +5,14 @@
   const root = document.getElementById('connections');
   if (!root) return;
   const paths = {
+    spotify: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M6 9q6-2 12 1m-11 3q5-2 10 .7m-9 3q4-1.5 8 .5',
+    tidal: 'M1 8l3.5-3.5L8 8l-3.5 3.5zM8.5 8 12 4.5 15.5 8 12 11.5zM16 8l3.5-3.5L23 8l-3.5 3.5zM8.5 15.5 12 12l3.5 3.5L12 19z',
+    youtube: 'M5 5h14q3 0 3 3v8q0 3-3 3H5q-3 0-3-3V8q0-3 3-3zM10 9l5 3-5 3z',
+    sonos: 'M8 3h8q3 0 3 3v12q0 3-3 3H8q-3 0-3-3V6q0-3 3-3zM9 8v8m3-10v12m3-10v8',
+    shield: 'M2 4h20v14H2zM8 21h8M10 8l5 3-5 3z',
+    phone: 'M5 5q0-3 3-3h8q3 0 3 3v14q0 3-3 3H8q-3 0-3-3zM10 18h4M8 9q4-4 8 0m-6 2q2-2 4 0m-2 2h.1',
+    computer: 'M4 5h16v11H4zM4 16l-2 3h20l-2-3M11 16h2',
+    mic: 'M9 5a3 3 0 0 1 6 0v7a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v4m-4 0h8',
     group: 'M2 9v6h5l6 5V4L7 9H2zm14 0q3 3 0 6m3-9q6 6 0 12',
     bluetooth: 'M5 6l13 12-6 4V2l6 4L5 18',
     android: 'M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2zm3 17h4M9 5h6',
@@ -21,10 +29,102 @@
     down: 'm5 9 7 7 7-7',
   };
   const icon = key => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[key]+'"/></svg>';
-  const sources = ['group','bluetooth','android','air','tab','pcm'];
-  const lights = ['strip','native','govee','hue'];
+  const sections = {
+    in: [
+      ['Apps & speakers', ['spotify', 'tidal', 'youtube', 'sonos']],
+      ['Devices', ['phone', 'computer', 'shield', 'mic']],
+      ['Audio inputs', ['group', 'bluetooth', 'android', 'air', 'tab', 'pcm']],
+    ],
+    out: [['Lights', ['strip', 'native', 'govee', 'hue']]],
+  };
   // All copy below is static. Project and device names are inserted only as text.
   const guides = {
+    spotify: {
+      name: 'Spotify', title: 'Spotify playback', kind: 'Music Assistant · Speakers only',
+      steps: [
+        'SpinFX has no Spotify sign-in. Manage your library and Spotify Connect speaker playback separately in <b>Music Assistant</b>.',
+        'Choose a speaker-only destination for Spotify playback. Signing in does not grant permission to sync recordings to lights.',
+        'To test your lights, play music you have permission to visualise through a separate group that includes the SpinFX player.',
+      ],
+      tip: 'SpinFX cannot check a Spotify account or identify what a speaker is playing. Never enter a Spotify password or token in SpinFX.',
+      jump: 'sendspin', action: 'Check player name',
+    },
+    tidal: {
+      name: 'TIDAL', title: 'Play TIDAL through your group', kind: 'Music Assistant · TIDAL subscription',
+      steps: [
+        'Set up the <b>TIDAL</b> provider in Music Assistant. Keep sign-in details there.',
+        'For music you have permission to visualise, choose a group containing your speakers and the SpinFX player.',
+        'Start playback in Music Assistant and check the input meters. A phone can also send permitted audio to <b>ToothSpin</b> over Bluetooth.',
+      ],
+      tip: 'If you select a speaker directly in TIDAL Connect, the stream can bypass the group. Check the playback destination first.',
+      jump: 'sendspin', action: 'Show input routing', doc: 'TIDAL provider', url: 'https://www.music-assistant.io/music-providers/tidal/',
+      inputs: ['sendspin','toothspin','bluetooth'],
+    },
+    youtube: {
+      name: 'YouTube', title: 'YouTube & YouTube Music', kind: 'Desktop tab or Music Assistant',
+      steps: [
+        'For a video you have permission to share, open it in another tab on a supported desktop browser.',
+        'Select <b>Share tab audio</b> below. Choose the video tab and include audio. SpinFX receives only frequency levels.',
+        'For <b>YouTube Music Premium</b>, select your SpinFX group in Music Assistant if its YouTube Music provider is available.',
+      ],
+      tip: 'Provider support varies. Keep Google credentials out of SpinFX. Bluetooth and grouped speakers can make the sound lag behind video.',
+      jump: 'share', action: 'Show sharing controls', doc: 'YouTube Music provider', url: 'https://www.music-assistant.io/music-providers/youtube-music/',
+      inputs: ['tab','sendspin'],
+    },
+    sonos: {
+      name: 'Sonos', title: 'Connect a Sonos speaker', kind: 'Music Assistant · Model dependent',
+      steps: [
+        'Check whether Music Assistant offers a <b>Sendspin</b> or <b>AirPlay</b> bridge for your Sonos player.',
+        'Group that bridged output with the SpinFX player. Select the group for playback and check the timing on your speaker.',
+        'For a TV input or native Sonos playback, a room microphone near the speaker can follow the sound when other inputs are idle.',
+      ],
+      tip: 'A group created in the Sonos app does not forward audio to SpinFX. The available bridges depend on the speaker model and Music Assistant version.',
+      jump: 'sendspin', action: 'Show input routing', doc: 'Sonos support', url: 'https://www.music-assistant.io/player-support/sonos/',
+      inputs: ['sendspin','microphone'],
+    },
+    phone: {
+      name: 'Phone', title: 'Phone or tablet', kind: 'ToothSpin · Bluetooth',
+      steps: [
+        'In the Home Assistant version of SpinFX, switch on <b>ToothSpin</b> and select <b>Pair a device</b>.',
+        'Choose the displayed name in Bluetooth settings, confirm the matching numbers and select the receiver for media audio.',
+        'For speakers, play through your Music Assistant group. For headphones and lights together, use dual Bluetooth output if available and route ToothSpin to the silent player.',
+      ],
+      tip: 'Direct Bluetooth drives the lights only. Timing may differ between Bluetooth outputs. See Android Wi-Fi or AirPlay above for wireless group playback.',
+      jump: 'btTitle', action: 'Show ToothSpin', doc: 'ToothSpin project', url: 'https://github.com/eknoes/toothspin',
+      inputs: ['bluetooth','toothspin','sendspin'],
+    },
+    computer: {
+      name: 'PC / Mac', title: 'PC or Mac', kind: 'Browser, Bluetooth or local sender',
+      steps: [
+        'To keep sound on the computer, open a supported browser tab and choose <b>Share tab audio</b> below.',
+        'For group playback, choose your Music Assistant group. Alternatively select the <b>ToothSpin</b> receiver as a Bluetooth speaker.',
+        'To mirror other permitted audio, use a separate sender and follow the <b>Local PCM</b> guide.',
+      ],
+      tip: 'A shared tab takes priority until sharing ends. Check which source is active before changing the settings for another input.',
+      jump: 'share', action: 'Show sharing controls', doc: 'Browser permissions', url: 'https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getDisplayMedia',
+      inputs: ['tab','udp','bluetooth','toothspin','sendspin'],
+    },
+    shield: {
+      name: 'Shield', title: 'NVIDIA Shield & Android TV', kind: 'Sendspin or Bluetooth',
+      steps: [
+        'For music, group a <b>Sendspin</b> player on your Shield with the SpinFX player in Music Assistant.',
+        'For a local TV app, open <b>ToothSpin</b> and choose <b>Pair a device</b>. Select the receiver on the Shield if it appears.',
+        'Confirm the media output, start playback and check the meters. HDMI playback alone sends no audio to SpinFX.',
+      ],
+      tip: 'Some TVs hide Bluetooth receivers. Bluetooth or multi-room buffering can delay sound behind video. Try a room microphone for a speaker playing independently.',
+      jump: 'btTitle', action: 'Show ToothSpin', doc: 'Sendspin setup', url: 'https://www.music-assistant.io/player-support/sendspin/',
+      inputs: ['sendspin','bluetooth','toothspin','microphone'],
+    },
+    mic: {
+      name: 'Mic', title: 'Room microphone', kind: 'Local input · Lowest priority',
+      steps: [
+        'Place the microphone connected to the SpinFX host within earshot of your speakers.',
+        'Choose <b>Allow room microphone</b> below and save the audio settings. Sounds in the room, including conversations, can now affect your lights.',
+        'Stop other input streams and play sound through the speakers. Check the meters above.',
+      ],
+      tip: 'SpinFX analyses the sound without recording it. Clear the microphone setting and save when you no longer want to use it.',
+      jump: 'mic', action: 'Show microphone setting',
+    },
     group: {
       name: 'Music Assistant', title: 'Play to the whole group', kind: 'Built in · Sendspin',
       steps: [
@@ -57,7 +157,7 @@
       jump: 'sendspin', action: 'Show input routing', doc: 'AriaCast Receiver', url: 'https://www.music-assistant.io/plugins/ariacast-receiver/',
     },
     air: {
-      name: 'iPhone & Mac', title: 'Choose your group in AirPlay', kind: 'Music Assistant add-on · Early access',
+      name: 'AirPlay', title: 'Choose your group in AirPlay', kind: 'Music Assistant add-on · Early access',
       steps: [
         'Connect the Apple device to the same network. In Music Assistant, make a group with your speakers and the main SpinFX player.',
         'In <b>Settings → Music → Add a music source</b>, choose <b>AirPlay Receiver</b>. Select the group under <b>Connected players</b>.',
@@ -78,11 +178,11 @@
       doc: 'Browser permissions', url: 'https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getDisplayMedia',
     },
     pcm: {
-      name: 'PC audio', title: 'Send audio from a PC', kind: 'Built-in receiver · Separate sender required',
+      name: 'Local PCM', title: 'Send audio from a PC', kind: 'Built-in receiver · Separate sender required',
       steps: [
         'For a browser, try <b>Browser tab</b> first. For a Windows audio bridge, find the local IPv4 addresses of the PC and the computer running SpinFX.',
         'Enable <b>Local PCM</b> below. Enter the <b>PC’s address</b> as sender and save. This accepts raw, uncompressed sound from that computer.',
-        'Set the PC sender’s destination to the <b>SpinFX host</b>, UDP port <b>4972</b>. Use 48 kHz mono, signed 16-bit little-endian audio. Check the meters with higher-priority inputs idle.',
+        'Set the PC sender’s destination to the <b>SpinFX host</b>, UDP port <b>4972</b>. Send 48 kHz mono, signed 16-bit little-endian PCM, for example 960 bytes every 10 ms. Check the meters with higher-priority inputs idle.',
       ],
       tip: 'Use only a trusted private network. This feed is unencrypted and has no shared clock. A system capture may include calls and alerts. The FFmpeg example in Connections.md sends one test file. No Windows sender is bundled.',
       jump: 'udp', action: 'Show local PCM', doc: 'FFmpeg UDP guide', url: 'https://ffmpeg.org/ffmpeg-protocols.html#udp',
@@ -138,7 +238,6 @@
           <button type="button" data-cx-mode="out" aria-pressed="false">Lights</button>
         </div>
         <div id="cxChoices" role="group" aria-label="Connection guides"></div>
-        <button type="button" id="cxApps">Other apps ${icon('arrow')}</button>
       </div>
       <div id="cxBody" aria-labelledby="cxTitle" role="region">
         <small id="cxKind"></small><h2 id="cxTitle"></h2>
@@ -168,15 +267,40 @@
     $('cxTrouble').open = false;
     $('cxTrouble').querySelector('p').textContent = entry.tip;
     $('cxJump').innerHTML = entry.action + icon('arrow');
-    $('cxDoc').href = entry.url;
-    $('cxDoc').innerHTML = entry.doc + icon('link');
+    const doc = $('cxDoc');
+    doc.hidden = !entry.url;
+    if (entry.url) {
+      doc.href = entry.url;
+      doc.innerHTML = entry.doc + icon('link');
+    } else {
+      doc.removeAttribute('href');
+      doc.replaceChildren();
+    }
     paint();
   }
   function chooseMode(m) {
     mode = m;
     pressed('[data-cx-mode]','cxMode',mode);
-    $('cxChoices').innerHTML = (m === 'in' ? sources : lights).map(key =>
-      '<button type="button" data-cx="'+key+'" aria-controls="cxBody">'+icon(key)+'<span>'+guides[key].name+'</span></button>').join('');
+    const choices = $('cxChoices');
+    choices.replaceChildren();
+    for (const [title, keys] of sections[m]) {
+      const group = document.createElement('div');
+      group.setAttribute('role','group');
+      group.setAttribute('aria-label', title);
+      group.className = keys.length === 6 ? 'cxInputs' : 'cxTiles';
+      const heading = document.createElement('h3');
+      heading.textContent = title;
+      group.append(heading);
+      for (const key of keys) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.cx = key;
+        button.setAttribute('aria-controls', 'cxBody');
+        button.innerHTML = icon(key) + '<span>' + guides[key].name + '</span>';
+        group.append(button);
+      }
+      choices.append(group);
+    }
     showGuide(current[m]);
   }
   function jump(to) {
@@ -192,7 +316,7 @@
       } else nav.focus({preventScroll:true});
       return;
     }
-    const target = to === 'apps' ? document.querySelector('#routes summary') : $(to);
+    const target = $(to);
     if (!target) return;
     if (!target.matches('button,summary,input')) target.tabIndex = -1;
     target.focus({preventScroll:true});
@@ -204,6 +328,18 @@
     if (!latest || performance.now()-stamp>4000) return ['Waiting for Studio','Open the guide with SpinFX connected for a live check.'];
     const {audio:a, settings, out, tx, ingress, bt, changed} = latest;
     if (changed) return ['Project changed','Refresh Studio before comparing the saved setup.'];
+    if (selected === 'spotify') return ['Speakers only','SpinFX cannot check a Spotify account or Connect session.'];
+    if (selected === 'mic') {
+      if (!settings.microphone) return ['Microphone off','Enable the room microphone and save audio settings to use it.'];
+      if (a.source === 'microphone') return ['Room microphone active','Check the input meters above for sound in the room.'];
+      return ['Microphone on standby','Check the input status and make sure all higher priority signals are idle.'];
+    }
+    if (guides[selected].inputs) {
+      const name = inputNames[a.source];
+      if (!name) return ['Waiting for audio','Start playback and check that the intended input appears above.'];
+      return [guides[selected].inputs.includes(a.source) ? 'Current input' : 'Another input active',
+        'SpinFX is using '+name+'. It cannot identify the app or device playing the sound.'];
+    }
     if (selected === 'hue') return ['Check Music Assistant','Use its group button to find the Hue light player. SpinFX cannot read Hue pairing or playback.'];
     if (selected === 'native') {
       if (out?.protocol !== 'wled') return ['Select a WLED output','Choose a saved WLED strip to see its reservation.'];
@@ -259,7 +395,6 @@
     if (button.dataset.cxMode) chooseMode(button.dataset.cxMode);
     if (button.dataset.cx) showGuide(button.dataset.cx);
     if (button.id==='cxJump') jump(guides[selected].jump);
-    if (button.id==='cxApps') jump('apps');
     if (button.id==='cxDiag') jump('signal');
   });
   $('cxGuide').addEventListener('toggle',()=>{

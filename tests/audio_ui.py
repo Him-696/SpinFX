@@ -39,12 +39,14 @@ with isolated_studio() as (url, _), sync_playwright() as p:
     expect(switch).to_have_attribute("aria-checked", "false")
     wait = page.get_by_text
     # Open each built-in setup guide without following any external links.
-    guides = page.locator("#routes details")
-    assert guides.count() == 8
+    page.click("#cxGuide > summary")
+    guides = page.locator("#cxChoices [data-cx]")
+    assert guides.count() == 14
     for guide in guides.all():
-        guide.locator("summary").click()
-        expect(guide.locator("p")).to_be_visible()
-        guide.locator("summary").click()
+        guide.click()
+        expect(guide).to_have_attribute("aria-pressed", "true")
+        expect(page.locator("#cxSteps")).to_be_visible()
+    page.click("#cxGuide > summary")
 
     # Do not open a microphone or a PCM socket. Verify the form state, reject
     # an incomplete local sender, then close the unused routes before saving.
@@ -199,7 +201,7 @@ with isolated_studio() as (url, _), sync_playwright() as p:
     assert calls[-1] == dict(action="off")
     assert not errors, errors
     print(
-        "Passed eight audio guides, draft isolation, invalid input and missing tab audio, "
+        "Passed fourteen audio guides, draft isolation, invalid input and missing tab audio, "
         "save and reload, offsets, keyboard, simulated radio recovery and pairing, "
         "app links and nine viewports."
     )

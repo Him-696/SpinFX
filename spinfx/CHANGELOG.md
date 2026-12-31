@@ -1,5 +1,32 @@
 # SpinFX release notes
 
+## 1.5.0-beta.2
+
+**Nine inputs per effect and Creator layer** · [Downloads and release notes](https://github.com/Him-696/SpinFX/releases/tag/v1.5.0-beta.2)
+
+Save drafts, end your show and back up SpinFX with its data. Update the existing **SpinFX** app on its current branch. **SpinFX Companion** in Marketplace updates separately. Older versions may reject a project saved with the new input settings.
+
+### Added
+
+- **Studio → Sound mix** lets you combine Kick, Bass, Mids, Treble, Beat, Downbeat, Transient, Spectrum and Loudness in all 100 built-in effects. Solo one input, watch its meter and adjust its gain. Save combinations as presets.
+- **Creator → Sound** gives each layer its own inputs. Use Bass + Beat on a beam and Treble + Transient on glitter. Set the trigger separately to decide when each movement starts.
+- Set independent input combinations for controllers in **Outputs → Output mixer** and for individual runs in **Outputs → Strip effects**.
+
+### Changed
+
+- **Audio → Connection guide** puts 14 app, speaker, device and input buttons in one place. Tap a button for the setup steps and checks. **Lights** has four controller guides.
+- The long timing shortcut, **Other apps** link and duplicate list are gone. **Live → Music signals** still shows the signal sources and timing.
+- Studio flags Creator layers that listen to their own inputs. **Follow bands** keeps those layer choices intact. Previous presets retain their four-band settings.
+
+### Fixed
+
+- Creator designs show the selected input names in Studio. When a layer uses a separate input, its Studio gain stays available even if that input is off in the main mix.
+
+### Known limitations
+
+- A local downbeat estimate can land on the wrong beat. Some audio blocks arrived late in software tests. Check the timing and a track change on your own setup.
+- A strong continuous signal can hide a quieter pulse. Lower Loudness or Spectrum or use **Solo** to see what each input contributes.
+
 ## 1.5.0-beta.1
 
 **Live mixer, Automatic DJ and five music signals** · [Downloads and release notes](https://github.com/Him-696/SpinFX/releases/tag/v1.5.0-beta.1)

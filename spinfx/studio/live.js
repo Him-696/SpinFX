@@ -82,7 +82,7 @@ window.spinLive=({meta,recipe,config,chosen,api,note,raw,page,draft,edit,attachP
    put('cxPlayer',config().audio.name+' · '+(a.group_name&&a.group_name!==config().audio.name?a.group_name:'Check the group in Music Assistant')+' · '+(config().audio.visualizer?'Music timing requested':'Local music analysis'));
  }
  const jump=(id,where,open=false)=>{page(where);const t=$(id);if(open)t.open=true;t.scrollIntoView({block:'center'})};
- for(const k of ['goLive','goMusic','cxOpenLive','audioFast','showLink'])bind(k,()=>page('live'));
+ for(const k of ['goLive','goMusic','cxOpenLive','showLink'])bind(k,()=>page('live'));
  for(const k of ['goTiming','cxTiming'])bind(k,()=>{jump('visualizer','audio');$('visualizer').focus({preventScroll:true})});
  for(const [k,t] of [['connectMap','pixelEditor'],['connectBridge','nativeMode'],['connectCheck','wiPanel']])bind(k,()=>{
    if(chosen().protocol!=='wled'){page('lights');note('Choose a WLED output first.');return}

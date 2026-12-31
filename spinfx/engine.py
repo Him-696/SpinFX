@@ -33,6 +33,7 @@ DEFAULT = dict(
     intensity=0.65,
     palette=COLOURS,
     react_bands=15,
+    signal_gains=[1.0] * 5,
     gains=[1.0, 1.0, 1.0, 1.0],
     smoothing=18,
     bands=8,
@@ -116,7 +117,7 @@ def validate(o):
         ("pixels", 1, 4096),
         ("rows", 1, 256),
         ("fps", 15, 100),
-        ("react_bands", 1, 15),
+        ("react_bands", 1, sound.ALL_SOURCES),
         ("bands", 1, 16),
         ("smoothing", 0, 250),
         ("release_ms", 30, 1200),
@@ -149,7 +150,13 @@ def validate(o):
         type(o["gains"]) is list
         and len(o["gains"]) == 4
         and all(type(g) in (int, float) and 0 <= g <= 3 for g in o["gains"]),
-        "Four mixes required.",
+        "Check the four frequency gains.",
+    )
+    require(
+        type(o["signal_gains"]) is list
+        and len(o["signal_gains"]) == 5
+        and all(type(g) in (int, float) and 0 <= g <= 3 for g in o["signal_gains"]),
+        "Check the five music signal gains.",
     )
     require(
         type(o["palette"]) is list
@@ -199,8 +206,8 @@ def _validate_strips(o):
         )
         used.append((lo, hi))
         require(
-            type(part["bands"]) is int and 1 <= part["bands"] <= 15,
-            f"Select at least one sound band for strip {i+1}.",
+            type(part["bands"]) is int and 1 <= part["bands"] <= sound.ALL_SOURCES,
+            f"Select at least one sound source for strip {i+1}.",
         )
         key = part["effect"]
         if i == 0:
@@ -219,6 +226,7 @@ def _strip_fade_ok(old, new):
         len(before) == len(after)
         and new["brightness"] >= old["brightness"]
         and new["gains"] == old["gains"]
+        and new["signal_gains"] == old["signal_gains"]
         and all(
             a[k] == b[k]
             for a, b in zip(before, after)
@@ -291,7 +299,15 @@ class Look:
             width = o["pixels"] // o["rows"]
             index = np.arange(width)
             self.mirror_index = np.minimum(index, index[::-1]) * 2
-        self.sound = sound.Response(o["sound"], o["react_bands"], o["gains"])
+        self.sound = sound.Response(o["sound"], o["react_bands"], o["gains"], o["signal_gains"])
+        # Reuse one detector per isolated input across all eight layers. A
+        # design may listen to events that are off in Studio's main mix.
+        mask = composer.input_mask(o["composition"])
+        self.layer_inputs = {
+            i: self.sound if o["react_bands"] == 1 << i else
+            sound.Response(o["sound"], 1 << i, o["gains"], o["signal_gains"])
+            for i in range(9) if mask & (1 << i)
+        }
         self.filtered = (self.sound.focused or self.sound.eq is not None
                          or any(g != 1 for g in o["gains"]))
         self.fx = finish.Finish(o["finish"])
@@ -317,6 +333,9 @@ class Look:
                 look.skip(seconds)
         else:
             self.sound.skip(seconds)
+            for response in self.layer_inputs.values():
+                if response is not self.sound:
+                    response.skip(seconds)
             self.accents.skip(seconds)
 
     def render(self, a, dt, preview=False):
@@ -342,6 +361,12 @@ class Look:
         rt, multiplier, shift = self.motion.apply(m, dt, self.params)
         render_rows = n // r if self.turns % 2 else r
         if o["composition"]:
+            if self.layer_inputs:
+                inputs = [0.0] * 9
+                for i, response in self.layer_inputs.items():
+                    sample = tuned if response is self.sound else response.apply(a, dt)
+                    inputs[i] = sample["level"]
+                self.params["layer_inputs"] = tuple(inputs)
             self.params["composer_dt"] = dt
             cues = tuned.get("markers")
             if "local_cues" in tuned:

@@ -34,12 +34,14 @@ with isolated_studio() as (url, _), sync_playwright() as p:
     page.locator("#cxGuide > summary").press("Enter")
     status = page.locator("#cxHead")
     expect(status).to_have_text("Sendspin off")
-    assert page.locator("#routes details").count() > 0
-    for mode, keys in [("in", "group bluetooth android air tab pcm"), ("out", "strip native govee hue")]:
+    expect(page.locator("#routes, #cxApps, #audioFast")).to_have_count(0)
+    expect(page.get_by_text("Other apps", exact=True)).to_have_count(0)
+    for mode, keys in [("in", "spotify tidal youtube sonos phone computer shield mic group bluetooth android air tab pcm"), ("out", "strip native govee hue")]:
         page.tap("[data-cx-mode=" + mode + "]")
         assert page.locator("[data-cx]").count() == len(keys.split())
         for key in keys.split():
             button = page.locator("[data-cx=" + key + "]")
+            expect(button.locator("svg")).to_have_count(1)
             button.tap()
             expect(button).to_have_attribute("aria-pressed", "true")
             expect(page.locator("#cxSteps li")).to_have_count(3)
@@ -47,9 +49,13 @@ with isolated_studio() as (url, _), sync_playwright() as p:
             page.click("#cxTrouble summary")
             expect(page.locator("#cxTrouble p")).to_be_visible()
             doc = page.locator("#cxDoc")
-            assert doc.get_attribute("href").startswith("https://")
-            assert set(doc.get_attribute("rel").split()) >= {"noopener", "noreferrer"}
-            assert doc.get_attribute("target") == "_blank"
+            if key in ("spotify", "mic"):
+                expect(doc).to_be_hidden()
+                assert doc.get_attribute("href") is None
+            else:
+                assert doc.get_attribute("href").startswith("https://")
+                assert set(doc.get_attribute("rel").split()) >= {"noopener", "noreferrer"}
+                assert doc.get_attribute("target") == "_blank"
             if key == "bluetooth":
                 expect(status).to_have_text("Home Assistant required")
             if key == "strip":
@@ -62,20 +68,23 @@ with isolated_studio() as (url, _), sync_playwright() as p:
                 page.click("[data-page=audio]")
             else:
                 expect(page.locator("#" + {"bluetooth": "btTitle", "tab": "share",
-                                            "pcm": "udp"}.get(key, "sendspin"))).to_be_focused()
+                                            "phone": "btTitle", "shield": "btTitle", "mic": "mic",
+                                            "youtube": "share", "computer": "share", "pcm": "udp"}.get(key, "sendspin"))).to_be_focused()
             expect(page.locator("#player")).to_have_value("Draft player")
-    page.click("#cxApps")
-    expect(page.locator("#routes summary").first).to_be_focused()
     page.click("#cxDiag")
     expect(page.locator("#signal")).to_be_visible()
     page.click("[data-page=audio]")
     page.click("[data-cx-mode=in]")
     expect(page.locator("[data-cx=pcm]")).to_have_attribute("aria-pressed", "true")
-    page.click("[data-cx=android]")
-    for width in (320, 360, 390, 520, 740, 780, 1024, 1440):
+    page.click("[data-cx=tidal]")
+    for width in (320, 360, 390, 520, 740, 780, 794, 1024, 1440):
         page.set_viewport_size({"width": width, "height": 915})
         assert page.eval_on_selector("#connections", "(el) => el.scrollWidth <= el.clientWidth + 1"), width
-        if "SPINFX_SHOTS" in os.environ and width in (320, 390, 1024):
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1"), width
+        assert page.locator("[data-cx]").evaluate_all("""buttons => buttons.every(b =>
+          b.offsetHeight >= 44 && b.offsetWidth >= 44 && b.scrollWidth <= b.clientWidth + 1 &&
+          b.querySelector('span').scrollWidth <= b.querySelector('span').clientWidth + 1)"""), width
+        if "SPINFX_SHOTS" in os.environ and width in (320, 390, 794, 1024, 1440):
             page.locator("#connections").screenshot(
                 path=str(Path(os.environ["SPINFX_SHOTS"], "connections-%d.png" % width))
             )
@@ -111,6 +120,13 @@ with isolated_studio() as (url, _), sync_playwright() as p:
     tick("Connected to Sendspin", audio={"connected": True, "synced": True})
     tick("Receiving Sendspin audio", audio={"connected": True, "synced": True, "source": "sendspin"})
     tick("Project changed", revision=2)
+    fixture.click("[data-cx=spotify]")
+    tick("Speakers only")
+    fixture.click("[data-cx=tidal]")
+    tick("Current input", audio={"source": "sendspin"})
+    tick("Another input active", audio={"source": "microphone"})
+    fixture.click("[data-cx=mic]")
+    tick("Microphone off")
     fixture.click("[data-cx=bluetooth]")
     tick("Bluetooth off", bt={"enabled": False})
     tick("Check ToothSpin", bt={"enabled": True, "audio": {"error": "unavailable"}})
@@ -132,4 +148,4 @@ with isolated_studio() as (url, _), sync_playwright() as p:
     expect(fixture.locator("#cxHead")).to_have_text("Waiting for Studio")
     assert not errors, errors
     browser.close()
-print("Connections passed · 10 guides, draft retention, local-only, 8 widths and synthetic statuses")
+print("Connections passed · 18 guides, draft retention, local-only, 9 widths and synthetic statuses")

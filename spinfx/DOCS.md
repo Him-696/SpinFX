@@ -1,6 +1,8 @@
-# SpinFX 1.5.0-beta.1 · Community beta
+# SpinFX 1.5.0-beta.2 · Community beta
 
 SpinFX turns one audio feed into independent looks for WLED strips, matrices and compatible Govee LAN lights. Start with one controller and a familiar track. Leave the output stopped while you preview.
+
+**New in 1.5.0-beta.2** · Start in **Studio → Sound mix** for the nine inputs or **Creator → select a layer → Sound** for a separate mix on each layer. Under **Audio → Connection guide**, choose an app or device to see its steps. For timing and source labels open **Live**.
 
 ## Community beta installation
 
@@ -11,9 +13,11 @@ Already running SpinFX? Update the existing app as described below. If moving fr
 ## Update an existing app
 
 1. Save any open drafts and end live shows. Create a Home Assistant backup that includes **SpinFX and its data**. Keep a copy outside the host. Record your output layout, player group and timing offsets. Stop the outputs if you want them to stay off when the app restarts.
-2. **Keep the same repository and branch.** For a 1.3.0 installation from `main`, update the existing main app. For a 1.4.0 installation from `candidate-1.4.0`, update that existing candidate app when the new version appears on its branch. The slug stays `spinfx`. Adding a second repository or switching branches creates a separate installation.
-3. Open [Settings → System → Updates](https://my.home-assistant.io/redirect/updates/). Use **Check for updates** if needed. Confirm that the existing SpinFX app offers **1.5.0-beta.1**, then choose **Update**. Allow time for a local build and a brief interruption while the player reconnects.
+2. **Keep your current repository and branch.** Update the app you already have, whether you installed 1.3.0 from `main`, 1.4.0 from `candidate-1.4.0` or 1.5.0-beta.1 on either branch. Adding a second repository or switching branches creates a separate installation with its own data.
+3. Open [Settings → System → Updates](https://my.home-assistant.io/redirect/updates/). Use **Check for updates** if needed. Confirm that the existing SpinFX app offers **1.5.0-beta.2**, then choose **Update**. Allow time for a local build and a brief interruption while the player reconnects.
 4. Open the app and check the version beside the logo. Confirm the selected audio input, player group, presets, strip ranges, brightness and enabled outputs. Test one output at low brightness, including a track change.
+
+**Marketplace users.** The nine inputs are part of the **SpinFX** lighting app. **SpinFX Companion** adds Home Assistant entities and has its own update. You can recall a saved mix through the Companion preset selector. If you installed the app manually as a local ZIP, update that installation manually.
 
 **Rollback.** Stop the beta and restore the pre-update Home Assistant backup including app data. Older versions may be unable to read settings saved by the beta.
 
@@ -47,13 +51,28 @@ Start with the strip stopped. Choose a source in **Audio**, then open **Live**. 
 
 For server markers use **Live → Sendspin settings** or **Audio → Input routing**. Enable **Sendspin receiver** and **Sendspin music timing**, then save. This reconnects the player. Play audio to a Sendspin group that includes SpinFX. The server may supply only some signals. A downbeat arrives as a flag on a beat. The local detector needs several regular beats before it can estimate a four-beat bar. Waiting means there is no usable signal yet. A high tempo confidence indicates a regular beat. Bar alignment can still be wrong. Strict Creator triggers can wait for real server events instead.
 
+### Choose the sound for one effect
+
+Open **Studio → Sound mix**. All 100 built-in effects accept any non-empty combination of the nine inputs. Tap the names in **Frequency bands** and **Music signals**. The small bars show incoming levels even when an input is off. **Mix peak** shows the strongest resulting lane. Your music playback volume stays the same.
+
+- **Solo** lets you hear a track while watching what one input does to the lights. Tap Solo again to go back. To build a two-input mix, tap Solo next to Bass and then tap Beat. The selection becomes Bass + Beat.
+- **4 bands** selects Kick, Bass, Mids and Treble. In that starting mode, tapping one of those four isolates it. Tapping a music signal adds it to the four. **All 9** includes every input. Tap names to remove or add individual inputs.
+- **Gain** sets the visual response from 0× to 3×. A value of 0× silences that input. Lower sustained signals such as Loudness if they hide the pulses. At high levels simultaneous signals are softened to leave some headroom. With all nine on, small changes in a single band can still be hard to see.
+- **Beat** emphasises a regular pulse, **Downbeat** the start of a bar and **Transient** sharp attacks. **Spectrum** uses the distribution of energy over 16 bins. **Loudness** follows overall level. The last two are broadband and can respond to sounds outside any selected frequency ranges. To isolate a kick, choose just Kick.
+- **Reset mix** restores the four original bands, all nine gains to 1× and the original band roles on effects with role controls. Previous presets open with their existing band choices, gains and layer routing. Choose **Apply look** to update the selected output. Use **Save preset** to keep different combinations for the same effect.
+
+For a quick test on Energy, solo Downbeat. Check **Live → Music signals** for incoming or estimated bar starts. If no bar has been identified, the meter can stay still. Try Beat and then add Bass at 0.6×. For a matrix, try Spectrum and Transient. After-effects and modulation slots have separate trigger settings.
+
 ### Build your own response
 
 - In **Studio → Look → After-effects**, toggle Glitter, Bass chase, Voice trail, Islands or Full-width pulse. Choose the trigger for each active layer and move its own blend slider. Stack them or switch one off without losing the other four. Start with the beam on Beat at 55% and glitter on Transient at 30%. A bright white effect leaves little space for overlays. Reduce the base intensity first.
 - **Voice trail** defaults to mids. Guitars and pianos can move it too. **Full-width pulse** adds a temporary wash. To restore the full base strip permanently, use **Layer timing & masks → Reset mask**. This leaves the five overlays alone.
 - **Studio → Look → Dynamic palettes** changes colour with the balance between bass and treble, the strongest frequency, the spectrum or low-end energy. Set Blend to control the amount, and Glide to soften jumps. Keep my colours limits the shift to your own gradient. Band restrictions use the local filtered mix so muted bands stay muted.
 - **Advanced** shows up to ten groups, depending on the effect. Use the visible grid on a phone or tablet and the side menu on a wide screen. Each number counts controls, or colour stops in the gradient editor. Search across groups, jump straight to **Live colour** or **Musical modulation**, or tap **↑ Groups** to come back. The section called **Lit sections & glitter** contains the detailed controls for every overlay.
-- In **Creator → Sound**, choose one of eight listening sources, including **Loudness** and **Spectrum centre**. **Follow level** tracks continuous changes. **Beat**, **Downbeat** and **Transient** launch an animation when the selected sound also clears the threshold. **Stay dark** requires the matching server marker. If the layer stays black, start with All sound and lower the threshold.
+- In **Creator**, select a layer and open **Sound**. Tap any combination of the same nine inputs to control the layer’s response. Each layer can have a different selection. **All nine** selects every input. **Studio mix** follows the main mix. **Spectrum centre** follows how high or low the sound is, while **Spectrum** follows energy across the bins.
+- **Trigger** sets when movement starts. **On hit** checks each selected source for a sudden rise. A beat can start another beam over a sustained bass note. **Follow level** tracks continuous changes. **Beat**, **Downbeat** and **Transient** launch the animation when the selected sound also clears the threshold. **Stay dark** requires the matching server marker. Local bar estimates need a steady pulse and can mistake the first beat of a bar.
+- Start with **Twin rails**. Select the bass beam and tap **Beat**. Select the treble glitter and tap **Transient**. Solo each layer with **S**. Try a third layer on **Downbeat** alone by choosing **Studio mix**, then **Downbeat**. Choose **Save effect** and **Open in Studio**.
+- A layer with its own input selection can respond even when its inputs are deselected in Studio. Studio gains still apply. Turn down the matching gain or mute the layer with **M**. For a change confined to one layer, use its **Sensitivity** and **Threshold**. Older named layers retain their Studio routing until you pick an independent selection.
 
 ### Perform with saved looks
 
@@ -81,7 +100,7 @@ Check **Diagnostics** and watch the lights during real track changes. A high ave
 
 ### One look per controller
 
-Use **Outputs → Add output** for each separate controller, up to eight in total. Use each address once. Select the controller at the top of Studio, choose an effect or preset, then apply it. Repeat for each controller. Each output keeps its own look, band selection and brightness. **Start output** controls only the selected controller.
+Use **Outputs → Add output** for each separate controller, up to eight in total. Use each address once. Select the controller at the top of Studio, choose an effect or preset, then apply it. Repeat for each controller. Each output keeps its own look, input selection and brightness. **Start output** controls only the selected controller.
 
 ### Several strips on one WLED controller
 
@@ -90,7 +109,7 @@ Use one output for the whole controller. Look up the LED count and order in WLED
 1. In **Outputs**, select the WLED controller. Enter its total LED count and set **Rows** to 1. Release any WLED native reservation. Leave **Advanced output settings → Strip ranges** empty.
 2. Under **Strip effects**, select **Split into strips**. This starts with two equal runs. **Add strip** fills the largest gap or splits the longest run. **Divide evenly** redistributes all LEDs across the current strips and keeps each direction. You can use two to eight strips.
 3. Set **Start LED** and **End LED** for each run. Both endpoints count. **Reverse** swaps them. The diagram shows numbered runs and direction. Gaps stay dark. Overlaps or endpoints beyond the LED count prevent saving.
-4. Strip 1 follows Studio, including presets and Creator designs. For each other strip, search the built-in LED strip effects. Tap a sound band to isolate it, tap others to combine them, or choose **All**. Each strip keeps its own selection.
+4. Strip 1 follows Studio, including presets and Creator designs. For each other strip, search the built-in LED strip effects. Choose any of the nine inputs for each strip. Tap **Solo** followed by an input to isolate it, or **All 9** for the full set. Each strip keeps its own selection.
 5. Select **Save output**. A layout change stops this controller. Review **Studio → Auto** or **Output layout** to see the assembled strip before starting it again. A virtual preview layout shows only the Studio look.
 
 For example, on a 180-LED controller try this arrangement.
@@ -101,17 +120,19 @@ For example, on a 180-LED controller try this arrangement.
 | 2 | 120 | 61 | Aftershock | Mids |
 | 3 | 121 | 180 | Wet Ink | Treble |
 
-Strip 2 runs backwards. The three effects share the controller’s palette, brightness, gains and common styling. Studio’s band switches and the output mixer’s band buttons change strip 1. Its effect roles and preview band meters also refer to strip 1. A gain set to zero silences that band on every strip. Use **Edit strips** in Studio to adjust the remaining strips.
+Strip 2 runs backwards. The three effects share the controller’s palette, brightness, gains and common styling. Studio’s input switches and the output mixer’s input buttons change strip 1. Its effect roles and preview band meters also refer to strip 1. A gain of zero silences that input on every strip sharing the controller. Use **Edit strips** in Studio to adjust the remaining strips.
 
 **Remove** on an extra strip leaves a dark gap. Use **Divide evenly** to fill it. **Use one effect** returns to a single look after saving. Before saving, **Restore split** recovers the draft. Save a single look before reserving WLED native mode. Strip effects require a single row of WLED pixels. Govee LAN controls the whole light in one colour.
 
 ## Connect Home Assistant controls
 
-Install the [optional companion](https://github.com/Him-696/SpinFX-Companion) on Home Assistant 2026.11 or later after the SpinFX app is running. Add SpinFX Companion in Devices & services and keep the local address. Selecting an effect or preset changes strip 1 on a split controller. The additional strips keep their assignments.
+Install the [optional Companion](https://github.com/Him-696/SpinFX-Companion) on Home Assistant 2026.11.0 or later after the SpinFX app is running. Add **SpinFX Companion** in **Settings → Devices & services**. Keep the default local address. Check the **Running app version** sensor in Companion 1.5.0 or later to see the lighting app version.
+
+To trigger a custom mix from a dashboard, choose the inputs in SpinFX and save a preset. Then choose that preset using the output’s **Preset** selector in Home Assistant. For split strips, the selector changes the look on strip 1 and preserves each strip’s assigned inputs. Gains, palette and brightness are shared by the controller. For separate switches, create separate controller outputs.
 
 ## Connections and music timing
 
-- **Find the right input.** In **Audio → Connection guide**, choose your source or light. Three steps show what to do and where to check the signal. Some routes require a separate Music Assistant plugin. The guide never installs a plugin or changes an account.
+- **Find the right input.** Choose **Audio → Connection guide → Audio in**. Tap a button under **Apps & speakers**, **Devices** or **Audio inputs**. Spotify, TIDAL, YouTube, Sonos, Shield, Phone, PC / Mac and Local PCM each open their own instructions in place. These buttons show setup steps and checks. They do not sign you in or start playback. Choose **Lights** for the four controller routes. Open **Live** for the music signals. Some routes require a separate Music Assistant plugin. The guide never installs a plugin or changes an account.
 - **Make one movement tell you where the bar starts.** In **Audio → Input routing**, enable **Sendspin music timing** and save. The player reconnects. Open **Creator → Designs → Barline express** for a strip or **Orbital bloom** for a matrix. In **Sound**, use **Stay dark** to require a real marker or **Follow local hits** for tracks without one. Existing strict layers still require the server. Local estimates are available when fallback is allowed.
 - **Use real sections of your strip.** Try **Outputs → WLED inspector** to check the live sender, overrides and segment layout. Confirm the mapping and select up to eight simple, separate segments to build an editable Creator draft. The inspector reads WLED once. It never changes controller settings.
 - **Let WLED run its own effects.** In **Outputs → WLED native effects**, reserve a saved WLED controller to stop direct frames. Choose the experimental SpinFX bridge or a separate sender such as the Music Assistant plugin. Releasing the reservation leaves that output stopped. Other controllers can continue.
@@ -131,7 +152,7 @@ Install the [optional companion](https://github.com/Him-696/SpinFX-Companion) on
 
 ## Split the music across outputs
 
-In **Outputs → Output mixer**, try **Split bands**. With two outputs, the first gets kick and bass and the second gets mids and treble. **Reverse split** swaps them. Adjust the band buttons, gains and brightness per row. If a movement loses its source, **Follow bands** assigns active roles or layers to the selected bands.
+In **Outputs → Output mixer**, try **Split bands**. With two outputs, the first gets kick and bass and the second gets mids and treble. **Reverse split** swaps them. In each row, select any of the nine inputs. For a single input, tap **Solo**, then its name. Adjust gains and brightness per row. If a movement loses its source, **Follow bands** assigns active roles or linked layers to the selected bands. Layers with their own nine-input choices keep those choices.
 
 Review the changes and choose **Apply mix**. Enabled outputs update together. Stopped outputs stay stopped. **Discard** cancels pending mixer edits. A separate Studio draft can overwrite the mix if you apply that draft later.
 
@@ -139,14 +160,14 @@ Review the changes and choose **Apply mix**. Enabled outputs update together. St
 
 The built-in library has 86 strip and 14 matrix effects. Search for a movement such as `beam` or `glitter`, or tap a heart to collect **Favourites** in this browser.
 
-- **Studio → Sound mix** selects the bands that reach this output. On 72 built-in designs, **Band roles** sets what each band moves. In **Crossfire**, assign **Return beam** to **Kick** to fire both beams together. **Restore roles** restores the original assignments. **Reset mix** also enables all bands and returns their gains to 100%.
+- **Studio → Sound mix** selects the inputs that reach this effect. On 72 built-in designs, **Band roles** sets what each band moves. In **Crossfire**, assign **Return beam** to **Kick** to fire both beams together. **Restore roles** restores the original assignments. **Reset mix** restores the four bands and returns all nine gains to 100%.
 - **Look → Palette** offers 52 palettes. Try **Cinema → Neon Noir** with Crossfire or **Nature → Amazon Rain** with Seed Bank. **Edit gradient** allows 2–24 colour stops.
 - **Advanced → Lit sections & glitter** shapes the gaps. Try Glitter over Energy. Set **Lit width** to 35% and **Where to sparkle** to **In the gaps**. **Reset mask** restores the full base width.
 - **Advanced → Reset all advanced settings** asks for confirmation. **Reset draft** restores effect controls, lit sections, all five after-effects, sound and EQ, motion, finish, styling and gradient stops. It keeps band roles, mix, five palette colours, brightness, Creator layers, hardware and saved presets. Compare **Saved** and **Draft**. Choose **Undo reset** before applying to restore the previous controls.
 
 ## Save and reuse
 
-Choose **Save preset**, enter a name and decide whether to **Include brightness**. Use **Studio → Presets** to find, rename, duplicate or delete saved looks. Opening a preset loads a draft for the selected output and leaves its address and wiring alone. Presets and Creator effects share 60 saved slots. Save any drafts you need before reloading. Back up the app and its data to protect the library.
+Choose **Save preset**, enter a name and decide whether to **Include brightness**. Use **Studio → Presets** to find, rename, duplicate or delete saved looks. Opening a preset loads a draft for the selected output and leaves its address and wiring alone. Presets and Creator effects share 60 saved slots. The preset keeps the input choices, gains and Creator layer settings. A split-strip layout keeps its own routing, so check each strip after recalling a look. Save any drafts you need before reloading. Back up the app and its data to protect the library.
 
 ## Bluetooth audio
 

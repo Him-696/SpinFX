@@ -266,7 +266,7 @@ input[type=range]::-webkit-slider-thumb {background:var(--white);border:2px soli
   #creator .cr-lane button:first-child {gap:3px}
 }
 /* Give disclosures and reset actions the same touch clearance as their neighbours. */
-#routes summary,.tuningSheet summary,.bt summary,#linkGuide summary,.starters summary {min-height:44px;line-height:1.45;padding-block:12px;cursor:pointer}
+.tuningSheet summary,.bt summary,#linkGuide summary,.starters summary {min-height:44px;line-height:1.45;padding-block:12px;cursor:pointer}
 #pages .clearGroup,.sheet .clearGroup,#saveArea .check,.checks label,.sheet .check {min-height:44px}
 #pages .parameter input[type=checkbox],.sheet .parameter input[type=checkbox] {width:20px;height:20px}
 #creator .cr-lane button[data-lane] i em {background:var(--tone)}

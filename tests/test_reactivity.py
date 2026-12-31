@@ -98,7 +98,7 @@ class Catalogue(unittest.TestCase):
                 self.assertEqual(backup.read_bytes(), original)
 
     def test_unknown_ids_and_invalid_masks_refused(self):
-        for k in (0, -2, 16, True, "all", [], 6.5, None):
+        for k in (0, -2, 512, 1024, True, "all", [], 6.5, None):
             with self.assertRaises(ValueError):
                 engine.Look(dict(engine.DEFAULT, react_bands=k))
         with tempfile.TemporaryDirectory() as tmp:

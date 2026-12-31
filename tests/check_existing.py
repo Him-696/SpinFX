@@ -52,7 +52,7 @@ if __name__ == "__main__":
     else:
         base = read(Path(sys.argv[1]).resolve())
         current = read(Path(__file__).resolve().parents[1])
-        assert base[0] == "1.3.0" and current[0] == "1.5.0-beta.1"
+        assert base[0] == "1.3.0" and current[0] == "1.5.0-beta.2"
         assert base[1:] == current[1:] and len(current[1]) == 300
         print(
             "19200 frames agree across 100 effects, three profiles and two geometries. All 10 starter looks are unchanged."

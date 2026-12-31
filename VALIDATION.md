@@ -1,15 +1,31 @@
-# SpinFX 1.5.0-beta.1 · Validation
+# SpinFX 1.5.0-beta.2 · Validation
 
 The following checks ran locally during development of the community beta. They cover the lighting engine and interface before publication. Check the [repository workflows](https://github.com/Him-696/SpinFX/actions) separately for the status of a particular commit.
 
 ## Checks and limits
 
-- All 333 Python tests passed in the final isolated run. One earlier timing test timed out under concurrent load. Direct rechecks and two subsequent full runs passed. The final suite includes buffered-audio reset and longer delay tests.
-- Chromium covered eight tabs at thirteen viewport widths, Creator sound sources and timing fallback, ten Advanced groups, preset retention, overlays and reset, WLED reservation, pixel maps, the Live controls, connection guides and feedback. 
-- A Sendspin SDK server and receiver exchanged FLAC and visualizer frames over loopback. Both full-signal trials observed six beats, two bar starts, six transients, 16-bin spectrum and loudness. Partial trials omitted bar markers, then omitted both beat and bar. Across the two three-case runs all 24 scheduled beat windows were observed. The test host discarded 14 of 798 analysis blocks after their deadlines. This measures local scheduling, not speaker latency or wireless delivery.
-- Native WLED bridge tests cover packet bytes and routing with simulated senders. These simulations used no physical WLED, Hue Bridge, speaker or CLI input device. A real music and track change test is still needed. No guaranteed sync, arrival rate or native Hue support is claimed.
+- The isolated Python suite passed all 346 tests. It covered the nine inputs, preset migration, gain limits, signal isolation, timing, layer triggers, output routing and other existing controls.
+- For both Studio and Creator, the engine tests fed each individual input to all 511 non-empty selections. The Creator tests also checked separate zones, mute, shared gains, strict timing, repeated markers and delays.
+- Comparing 3,500 pairs of rendered sequences across all 100 built-in effects showed a visible pixel change for each new input. Nine comparisons showed a faint contribution from an original band when all nine inputs were on. Pixel differences measure a response. Perceived clarity depends on the music, settings and lights.
+- All 15,396 rendered frames matched beta.1 in a separate comparison using identical deterministic inputs. This covered 15 original band selections per effect plus 11 Creator templates.
+- Chromium checks covered all 511 Studio selections, independent outputs and strip routing, layer editing, save and recall, mute and solo, keyboard navigation, responsive layouts and all 18 connection guides. Tests used a temporary project with outputs stopped.
+- In a local Sendspin FLAC test, a full stream delivered six beats, two bar starts, six transients, 16-bin spectra and loudness. Further trials omitted bar markers and then both beat and bar markers. Across the three trials all 12 scheduled beat windows were observed. The receiver reported 19 late audio blocks out of 399. This is a measurement from one test host. It cannot establish speaker sync, wireless delivery or the frame rate at a controller.
+- Physical strips, speakers and Hue hardware were outside these software checks. Keep the original app and data backup for rollback.
 
-- Isolated upgrade tests from 1.3.0 and 1.4.0 preserved the saved audio and analysis settings, three test outputs, twelve presets and all existing effect IDs. Mapping and reverse-strip tests passed. Older readers rejected projects saved with the new defaults. Keep the original data backup for rollback.
+## Reproduce the input checks
+
+Install the app dependencies in an isolated Python environment. For browser tests, install Playwright and Chromium. Run the following from the repository root. Set `SPINFX_CHROME` to your Chromium executable if needed.
+
+```sh
+export PYTHONPATH="$PWD/spinfx:$PWD/tests" OPENBLAS_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1
+python -m unittest discover -s tests
+python tests/mix_audit.py
+python tests/sound_mix_ui.py
+python tests/creator_ui.py
+python tests/mix_routes_ui.py
+python tests/connections_ui.py
+python tests/timing_loopback.py
+```
 
 ## What to check on your equipment
 

@@ -18,19 +18,36 @@
 #cxGuide>summary span {display:flex;gap:5px 16px;flex-wrap:wrap;align-items:center}
 #cxGuide>summary b,#cxTitle {font:700 23px/1.08 var(--display);letter-spacing:.018em;text-transform:uppercase}
 #cxGuide>summary small {color:var(--muted);font-size:13px;line-height:1.3}
-#cxGuide .cxWrap {display:grid;grid-template-columns:clamp(218px,24%,268px) minmax(0,1fr);border-top:1px solid var(--rule)}
+#cxGuide .cxWrap {display:grid;grid-template-columns:clamp(330px,39%,435px) minmax(0,1fr);border-top:1px solid var(--rule)}
 #cxGuide .cxRail {padding:16px;border-right:1px solid var(--rule);min-width:0}
 #cxGuide .cxMode {display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:3px;background:var(--black);border-radius:7px}
 #cxGuide .cxMode button {justify-content:center;background:none;color:var(--muted);border:0;padding-inline:7px}
 #cxGuide .cxMode button[aria-pressed=true] {background:var(--key);color:var(--white);box-shadow:inset 0 -2px var(--signal)}
-#cxChoices {display:grid;gap:4px;margin:12px 0 8px}
-#cxChoices button,#cxApps {
-  justify-content:flex-start;gap:10px;background:transparent;color:var(--label);border:1px solid transparent
+#cxChoices {display:grid; gap:15px; margin-top:16px}
+#cxChoices h3 {
+  font:700 15px/1.15 var(--display); color:var(--muted); margin:0 0 2px;
+  grid-column:1/-1; text-transform:uppercase; letter-spacing:.065em;
 }
-#cxChoices button svg {color:var(--dull)}
+#cxChoices .cxInputs, #cxChoices .cxTiles {display:grid;gap:6px;grid-template-columns:repeat(4,minmax(0,1fr))}
+#cxChoices .cxInputs {grid-template-columns:repeat(3,minmax(0,1fr))}
+#cxChoices button {
+  display:flex; flex-direction:column; justify-content:center; gap:7px;
+  background:var(--raised); color:var(--label); border:1px solid var(--rule);
+  min-height:70px; text-align:center; line-height:1.16; font-size:12px; padding:7px 2px;
+  font-weight:600; touch-action:manipulation;
+}
+#cxChoices button svg {color:var(--label); width:22px; height:22px}
+#cxChoices button span {max-width:100%; overflow-wrap:normal}
 #cxChoices button[aria-pressed=true] {color:var(--signal);border-color:var(--signal-line);background:var(--signal-bed)}
 #cxChoices button[aria-pressed=true] svg {color:inherit}
-#cxApps {color:var(--muted)}
+#cxActions a[hidden] {display:none}
+#cxGuide [data-cx-mode=out][aria-pressed=true] {color:var(--signal)}
+#cxGuide [data-cx-mode=in][aria-pressed=true] {color:var(--signal)}
+#cxChoices:has([data-cx=strip]) .cxTiles {grid-template-columns:repeat(2,minmax(0,1fr))}
+#shareHint + h2 {margin-top:28px}
+#audioInputs .pair {gap:clamp(18px,4vw,56px)}
+#audioInputs .pair>div {min-width:0}
+#audioInputs .tuningSheet {margin-block:18px}
 #cxBody {padding:clamp(15px,2vw,26px);min-width:0;align-self:center}
 #cxKind {display:block;color:var(--muted);font-size:13px;line-height:1.4}
 #cxTitle {font-size:clamp(24px,2.5vw,33px);margin:5px 0 17px;color:var(--white)}
@@ -53,27 +70,32 @@
 #cxActions {display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
 #cxJump {background:var(--signal);color:var(--black);border-color:transparent;font-weight:650;justify-content:center}
 #cxActions a {color:var(--label);text-decoration:underline;text-underline-offset:3px}
-#cxActions svg,#cxApps svg {width:16px;height:16px}
+#cxActions svg {width:16px;height:16px}
 @media(hover:hover) {
-  #cxChoices button[aria-pressed=false]:hover,#cxApps:hover {background:var(--key);color:var(--white)}
+  #cxChoices button[aria-pressed=false]:hover {background:var(--key);color:var(--white)}
   #cxActions a:hover,#cxGuide summary:hover {color:var(--signal)}
 }
-@media(max-width:740px) {
+@media(max-width:765px) {
   #cxGuide .cxWrap {grid-template-columns:minmax(0,1fr)}
-  #cxGuide .cxRail {padding:12px 12px 0;border-right:0;border-bottom:1px solid var(--rule)}
-  #cxChoices {grid-template-columns:repeat(2,minmax(0,1fr));margin:8px 0 0}
-  #cxChoices button {font-size:13px;gap:7px;background:var(--raised);padding:8px}
-  #cxChoices button[aria-pressed=true] {background:var(--signal-bed)}
-  #cxApps {font-size:13px;padding-left:8px}
+  #cxGuide .cxRail {padding:12px;border-right:0;border-bottom:1px solid var(--rule)}
+  #cxChoices {gap:11px;margin-top:11px}
+  #cxChoices button {min-height:59px;gap:4px}
+  #cxChoices button svg {width:20px;height:20px}
   #cxActions {gap:5px}
   #cxActions :is(a,button) {padding-inline:9px}
 }
-@media(min-width:550px) and (max-width:740px) {
-  #cxChoices:has([data-cx=group]) {grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(min-width:584px) and (max-width:765px) {
+  #cxChoices .cxInputs {grid-template-columns:repeat(6,minmax(0,1fr))}
+  #cxChoices:has([data-cx=strip]) .cxTiles {grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 @media(max-width:445px) {
   #cxJump {width:100%}
   #cxSteps li {font-size:14px}
   #cxActions a {padding-left:3px}
   #cxGuide .cxCheck {display:grid}
+}
+@media(max-width:367px) {
+  #cxGuide .cxRail {padding:8px}
+  #cxChoices .cxTiles, #cxChoices .cxInputs {gap:4px}
+  #cxChoices button {font-size:11px;padding-inline:0}
 }

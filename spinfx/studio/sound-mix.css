@@ -1,0 +1,79 @@
+/* Sound mix has one consistent, finger-sized strip for each input.
+   The input bar is separate from the slider, which controls the effect. */
+#bandSwitches {container-type:inline-size}
+#bandSwitches .mixBar, #mix .mixFoot, #mix .sourceHeading {
+  display:flex; align-items:center; gap:7px; flex-wrap:wrap;
+}
+#bandSwitches .mixBar strong, #mix .mixFoot span, #mix .sourceHeading strong {margin-right:auto}
+#mixCount {margin-left:3px; color:var(--muted); font-variant-numeric:tabular-nums; font-size:12px}
+#mix .sourceHeading {
+  color:var(--muted); padding:8px 0 6px; border-top:1px solid var(--rule); margin-top:11px;
+  font-size:12px; font-variant-numeric:tabular-nums;
+}
+#mix .sourceHeading strong {font:700 15px/1.2 var(--display); letter-spacing:.07em; text-transform:uppercase; color:var(--label)}
+#mix #mixGuide {margin:7px 0 10px; min-height:2.9em}
+#mix #mixGuide.caution {color:var(--signal)}
+#mix #mixLayers {line-height:1.42; color:var(--label); padding:8px 12px; border-left:2px solid var(--signal); background:var(--carbon); margin:6px 0 12px}
+#mix .sourceRow {
+  display:grid; grid-template-columns:clamp(98px,31%,132px) minmax(0,1fr) 50px; gap:12px;
+  min-height:49px; align-items:center;
+}
+#mix .sourceRow + .sourceRow {margin-top:2px}
+#mix .sourceRow button {min-height:44px; padding:3px 6px; line-height:1.1; touch-action:manipulation}
+#mix .sourceRow .sourceName {
+  position:relative; align-items:center; justify-content:flex-start;
+  padding:4px 6px 7px; gap:6px; color:var(--label); font-weight:700;
+}
+#mix .sourceName::before {
+  content:''; width:8px; height:8px; flex:none; border-radius:50%; border:1px solid var(--dull);
+}
+#mix .sourceName[aria-pressed=true]::before {background:currentColor; border-color:currentColor}
+#mix .sourceRow .sourceName[aria-pressed=true] {
+  background:color-mix(in srgb,var(--channel) 10%,var(--slate));
+  border-color:color-mix(in srgb,var(--channel) 62%,var(--slate));
+  color:var(--channel); box-shadow:none;
+}
+#mix .sourceName i {
+  display:block; position:absolute; bottom:5px; left:7px; right:7px; height:3px;
+  overflow:hidden; border-radius:2px; background:var(--rule);
+}
+#mix .sourceName i::before {
+  content:''; display:block; height:100%; background:var(--channel); transform-origin:left;
+  transform:scaleX(var(--mixInput, 0));
+}
+#mix .sourceName[aria-pressed=false] i::before {opacity:.58}
+#mix .sourceRow .sourceSolo {
+  font-size:12px; font-weight:700; color:var(--muted); background:transparent; border-color:var(--stroke);
+}
+#mix .sourceRow .sourceSolo[aria-pressed=true] {color:var(--signal); background:var(--signal-bed); border-color:var(--signal)}
+#mix .sourceRow button:hover {border-color:var(--channel)}
+#mix .sourceRow label {display:flex; flex-direction:column; min-width:0; gap:0; margin:0; align-items:stretch}
+#mix .sourceRow label span {display:flex; align-items:center; justify-content:space-between; gap:4px; min-width:0}
+#mix .sourceRow small {overflow:hidden; white-space:nowrap; text-overflow:ellipsis; color:var(--muted); font-size:11px}
+#mix .sourceRow output {font-size:12px; color:var(--white); font-weight:700; font-variant-numeric:tabular-nums}
+#mix .sourceRow input {height:27px; min-width:0; margin:0; width:100%}
+#mix .sourceRow input::-webkit-slider-runnable-track {background:linear-gradient(to right,var(--channel) var(--value),var(--stroke) var(--value))}
+#mix .sourceRow input::-moz-range-progress {background-color:var(--channel)}
+#mix .sourceRow .mutedBand input {opacity:.48; cursor:default}
+#mix .sourceRow .mutedBand output {color:var(--dull)}
+#mix .sourceRow .mutedBand {opacity:1}
+#mix .mixFoot {padding-block:10px; border-top:1px solid var(--rule); margin-top:12px}
+#mix #quickLevels {padding:0; color:var(--muted); font-size:12px}
+#mixHelp {margin-bottom:12px}
+#mixHelp summary {cursor:pointer; padding:10px 0; font-size:13px; font-weight:700; color:var(--label)}
+#mixHelp b {color:var(--label)}
+#mix #bandSwitches button:focus-visible {outline:2px solid var(--white);outline-offset:1px}
+#studio #bandJump {flex-wrap:wrap}
+#studio #bandSummary {min-width:0; white-space:normal; overflow-wrap:anywhere}
+@container (max-width:350px) {
+  #mix .sourceRow {gap:7px; grid-template-columns:90px minmax(0,1fr) 44px}
+  #mix .sourceRow .sourceName {font-size:12px; gap:4px; padding-inline:5px}
+  #mix .sourceRow small {font-size:10px}
+  #mix .sourceRow output {font-size:11px}
+  #bandSwitches .mixBar button {padding-inline:8px; font-size:12px}
+  #bandSwitches .mixBar {gap:5px}
+}
+@container (max-width:266px) {
+  #mixCount {display:none}
+  #mix .sourceRow {gap:5px}
+}

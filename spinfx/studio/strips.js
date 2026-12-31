@@ -6,7 +6,6 @@ window.spinStrips = function ({catalogue, chosen, effectName, picker}) {
   const status = el('stripStatus'), hint = el('stripHint');
   const effects = catalogue.filter(e => e.layout === 'strip').sort((a,b) => a.name.localeCompare(b.name));
   const colours = ['#ffda39','#ff8967','#a7acff','#63c5ff','#ff9bda','#ffba6d','#cfafff','#80ddff'];
-  const names = ['Kick','Bass','Mids','Treble','All'];
   const pixels = () => Number(el('pixels').value);
   const length = r => Math.abs(r.end-r.start)+1;
   const copy = rows => rows.map(row => ({...row}));
@@ -56,9 +55,9 @@ window.spinStrips = function ({catalogue, chosen, effectName, picker}) {
     toggle.setAttribute('aria-expanded', String(active));
     el('stripWorkspace').hidden = !active;
     el('stripInfo').textContent = active ?
-      'Studio controls strip 1. All strips share its palette, brightness and gains. Tap a band to isolate it, then add others.' :
+      'Studio controls strip 1. All strips share its palette, brightness and gains. Tap Solo, then pick a source to use it on its own.' :
       reason || (parked.length ? 'Save output to remove this split. Restore it before saving to keep your strip settings.' :
-      'Give 2–8 runs of LEDs their own effects and bands on one WLED controller.');
+      'Give 2–8 runs of LEDs their own effects and sound mixes on one WLED controller.');
     if (!active) return;
     const n = pixels(), issue = reason || problem();
     const used = rows.reduce((sum,r)=>sum+length(r),0);
@@ -157,16 +156,10 @@ window.spinStrips = function ({catalogue, chosen, effectName, picker}) {
         picker(select);
       }
       const bank = node(card,'div','stripBank');
-      bank.setAttribute('role','group');
-      bank.setAttribute('aria-label',title+' bands');
-      const buttons = names.map((name,j)=>button(bank,'',name,title+' '+name,()=>{
-        const key = j===4?15:1<<j, old = r.bands;
-        r.bands = key===15 || old===key ? 15 : old===15 ? key : old^key;
+      const sync = window.spinMixer.sourceBank(bank, title, () => r.bands, mask => {
+        r.bands = mask;
         sync();
-      }));
-      function sync() {
-        buttons.forEach((b,j)=>b.setAttribute('aria-pressed', String(j===4?r.bands===15:!!(r.bands & 1<<j))));
-      }
+      });
       sync();
     });
     update();

@@ -58,16 +58,18 @@ def check_guide():
             page.goto(url)
             page.locator(".card").first.wait_for()
             page.locator("[data-page=audio]").click()
-            guide = page.locator("#routes details").filter(has_text="Spotify")
-            guide.locator("summary").click()
-            expect(guide.locator("p")).to_be_visible()
+            page.locator("#cxGuide > summary").click()
+            page.locator("[data-cx=spotify]").click()
+            guide = page.locator("#cxSteps")
+            expect(guide).to_be_visible()
+            assert not page.locator("#cxBody input, #cxBody form, #cxBody a[href]").count()
             for item in ("no Spotify sign-in", "Music Assistant", "permission"):
-                expect(guide.locator("p")).to_contain_text(item)
+                expect(guide).to_contain_text(item)
             assert not guide.locator("a, button, input, form").count()
             assert not page.locator('input[type="password"]').count()
             assert page.url == url and project.read_bytes() == initial
             print(f"{width}px: guide visible, no login or project change.")
-        print(guide.locator("p").inner_text())
+        print(guide.inner_text())
         # Test a malformed Sendspin setup while leaving the fake project idle.
         page.fill("#server", "http://127.0.0.1")
         page.click("#saveAudio")
@@ -245,7 +247,7 @@ async def _test_audio(folder, report):
 
 
 if __name__ == "__main__":
-    assert VERSION == "1.5.0-beta.1" and __debug__
+    assert VERSION == "1.5.0-beta.2" and __debug__
     if "--audio-only" not in sys.argv:
         check_guide()
     with TemporaryDirectory() as folder:

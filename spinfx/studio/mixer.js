@@ -1,23 +1,36 @@
 // Output routing stays local until one explicit save. No audio, transport or network calls.
 (() => {
   'use strict';
-  const labels = ['Kick', 'Bass', 'Mids', 'Treble'];
+  const labels = ['Kick', 'Bass', 'Mids', 'Treble', 'Beat', 'Downbeat', 'Transient', 'Spectrum', 'Loudness'];
   const sources = ['kick', 'bass', 'mids', 'treble'];
-  const sourceMask = { kick: 1, bass: 2, mids: 4, treble: 8, low: 3, all: 15 };
+  const sourceMask = { kick: 1, bass: 2, mids: 4, treble: 8, low: 3, all: 15, spectral: 15, loudness: 15 };
   const channels = 'kbmh';
-  const unity = [1, 1, 1, 1];
-  const editable = ['react_bands', 'gains', 'brightness', 'details', 'composition'];
+  const unity = labels.map(() => 1);
+  const editable = ['react_bands', 'gains', 'signal_gains', 'brightness', 'details', 'composition'];
   const copy = x => JSON.parse(JSON.stringify(x));
   const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const pct = value => Math.round(value * 100) + '%';
-  const indices = mask => [0, 1, 2, 3].filter(i => mask & (1 << i));
+  const indices = mask => labels.map((_, i) => i).filter(i => mask & (1 << i));
   const bands = mask => indices(mask).map(i => labels[i]).join(' + ');
   const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
-  const audible = o => o.gains.reduce((mask, gain, i) => gain ? mask | (1 << i) : mask, 0) & o.react_bands;
+  const allGains = o => o.gains.concat(o.signal_gains || unity.slice(4));
+  function setGains(o, values) {
+    o.gains = values.slice(0, 4);
+    o.signal_gains = values.slice(4);
+  }
+  const audible = (o, mask = o.react_bands) => allGains(o).reduce(
+    (bits, gain, i) => gain ? bits | (1 << i) : bits, 0
+  ) & mask;
 
-  // The strip 1 mask drives the band buttons. Mute acts on the entire output.
-  const anyAudible = o => audible(o) || o.strips?.slice(1).some(part =>
-    o.gains.some((gain,i)=>gain && (part.bands & (1<<i))));
+  // Mute covers every strip and independent Creator mix, including sources
+  // that are absent from the Studio mix for strip 1.
+  const activeLayer = layer => !layer.mute && layer.opacity !== 0;
+  const layerMix = layer => layer.source.startsWith('mix:') ? Number(layer.source.slice(4)) : 0;
+  const independent = o => (o.composition?.layers || []).filter(activeLayer)
+    .reduce((bits, layer) => bits | layerMix(layer), 0);
+  const allSelections = o => (o.strips || []).slice(1)
+    .reduce((bits, part) => bits | part.bands, o.react_bands | independent(o));
+  const anyAudible = o => !!audible(o, allSelections(o));
   function element(tag, parent, className, text) {
     const e = document.createElement(tag);
     if (className) e.className = className;
@@ -30,6 +43,47 @@
     b.type = 'button';
     b.onclick = click;
     return b;
+  }
+  // Output mixer and split-strip cards share the same selection behaviour.
+  // Solo is a one-shot edit of the draft, never a change to the audio source.
+  function sourceBank(parent, name, read, write) {
+    parent.setAttribute('role', 'group');
+    parent.setAttribute('aria-label', name + ' sound mix');
+    const entries = [];
+    function add(label, key, cls) {
+      const shortcut = key === 15 || key === 511;
+      const b = button(parent, cls, label, () => {
+        const before = read();
+        const isolate = solo.getAttribute('aria-pressed') === 'true';
+        arm(false);
+        const next = shortcut || isolate || (before === 15 && key < 16)
+          ? key : (before ^ key) || 15;
+        if (next !== before) write(next);
+      });
+      b.setAttribute('aria-label', name + ' ' + label);
+      if (parent.classList.contains('mxBank')) b.dataset.mask = key;
+      entries.push({key, b, shortcut});
+    }
+    labels.forEach((label, i) => add(label, 1 << i, 'mxSwitch mxBand' + i +
+      (i < 4 ? ' mxFrequency' : i < 7 ? ' mxPulse' : ' mxLevel')));
+    add('4 bands', 15, 'mxShortcut');
+    add('All 9', 511, 'mxShortcut');
+    const solo = button(parent, 'mxShortcut mxSolo', 'Solo', () => arm(solo.getAttribute('aria-pressed') !== 'true'));
+    solo.setAttribute('aria-label', name + ' Solo');
+    solo.title = 'Tap Solo, then tap the one source to keep. Tap Solo again to cancel.';
+    function arm(active) {
+      solo.setAttribute('aria-pressed', String(active));
+      solo.textContent = active ? 'Pick one…' : 'Solo';
+    }
+    arm(false);
+    return (heard = read()) => {
+      const mask = read();
+      for (const {key, b, shortcut} of entries) {
+        const selected = shortcut ? mask === key : !!(mask & key);
+        b.setAttribute('aria-pressed', String(selected));
+        b.classList.toggle('mxSilent', selected && !shortcut && !(heard & key));
+      }
+    };
   }
   function glyph(parent, d) {
     const ns = 'http://www.w3.org/2000/svg';
@@ -73,15 +127,19 @@
     const custom = o.composition?.layers?.length;
     if (!custom && !effect?.roles) return null;
     const order = o.details?.order || channels;
-    const activeLayer = layer => !layer.mute && layer.opacity !== 0;
+    const followsStudio = layer => activeLayer(layer) && !layerMix(layer);
     const slots = custom
-      ? o.composition.layers.filter(activeLayer).map(l => sourceMask[l.source])
+      ? o.composition.layers.filter(followsStudio).map(l => sourceMask[l.source])
       : [...order].map(c => 1 << channels.indexOf(c));
+    if (!slots.length && independent(o)) return null;
     if (!slots.length) return {
       text: o.composition.layers.every(l => l.mute) ? 'All layers are muted. Enable a layer in Creator.' :
         'No visible layers. Check opacity and mute in Creator.',
       warn: true,
     };
+    // Music signals feed the effect's internal lanes. Never rewrite a role
+    // with a signal index, or warn that a signal-only mix has no input.
+    if (mask & ~15) return null;
     const quiet = slots.filter(m => !(m & mask)).length;
     const used = slots.reduce((m, bit) => m | bit, 0);
     const missed = mask & ~used;
@@ -96,7 +154,7 @@
         // One layer can follow the entire selected mix. With enough layers give
         // each band a distinct part, in the order shown in the editor.
         let i = 0;
-        for (const layer of o.composition.layers) if (activeLayer(layer)) {
+        for (const layer of o.composition.layers) if (followsStudio(layer)) {
           layer.source = slots.length < allowed.length ? 'all' : sources[allowed[i++ % allowed.length]];
         }
       } else {
@@ -118,7 +176,7 @@
     const intro = element('div', header);
     const title = element('h2', intro, '', 'Output mixer');
     glyph(title, 'M2 10h3m3 0h4m3 0h3M4 5v10m6-13v16m6-12v8');
-    element('p', intro, '', 'Tap a band to isolate it, then add others. Only the lights change.');
+    element('p', intro, '', 'Mix bands and music signals per output. Tap Solo, then pick a source to use it on its own.');
     const plans = element('div', header, 'mxPlans');
     const rows = element('div', root, 'mxRows');
     const footer = element('div', root, 'mxFooter');
@@ -140,7 +198,7 @@
       let summary = '';
       if (patches.length) {
         const kinds = [];
-        for (const [key, label] of [['react_bands','bands'], ['gains','gain'], ['brightness','brightness'], ['details','roles'], ['composition','layers']]) {
+        for (const [key, label] of [['react_bands','sources'], ['gains','band gains'], ['signal_gains','signal gains'], ['brightness','brightness'], ['details','roles'], ['composition','layers']]) {
           if (patches.some(p => key in p)) kinds.push(label);
         }
         summary = plural(patches.length, 'output') + ' changed · ' + kinds.join(', ') + (count ? ' · ' + count + ' enabled' : '');
@@ -218,7 +276,7 @@
         b.prepend(chart);
         choices.push({b, masks: values});
       }
-      plan('All sound', draft.map(() => 15));
+      plan('4 bands', draft.map(() => 15));
       plan('Split bands', masks);
       plan('Reverse split', [...masks].reverse());
     }
@@ -245,23 +303,16 @@
       label.title = name;
       if (!o.host) element('span', identity, 'mxProblem', 'Set up address ↘');
       const bank = element('div', row, 'mxBank');
-      const lanes = [];
       function change() {
         resetMessage();
         if (!patch(base, o)) conflicts.delete(o.id);
         refresh();
         update();
       }
-      for (let k = 0; k < 5; k++) {
-        const mask = k < 4 ? 1 << k : 15;
-        const b = button(bank, 'mxSwitch mxBand' + k, labels[k] || 'All', () => {
-          const before = o.react_bands;
-          o.react_bands = mask === 15 || before === mask ? 15 : before === 15 ? mask : before ^ mask;
-          change();
-        });
-        b.dataset.mask = mask;
-        lanes.push(b);
-      }
+      const updateBank = sourceBank(bank, o.name, () => o.react_bands, mask => {
+        o.react_bands = mask;
+        change();
+      });
       const light = slider(row, o.name, 'Brightness', 100, v => {
         o.brightness = v;
         change();
@@ -269,13 +320,14 @@
       const tools = element('div', row, 'mxTools');
       const mute = button(tools, 'mxMute', 'Mute', () => {
         if (anyAudible(o)) {
-          priorGains.set(o.id, [...o.gains]);
-          o.gains = [0, 0, 0, 0];
+          priorGains.set(o.id, allGains(o));
+          setGains(o, unity.map(() => 0));
         } else {
-          if (!o.gains.some(Boolean)) o.gains = [...(priorGains.get(o.id) || unity)];
+          if (!allGains(o).some(Boolean)) setGains(o, priorGains.get(o.id) || unity);
           if (!anyAudible(o)) {
-            const selected = (o.strips || []).slice(1).reduce((m,part)=>m|part.bands,o.react_bands);
-            for (const lane of indices(selected)) o.gains[lane] = 1;
+            const values = allGains(o);
+            for (const lane of indices(allSelections(o))) values[lane] = 1;
+            setGains(o, values);
           }
         }
         change();
@@ -291,13 +343,15 @@
       levels.setAttribute('aria-controls', adjust.id);
       const gains = labels.map((band, j) => {
         const fader = slider(adjust, o.name, band + ' gain', 300, v => {
-          o.gains[j] = v;
+          const values = allGains(o);
+          values[j] = v;
+          setGains(o, values);
           change();
         });
         adjust.lastChild.classList.add('mxBand' + j);
         return fader;
       });
-      button(adjust, 'mxReset', 'Reset gains', () => { o.gains = [...unity]; change(); });
+      button(adjust, 'mxReset', 'Reset gains', () => { setGains(o, unity); change(); });
       const notice = element('div', row, 'mxNotice');
       const info = element('span', notice);
       info.id = 'mx-note-' + o.id;
@@ -326,32 +380,29 @@
         const conflict = conflicts.has(o.id);
         row.classList.toggle('mxChanged', touched);
         index.title = touched ? 'Unsaved changes' : '';
-        lanes.forEach((b, k) => {
-          const on = k === 4 ? o.react_bands === 15 : !!(o.react_bands & (1 << k));
-          b.setAttribute('aria-pressed', String(on));
-          b.classList.toggle('mxSilent', on && (k === 4 ? !mask : !o.gains[k]));
-        });
+        updateBank(mask);
         light(o.brightness);
         adjust.hidden = !active;
         levels.setAttribute('aria-expanded', String(active));
-        gains.forEach((f, k) => f(o.gains[k]));
+        allGains(o).forEach((value, k) => gains[k](value));
         const live = anyAudible(o);
         mute.textContent = live ? 'Mute' : 'Unmute';
         mute.classList.toggle('mxOff', !live);
-        mute.title = live ? 'Set all four light response gains to zero' :
+        mute.title = live ? 'Set all nine light response gains to zero' :
           priorGains.has(o.id) ? 'Restore previous gains in this tab' : 'Restore light response at 100% gain';
         route = mask ? routing(o, effect, mask, defaults) : null;
         const notes = [];
-        if(o.strips?.length) notes.push('Bands and roles affect strip 1. Gains and brightness affect all '+o.strips.length+' strips.');
-        if (!mask && live) notes.push('Strip 1 has zero gain. Other strips can still respond.');
-        else if (!mask) notes.push(o.protocol === 'govee' ? 'Band response muted. The lamp can keep its last colour.' :
-          'Band response muted. Background light may remain.');
+        if(o.strips?.length) notes.push('Sources and roles affect strip 1. Gains and brightness affect all '+o.strips.length+' strips.');
+        if (!mask && audible(o, independent(o))) notes.push('Studio mix muted. Layers with their own inputs can still light up.');
+        else if (!mask && live) notes.push('Strip 1 has zero gain. Other strips can still respond.');
+        else if (!mask) notes.push(o.protocol === 'govee' ? 'Response muted. The lamp can keep its last colour.' :
+          'Response muted. Background light may remain.');
         else {
           const silent = o.react_bands & ~mask;
           if (silent) notes.push('Zero gain · ' + bands(silent) + '.');
           if (route) notes.push(route.text);
           const detector = o.sound?.detector;
-          if ((detector === 'low' && !(mask & 3)) || (detector === 'high' && !(mask & 8))) {
+          if (!(mask & ~15) && ((detector === 'low' && !(mask & 3)) || (detector === 'high' && !(mask & 8)))) {
             notes.push('Beat detector has no input. Try Automatic in Sound & beats.');
           }
         }
@@ -416,4 +467,5 @@
     }
     return {sync, discard, dirty};
   };
+  window.spinMixer.sourceBank = sourceBank;
 })();

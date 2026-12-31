@@ -22,10 +22,12 @@ with isolated_studio(config) as (url, root), sync_playwright() as pw:
         return page.request.get(url+"api/state").json()["config"]
     q(".card").first.wait_for()
     q("[data-page=audio]").tap()
-    guide = q("#routes details").filter(has_text="Spotify").first
-    guide.locator("summary").tap()
-    expect(guide.locator("p")).to_contain_text("no Spotify sign-in")
+    q("#cxGuide > summary").tap()
+    q("[data-cx=spotify]").tap()
+    guide = q("#cxSteps")
+    expect(guide).to_contain_text("no Spotify sign-in")
     assert guide.locator("a, input, button, form").count() == 0
+    assert not q("#cxBody input, #cxBody form, #cxBody a[href]").count()
     assert not q("#visualizer").is_checked()
     q("#visualizer").check()
     with page.expect_response("**/api/save"):
