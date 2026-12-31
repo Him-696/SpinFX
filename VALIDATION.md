@@ -12,6 +12,14 @@ The following checks ran locally during development of the community beta. They 
 - In a local Sendspin FLAC test, a full stream delivered six beats, two bar starts, six transients, 16-bin spectra and loudness. Further trials omitted bar markers and then both beat and bar markers. Across the three trials all 12 scheduled beat windows were observed. The receiver reported 19 late audio blocks out of 399. This is a measurement from one test host. It cannot establish speaker sync, wireless delivery or the frame rate at a controller.
 - Physical strips, speakers and Hue hardware were outside these software checks. Keep the original app and data backup for rollback.
 
+## Home Assistant release checks
+
+The [published tag check](https://github.com/Him-696/SpinFX/actions/runs/52896433835) verified matching app trees on both branches. On Home Assistant 2026.11.0 and 2026.12.4, the simulated update appeared for 1.3.0, 1.4.0 and 1.5.0-beta.1. Each version showed the expected notes, generated one optional notification and cleared it on update. Whether a specific household sees the update depends on its installation method and refresh cycle.
+
+The five [hosted playback jobs](https://github.com/Him-696/SpinFX/actions/runs/52896033756) passed. The hosted FLAC test reported zero late blocks across three trials. The different outcome in the local test above is a reason to check timings on your own equipment.
+
+The additional 1.3.0 comparison checked 19,200 frames from 100 effects across three configurations and verified all ten starter looks after applying the new default settings. Use the current branch’s `tests/check_existing.py` for this comparison. The original tagged test compared the older preset format directly, so it could fail despite matching frames.
+
 ## Reproduce the input checks
 
 Install the app dependencies in an isolated Python environment. For browser tests, install Playwright and Chromium. Run the following from the repository root. Set `SPINFX_CHROME` to your Chromium executable if needed.
