@@ -21,15 +21,35 @@
 :is(#dynamicPanel,#layerPanel) summary::before{content:'+';font-size:19px;color:var(--signal)}
 :is(#dynamicPanel,#layerPanel)[open] summary::before{content:'−'}
 :is(#dynamicPanel,#layerPanel) summary span{margin-left:auto;color:var(--signal);font-size:13px}
-#dynamicModes{gap:5px}#dynamicModes button{flex:auto;min-height:40px;font-size:13px;padding:7px 9px}
+#dynamicPanel{container-type:inline-size}
+#dynamicModes{gap:5px}#dynamicModes button{flex:auto;min-height:44px;font-size:13px;padding:7px 9px}
+@container (max-width:365px){
+ #dynamicModes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+ #dynamicModes button{grid-column:span 2;padding-inline:2px;font-size:12px}
+ #dynamicModes button:nth-child(n+4){grid-column:span 3}
+}
 :is(#dynamicModes,#quickLayers,#mixModes) button[aria-pressed=true]{background:var(--signal-bed);color:var(--signal);border-color:var(--signal-line)}
 #quickLayers>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:6px 8px;margin:10px 0 12px}
 #quickLayers button{padding:8px;font-size:13px;min-height:42px;min-width:0;white-space:normal}
 #quickLayers .choiceTrigger,#lvRows .choiceTrigger{width:100%;max-width:none}
 #quickLayers .choiceTrigger{font-size:12px}
 #quickLayers .enabled{padding-bottom:12px;border-bottom:1px solid var(--rule)}
-#quickLayers>div:not(.enabled) :is(input,output,small){display:none}
-#quickLayers small{grid-column:span 2}#quickLayers output{align-self:center}
+#quickLayers>div:not(.enabled) :is(.layerBlend,.layerMeter,small){display:none}
+#quickLayers .layerBlend{display:flex;align-items:center;grid-column:1/-1;gap:12px;min-width:0}
+#quickLayers .layerBlend input{flex:1;min-width:0}
+#quickLayers output{min-width:4ch;text-align:right;font-weight:bold;font-size:14px}
+#quickLayers small{grid-column:1/-1;padding-right:72px}
+#quickLayers .enabled{position:relative}
+#quickLayers .layerMeter{position:absolute;bottom:21px;right:0;width:58px;height:5px;background:var(--stroke);border-radius:3px;overflow:hidden}
+#quickLayers .layerMeter::before{content:"";display:block;height:100%;background:var(--signal);transform:scaleX(var(--level,0));transform-origin:left}
+#quickLayers .mutedLayer small{color:var(--kick);padding:0}
+#quickLayers .mutedLayer .layerMeter{display:none}
+#paletteNotice{font-size:13px;line-height:1.45;margin:10px 0 0;padding:0 0 0 10px;border-left:2px solid var(--signal);color:var(--label)}
+#dynView:not([hidden]){display:flex;gap:14px;align-items:center;margin-top:12px}
+#dynRamp{flex:1;height:14px;border-radius:4px;background:var(--rule)}
+#dynControls[hidden],#dynView[hidden]{display:none!important}
+#dynamicPanel label.check{min-height:40px;cursor:pointer}
+#dynamicPanel input[type=checkbox]{height:20px;width:20px;margin:0}
 #quickLayers input{width:100%;margin:0}
 #live,#connectors{padding:0 0 44px;max-width:1240px;margin:auto}
 .lvGrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:16px}
@@ -73,7 +93,12 @@
 #booth :is(select,input[type=number]){display:block;width:100%;max-width:none;min-width:0;padding:9px;min-height:43px;background:var(--carbon);color:var(--white);margin-top:6px;border-radius:5px;font-size:15px;border:1px solid var(--stroke)}
 #booth [hidden]{display:none!important}
 #booth input[type=range],#dynamicPanel input[type=range]{width:100%;margin:4px 0}
-#booth #positionAB{background:linear-gradient(90deg,var(--bass),var(--treble));border-radius:6px;height:9px;margin:10px 0 15px}
+#booth #positionAB{height:44px;margin:0}
+#booth #cueLevel{min-height:40px}
+#booth #positionAB::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--bass),var(--treble))}
+#booth #positionAB::-moz-range-track{background:linear-gradient(90deg,var(--bass),var(--treble))}
+#booth #positionAB::-moz-range-progress{background:transparent}
+#abFader .lvTitle{margin-bottom:0}
 #soloA,#soloB{min-width:48px;color:var(--bass);font:700 22px var(--display)}#soloB{color:var(--treble)}
 .lvFields{display:flex;gap:8px;flex-wrap:wrap}.lvFields label{flex:1 1 90px;min-width:0}
 .lvActions{margin-top:16px}.lvActions button{flex:1 1 auto}

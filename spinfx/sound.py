@@ -569,7 +569,11 @@ class Response:
             hit |= bool(self.last["onset"])
         if self.last is None:
             silent = _quiet(a)
+            # No cue has reached the front of the delay queue yet. Sending
+            # upcoming IDs on a silent frame consumes the first real hit.
             silent.pop("markers", None)
+            silent.pop("music", None)
+            silent.pop("local_cues", None)
             return silent
         delayed = dict(self.last, onset=hit)
         # Never replay a previous source or seek's marker from the delay.

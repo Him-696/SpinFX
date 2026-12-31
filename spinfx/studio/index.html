@@ -5,7 +5,7 @@
 <link rel="stylesheet" href="console.css"><link rel="stylesheet" href="connections.css"><link rel="stylesheet" href="inspector.css"><link rel="stylesheet" href="performance.css"><link rel="stylesheet" href="feedback.css"><link rel="stylesheet" href="strips.css"><link rel="stylesheet" href="live.css"><link rel="stylesheet" href="pixelmap.css">
 <link rel="stylesheet" href="advanced-nav.css"><link rel="stylesheet" href="sound-mix.css"></head>
 <body>
-<header><div class="wrap bar"><div class="brand"><img src="logo.svg" alt="" width="36" height="36"><b>Spin<span>FX</span></b><small aria-label="Version 1.5.0-beta.2">1.5.0-beta.2</small></div>
+<header><div class="wrap bar"><div class="brand"><img src="logo.svg" alt="" width="36" height="36"><b>Spin<span>FX</span></b><small aria-label="Version 1.5.0-beta.3">1.5.0-beta.3</small></div>
 <nav id="nav" aria-label="SpinFX"><button class="on" data-page="studio" aria-current="page"><i data-icon="layers"></i>Studio</button><button data-page="live"><i data-icon="wave"></i>Live</button><button data-page="creator"><i data-icon="pen"></i>Creator</button><button data-page="audio"><i data-icon="wave"></i>Audio</button><button data-page="advanced" id="advancedToggle"><i data-icon="settings"></i>Advanced</button><button data-page="lights"><i data-icon="lamp"></i>Outputs</button><button data-page="connectors"><i data-icon="openlink"></i>Connect</button><button data-page="signal"><i data-icon="pulse"></i>Diagnostics</button></nav>
 <div class="connectTools"><div class="connection" id="connect">Starting</div>
 <button type="button" id="feedbackOpen" aria-label="Feedback and support" aria-haspopup="dialog" title="Feedback and support">
@@ -43,13 +43,15 @@
 <button id="editBuild" class="openMaker" hidden><i data-icon="pen"></i>Edit layers in Creator<i data-icon="openlink"></i></button>
 <button id="bandJump" type="button" class="row spread"><span>Reacts to</span><strong id="bandSummary"></strong></button>
 <div class="row spread control"><label for="scheme">Palette</label><select id="scheme"></select></div>
-<div id="swatches"></div><div class="row paletteTools"><button id="gradientJump">Edit gradient</button>
+<div id="swatches"></div><p id="paletteNotice" hidden></p><div class="row paletteTools"><button id="gradientJump">Edit gradient</button>
 <button id="invertPalette" class="icon" title="Reverse palette" aria-label="Reverse palette"><i data-icon="swap"></i></button><button id="shiftPalette" class="icon" title="Rotate colours" aria-label="Rotate colours"><i data-icon="rotate"></i></button><button id="shufflePalette" class="icon" aria-label="Shuffle colours" title="Shuffle colours"><i data-icon="shuffle"></i></button></div><details id="dynamicPanel"><summary>Dynamic palettes <span id="dynamicState"></span></summary>
-<div id="dynamicModes"></div><label>Colour blend <output id="blendValue"></output><input type="range" id="dynBlend" min="0" max="100"></label>
-<label>Glide <output id="glideValue"></output><input type="range" id="dynGlide" min="0" max="2000" step="10"></label>
-<label class="check"><input type="checkbox" id="dynLock">Keep my colours</label><p id="dynHelp"></p></details>
+<div id="dynamicModes"></div><div id="dynControls"><label>Colour blend <output id="blendValue"></output><input type="range" id="dynBlend" aria-label="Colour blend" min="0" max="100"></label>
+<label>Glide <output id="glideValue"></output><input type="range" id="dynGlide" aria-label="Glide" min="0" max="2000" step="10"></label>
+<label class="check"><input type="checkbox" id="dynLock">Keep my colours</label></div>
+<div id="dynView" hidden><small>Effect palette</small><span id="dynRamp" aria-hidden="true"></span></div>
+<p id="dynHelp"></p></details>
 <details id="layerPanel"><summary>After-effects <span id="layerCount"></span></summary>
-<p>Stack layers over the main effect. Toggle one to choose its trigger and see the result in Preview.</p><div id="quickLayers"></div>
+<p id="layerNote">Turn on a layer, choose its trigger and adjust the blend.</p><div id="quickLayers"></div>
 <button id="focusJump"><i data-icon="spark"></i>Layer timing &amp; masks<i data-icon="openlink"></i></button></details><div id="sliders"></div>
 <div class="row checks"><label><input type="checkbox" id="mirror">Mirror</label><label><input type="checkbox" id="flip">Reverse</label></div>
 </div>
@@ -128,7 +130,7 @@
 </div>
 <div id="lvRules">
 <label>Colour rule<select id="cueColour"><option value="own">Each design’s colours</option><option value="keep">Keep output palette</option><option value="ratio">Low / high ratio</option><option value="dominant">Dominant frequency</option><option value="spectrum">Spectrum</option></select></label>
-<label>Intensity <output id="levelTxt">100%</output><input id="cueLevel" type="range" min="0" max="100" value="100"></label>
+<label>Intensity <output id="levelTxt">100%</output><input id="cueLevel" aria-label="Intensity" type="range" min="0" max="100" value="100"></label>
 <label class="check"><input type="checkbox" id="adaptiveRate">Adaptive performance</label>
 <small>While a show runs, sustained rendering load can lower the target to 30 fps. It recovers automatically.</small></div>
 <div class="lvActions"><button id="saveSet">Save set</button><button id="startSet" class="primary">Run on output</button><button id="stopSet" hidden>End show</button></div>
@@ -437,7 +439,7 @@
 <div class="pair"><div class="panel sheet"><h2><i data-icon="wave"></i>Audio input</h2><div id="receive"></div></div>
 <div class="panel sheet"><h2><i data-icon="pulse"></i>Output timing</h2><div id="send"></div>
 <canvas id="wire" aria-label="Last sent pixels"></canvas><p id="timingHint"></p></div></div></section>
-<footer><span>SpinFX &nbsp; / &nbsp; 1.5.0-beta.2</span><span id="foot">Standalone lighting engine</span></footer>
+<footer><span>SpinFX &nbsp; / &nbsp; 1.5.0-beta.3</span><span id="foot">Standalone lighting engine</span></footer>
 </main>
 <dialog id="feedback" aria-labelledby="feedbackTitle" aria-describedby="feedbackIntro">
   <div class="fbTop">
@@ -478,4 +480,4 @@
 <input id="choiceFind" type="search" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Search choices" aria-label="Search choices" hidden>
 <div id="paletteIndex" aria-label="Palette collections" role="group" hidden></div><div id="choiceItems"></div><p id="choiceEmpty" role="status" hidden>No matches. Try a shorter search.</p>
 </dialog>
-<script src="fieldguide.js"></script><script src="palettes.js"></script><script src="gallery.js"></script><script src="creator.js"></script><script src="mixer.js"></script><script src="inspector.js"></script><script src="connections.js"></script><script src="performance.js"></script><script src="feedback.js"></script><script src="strips.js"></script><script src="live.js"></script><script src="cli.js"></script><script src="pixelmap.js"></script><script src="studio.js"></script></body></html>
+<script src="range.js"></script><script src="fieldguide.js"></script><script src="palettes.js"></script><script src="gallery.js"></script><script src="creator.js"></script><script src="mixer.js"></script><script src="inspector.js"></script><script src="connections.js"></script><script src="performance.js"></script><script src="feedback.js"></script><script src="strips.js"></script><script src="live.js"></script><script src="cli.js"></script><script src="pixelmap.js"></script><script src="studio.js"></script></body></html>

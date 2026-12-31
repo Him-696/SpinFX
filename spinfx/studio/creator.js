@@ -338,6 +338,7 @@
           '<div class="cr-palettes">'+palettes.map(([name,v],i)=>'<button data-palette="'+i+'" aria-pressed="'+(work.palette.join()===v.join())+'"><i style="background:'+gradient(v)+'"></i>'+name+'</button>').join('')+'</div>';
       }
       $('crEditor').innerHTML=html;
+      $('crEditor').querySelectorAll('input[type=range]').forEach(e=>window.spinRange(e));
       timingHint();
     }
     function paint(){
@@ -351,6 +352,7 @@
     function edit(e){
       const el=e.target,{field,slot}=el.dataset;
       if(!field && slot==null && el.id!=='crName')return;
+      if(el.type==='range')window.spinRange(el);
       if(editing!==el){remember();editing=el}
       if(el.id==='crName'){recipe().name=el.value;status();return}
       if(slot!=null){work.palette[+slot]=el.value;work.stops=[]}

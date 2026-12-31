@@ -193,6 +193,9 @@ class Accents:
     """Draw in logical space, before mapping, channel extraction and device limits."""
     def __init__(self, o):
         s = self.s = o["focus"]
+        # Only the Studio preview requests per-layer measurements. A sender never
+        # allocates a meter or scans the frame a second time.
+        self.preview_levels = None
         self.layers = {}
         for name in ("spark", "chase", "trail", "islands", "wash"):
             mix = s[("glitter" if name == "spark" else name) + "_mix"]
@@ -391,6 +394,8 @@ class Accents:
             if name == "spark":
                 layer = self._glitter(event, d, window)
                 if strength == 1.:
+                    if self.preview_levels is not None:
+                        self.preview_levels[name] = float(np.max(layer))
                     # Original saved glitter uses the brighter value per channel.
                     body = np.maximum(body, layer)
                     continue
@@ -404,6 +409,8 @@ class Accents:
                 layer = self._wash(event, d)
             if layer is not None:
                 contribution = layer * strength
+                if self.preview_levels is not None:
+                    self.preview_levels[name] = min(1., float(np.max(contribution)))
                 light = contribution if light is None else light + contribution
         if light is None:
             return body

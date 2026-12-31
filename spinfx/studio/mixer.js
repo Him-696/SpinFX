@@ -106,8 +106,7 @@
     field.oninput = () => set(field.valueAsNumber / 100);
     return value => {
       field.value = Math.round(value * 100);
-      field.style.setProperty('--value', pct(field.valueAsNumber / max));
-      field.setAttribute('aria-valuetext', pct(value));
+      window.spinRange(field, pct(value));
       readout.textContent = pct(value);
     };
   }

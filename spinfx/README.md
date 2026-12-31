@@ -1,4 +1,6 @@
-# SpinFX 1.5.0-beta.2 · Community beta
+# SpinFX 1.5.0-beta.3 · Community beta
+
+**New in beta.3** · Slider tracks are back. Open **Studio → Look** to check your effect palette and see which after-effects are active. Choose **Dynamic palettes → Off** to keep the original gradient. Select **Apply look** to send a draft to the selected output.
 
 Turn one music feed into a light show across WLED strips, matrices and compatible Govee LAN lamps. Make the kick fire a beam along a wall, let vocals change a lamp and add a little glitter on cymbal hits.
 
@@ -6,7 +8,7 @@ Choose from 100 effects or build your own in Creator. Open **Studio → Sound mi
 
 **Audio → Connection guide** has individual buttons for apps, speakers, devices and input routes. Select a button to read the setup steps and check the incoming signal. Keep outputs stopped while you preview.
 
-**Upgrading from 1.3.0, 1.4.0 or 1.5.0-beta.1?** Save drafts, back up SpinFX and its data and keep your existing repository branch. In [Settings → System → Updates](https://my.home-assistant.io/redirect/updates/), choose **SpinFX** for the lighting app. Marketplace updates **SpinFX Companion** separately. Local source copies have their own settings and need manual updates. Run only one copy at a time. Both use port 8876.
+**Already using SpinFX?** Save drafts, back up SpinFX and its data and keep your existing repository branch. In [Settings → System → Updates](https://my.home-assistant.io/redirect/updates/), choose **SpinFX** for the lighting app. Marketplace updates **SpinFX Companion** separately. Local source copies have their own settings and need manual updates. Run only one copy at a time. Both use port 8876.
 
 SpinFX uses host networking for local audio and lights, host audio for the optional microphone and D-Bus for optional Bluetooth reception. See **Documentation** for setup and limitations.
 

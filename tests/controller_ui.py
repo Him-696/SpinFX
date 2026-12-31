@@ -153,7 +153,8 @@ def check():
         )
         tap("#choiceItems [data-value=main]")
         expect(q("#send")).to_contain_text("127.0.0.7")
-        expect(q("#timingHint")).to_contain_text("WLED status")
+        expect(q("#timingHint")).to_contain_text("check WLED and the connection")
+        expect(q("#timingHint")).to_contain_text("Ping cannot confirm frame arrival")
         expect(q("#linkPanel")).to_have_attribute("data-state", "off")
         expect(q("#linkPanel")).to_be_visible()
         assert not errors, errors

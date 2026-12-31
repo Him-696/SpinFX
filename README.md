@@ -1,4 +1,4 @@
-# SpinFX 1.5.0-beta.2 · Community beta
+# SpinFX 1.5.0-beta.3 · Community beta
 
 Send a beam along a strip on every beat. Let the first beat of each bar light a different part of the room. Add a few sparks for the cymbals. SpinFX listens to one audio feed and lets you choose which parts of the music move each light.
 
@@ -6,11 +6,19 @@ Send a beam along a strip on every beat. Let the first beat of each bar light a 
 
 ![Live mixer showing five music meters, an estimated downbeat and the A/B crossfader](docs/live-mixer.png)
 
-*Live mixer from beta.1 with simulated input and the strip stopped. For the new input controls, open Studio → Sound mix.*
+*Live mixer from beta.1 with simulated input and the strip stopped. For the input controls, open Studio → Sound mix.*
+
+## What changed in beta.3?
+
+Missing slider tracks are back. In **Studio → Look**, check the short bar beside each enabled after-effect to see when it fires. If the bar moves but the layer is hard to see, lower the base effect’s **Intensity**.
+
+If a palette looks different from the colours you chose, open **Dynamic palettes**. The **Effect palette** strip shows the colours going into the effect. Choose **Off** to keep your original gradient or tick **Keep my colours** to let the music shift colours within it. Both options leave your after-effects in place.
+
+[Check your colours and overlays](spinfx/DOCS.md#check-your-colours-and-overlays) · [Release notes and downloads](https://github.com/Him-696/SpinFX/releases/tag/v1.5.0-beta.3)
 
 ## Mix nine inputs in Studio and Creator
 
-The five signals on the Live page are now selectable alongside Kick, Bass, Mids and Treble. Start a track and leave the lights stopped while you try these combinations.
+The five signals on the Live page can be selected alongside Kick, Bass, Mids and Treble. Start a track and leave the lights stopped while you try these combinations.
 
 | What you want to see | Where to set it |
 | --- | --- |
@@ -30,7 +38,7 @@ Start with the output stopped. In **Audio**, select an input. If you use Music A
 
 Open **Live → Music signals**. Each meter shows where its data comes from. Enable **Sendspin music timing** under **Audio → Input routing** to request server cues. Some servers supply only part of the data. A local four-beat estimate can miss the first beat of a bar.
 
-Save your draft first. Choose **Try all five in Studio → Build preview** and watch the same track again.
+Save your draft first. Choose **Try all five in Studio → Build preview** and watch the same track again. This sets **Dynamic palettes** to **Spectrum** with **Colour blend** at **76%**. Switch it off if you only want to try the layers and Loudness modulation.
 
 | Signal | What to watch for |
 | --- | --- |
@@ -61,13 +69,13 @@ This experimental community app builds locally on 64-bit x86 or ARM and needs in
 ## Update an existing app
 
 1. Save any open drafts and end live shows. Create a Home Assistant backup that includes **SpinFX and its data**. Keep a copy outside the host. Record your output layout, player group and timing offsets. Stop the outputs if you want them to stay off when the app restarts.
-2. **Keep your current repository and branch.** Update the app you already have, whether you installed 1.3.0 from `main`, 1.4.0 from `candidate-1.4.0` or 1.5.0-beta.1 on either branch. Adding a second repository or switching branches creates a separate installation with its own data.
-3. Open [Settings → System → Updates](https://my.home-assistant.io/redirect/updates/). Use **Check for updates** if needed. Confirm that the existing SpinFX app offers **1.5.0-beta.2**, then choose **Update**. Allow time for a local build and a brief interruption while the player reconnects.
+2. **Keep your current repository and branch.** Update the app you already have, whether you installed 1.3.0 from `main`, 1.4.0 from `candidate-1.4.0` or a previous 1.5.0 beta on either branch. Adding a second repository or switching branches creates a separate installation with its own data.
+3. Open [Settings → System → Updates](https://my.home-assistant.io/redirect/updates/). Use **Check for updates** if needed. Confirm that the existing SpinFX app offers **1.5.0-beta.3**, then choose **Update**. Allow time for a local build and a brief interruption while the player reconnects.
 4. Open the app and check the version beside the logo. Confirm the selected audio input, player group, presets, strip ranges, brightness and enabled outputs. Test one output at low brightness, including a track change.
 
 **Rollback.** Stop the beta and restore the pre-update Home Assistant backup including app data. Older versions may be unable to read settings saved by the beta.
 
-**Already have Companion from Marketplace?** Select **SpinFX** in Updates for the new Sound mix and Creator controls. The **SpinFX Companion** entry is for the dashboard integration, which updates separately. A local ZIP installation requires a manual update.
+**Already have Companion from Marketplace?** Select **SpinFX** in Updates for the slider and preview fixes. The **SpinFX Companion** entry is for the dashboard integration, which updates separately. A local ZIP installation requires a manual update.
 
 ## Update notifications
 
@@ -89,6 +97,7 @@ A local source copy or a different repository branch has separate settings and i
 
 | Version | Downloads and notes |
 | --- | --- |
+| [1.5.0-beta.3](https://github.com/Him-696/SpinFX/releases/tag/v1.5.0-beta.3) | Restored slider tracks, colour warnings, after-effect meters and fixes for preview and cue timing. |
 | [1.5.0-beta.2](https://github.com/Him-696/SpinFX/releases/tag/v1.5.0-beta.2) | Nine inputs per effect and Creator layer, separate controller and strip mixes, and new Connection guide buttons. |
 | [1.5.0-beta.1](https://github.com/Him-696/SpinFX/releases/tag/v1.5.0-beta.1) | Home Assistant source ZIP, offline guide and checksums. Includes the Live mixer and Automatic DJ. |
 | [1.4.0 candidate](https://github.com/Him-696/SpinFX/releases/tag/v1.4.0-rc.7a5c927) | Independent strip effects, Companion, desktop source, illustrated manuals, checksums and test report. |
