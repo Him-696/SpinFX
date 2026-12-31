@@ -57,12 +57,12 @@ async def run(root):
                 await click('[data-effect="' + e["id"] + '"]')
                 await expect(q("#name")).to_have_text(e["name"])
                 await click("#bandJump")
-                await click('[data-mask="2"]')
-                await click('[data-mask="8"]')
+                await click('#bandSwitches [data-mask="2"]')
+                await click('#bandSwitches [data-mask="8"]')
                 await expect(q("#bandSummary")).to_have_text("Bass + Treble")
                 await expect(q("#mixers input:disabled")).to_have_count(2)
-                await click('[data-mask="15"]')
-                await expect(q("#bandSummary")).to_have_text("All sound")
+                await click('#bandSwitches [data-mask="15"]')
+                await expect(q("#bandSummary")).to_have_text("4 bands")
                 await expect(q("#mixers input:disabled")).to_have_count(0)
                 assert not controller.cfg["outputs"][0]["enabled"]
             await expect(q("#monitorLabel")).to_have_text("Input preview")
@@ -71,9 +71,9 @@ async def run(root):
             ).click()
             await click('[data-effect="energy"]')
             await click('[data-tab="mix"]')
-            await click('[data-mask="1"]')
-            await click('[data-mask="2"]')
-            await click('[data-mask="8"]')
+            await click('#bandSwitches [data-mask="1"]')
+            await click('#bandSwitches [data-mask="2"]')
+            await click('#bandSwitches [data-mask="8"]')
             await expect(q("#bandSummary")).to_have_text("Kick + Bass + Treble")
             for width in (320, 360, 412, 712, 1024, 1440):
                 await page.set_viewport_size({"width": width, "height": 910})
@@ -81,7 +81,7 @@ async def run(root):
                     "document.documentElement.scrollWidth<=innerWidth"
                 ), width
                 for index in (1, 2, 4, 8, 15):
-                    box = await q(f'[data-mask="{index}"]').bounding_box()
+                    box = await q(f'#bandSwitches [data-mask="{index}"]').bounding_box()
                     assert box and box["width"] >= 44 and box["height"] >= 36, box
                 if width == 360 and os.getenv("SPINFX_TEST_IMAGE"):
                     await q("#mix").screenshot(path=os.environ["SPINFX_TEST_IMAGE"])
@@ -108,7 +108,7 @@ async def run(root):
             assert "Former" not in controller.cfg["presets"]
             await click('[data-tab="mix"]')
             await click("#unity")
-            await expect(q("#bandSummary")).to_have_text("All sound")
+            await expect(q("#bandSummary")).to_have_text("4 bands")
             await click("#undo")
             await expect(q("#bandSummary")).to_have_text("Kick + Bass + Treble")
             assert not errors, errors

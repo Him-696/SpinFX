@@ -62,7 +62,7 @@
     const cueHints={
       hit:'A sudden rise starts the animation. A sustained note fires just once.',
       level:'Movement follows the current volume. Try this for voices and sustained notes.',
-      beat:'Launch on a Sendspin beat or a locally detected pulse. Try All sound so a quiet kick doesn’t hide a beat.',
+      beat:'Launch on a Sendspin beat or a locally detected pulse. Try Beat as an input for a beam that follows each pulse.',
       bar:'Use the first beat of a bar. With no markers, local timing estimates 4/4 after a steady pulse. Strict requires bar markers.',
       peak:'React to sharp sounds such as a snare or a handclap, even between beats.'
     };
@@ -192,25 +192,57 @@
     function bounds(l){
       return l.pixel_zone ? [l.pixel_zone[1]*100/l.pixel_zone[0],l.pixel_zone[2]*100/l.pixel_zone[0]] : [l.start,l.end];
     }
+    const inputs=['Kick','Bass','Mids','Treble','Beat','Downbeat','Transient','Spectrum','Loudness'];
+    const tones=[band.kick,band.bass,band.mids,band.treble,'#ffcf57','#ffa570','#f89ca5','#87cafc','#ed9df6'];
+    const named={kick:1,bass:2,mids:4,treble:8,low:3,loudness:256};
+    const sourceMask=k=>k.startsWith('mix:')?Number(k.slice(4)):named[k]||0;
+    const sourceNames=k=>inputs.filter((_,i)=>sourceMask(k)&(1<<i));
+    const sourceText=k=>{
+      if(k==='all')return 'Studio mix';
+      if(!k.startsWith('mix:'))return options.source[k];
+      const names=sourceNames(k);
+      return names.length>2?(names.length===9?'All nine':names.length+' inputs'):names.join(' + ');
+    };
+    const tone=k=>band[k]||tones[Math.log2(sourceMask(k))]||'var(--signal)';
+    function layerSound(k){
+      const mask=sourceMask(k), own=k.startsWith('mix:');
+      const gains=work.gains.concat(work.signal_gains), muted=inputs.filter((_,i)=>(mask&(1<<i))&&gains[i]===0);
+      const name=sourceNames(k).join(' + ')||sourceText(k);
+      const group=(first,end)=>'<div class="cr-grid cr-listen" style="--cols:'+(end-first)+'">'+
+        inputs.slice(first,end).map((label,j)=>{
+          const i=j+first,bit=1<<i;
+          return '<button type="button" data-key="input" data-value="'+bit+'" style="--channel:'+tones[i]+'" aria-pressed="'+!!(mask&bit)+'">'+label+'<i aria-hidden="true"></i></button>';
+        }).join('')+'</div>';
+      return '<div class="cr-line"><h3>Layer inputs</h3><small id="crInputCount">'+(mask?sourceNames(k).length+' / 9':sourceText(k))+'</small></div>'+
+        '<div role="group" aria-label="Layer inputs">'+group(0,4)+group(4,7)+group(7,9)+'</div>'+
+        '<div class="cr-grid cr-shortcuts"><button data-key="input" data-value="511" aria-pressed="'+(mask===511)+'">All nine</button>'+
+        '<button data-key="source" data-value="all" aria-pressed="'+(k==='all')+'">Studio mix</button>'+
+        '<button data-key="source" data-value="spectral" aria-pressed="'+(k==='spectral')+'">Spectrum centre</button></div>'+
+        '<p id="crSelection" aria-live="polite"><b>'+name+'</b> · '+(k==='spectral'?'Tracks the balance between low and high notes. Spectrum above follows energy across 16 bands.':
+          k==='all'?'Follows Sound mix in Studio. Tap an input above for an independent mix.':
+          own?'Tap to add or remove inputs. This layer uses its own selection and shares Studio gains.':
+          'Follows the Studio mix. Tap another input to build a separate mix for this layer.')+'</p>'+
+        (own&&muted.length?hint('Zero gain in Studio for '+muted.join(', ')+'. Raise the gain under Sound mix or reset the gains below.'):'');
+    }
     function lanes(){
       const a=layers();
-      $('crFocus').textContent=num(idx)+' · '+options.source[chosen().source];
-      $('crFocus').style.color=band[chosen().source];
+      $('crFocus').textContent=num(idx)+' · '+sourceText(chosen().source);
+      $('crFocus').style.color=tone(chosen().source);
       $('crCount').textContent=a.length+' / 8';
       root.querySelector('[data-op=add]').disabled=a.length>=8;
       $('crLanes').innerHTML=a.map((l,i)=>{
         const [start,end]=bounds(l);
         const zone=(l.pixel_zone?'LED '+(l.pixel_zone[1]+1)+'–'+l.pixel_zone[2]:l.start+'–'+l.end+'%')+(recipe().layout==='matrix'?' × '+l.top+'–'+l.bottom+'%':'');
-        return '<div class="cr-lane" style="--tone:'+band[l.source]+'" data-active="'+(i===idx)+'" data-off="'+(solo>=0?solo!==i:l.mute)+'">'+
+        return '<div class="cr-lane" style="--tone:'+tone(l.source)+'" data-active="'+(i===idx)+'" data-off="'+(solo>=0?solo!==i:l.mute)+'">'+
           '<button data-lane="'+i+'" aria-pressed="'+(idx===i)+'"><span>'+num(i)+'</span>'+glyph(l.kind)+
-          '<div><div><b>'+options.kind[l.kind]+'</b><span class="cr-extent">'+zone+'</span><small>'+options.source[l.source]+'</small></div>'+
+          '<div><div><b>'+options.kind[l.kind]+'</b><span class="cr-extent">'+zone+'</span><small>'+sourceText(l.source)+'</small></div>'+
           '<i class="cr-extent-track"><em style="left:'+start+'%;width:'+(end-start)+'%"></em></i></div></button>'+
           '<button data-mute="'+i+'" aria-label="Mute layer '+(i+1)+'" title="Mute layer '+(i+1)+'" aria-pressed="'+l.mute+'">M</button>'+
           '<button data-solo="'+i+'" aria-label="Solo layer '+(i+1)+' in preview" title="Solo in preview" aria-pressed="'+(solo===i)+'">S</button></div>';
       }).join('');
       $('crHelp').textContent=solo>=0?'Listening to layer '+(solo+1)+' only. Solo affects this preview. Saving keeps the full stack and its mute switches.':
        a.every(l=>l.mute||!l.opacity)?'All layers are muted or transparent. Unmute a layer or raise its opacity.':
-       'M mutes a layer. S previews it alone. Each bar shows its sound band and zone.';
+       'M mutes a layer. S previews it alone. Each bar shows the layer’s zone.';
     }
     const title=t=>'<h3>'+t+'</h3>';
     const hint=t=>'<p class="cr-hint">'+t+'</p>';
@@ -260,8 +292,8 @@
     };
     function inspector(){
       const l=chosen(),panel=recipe().layout==='matrix';
-      $('crInspector').style.setProperty('--tone',band[l.source]);
-      $('crTitle').innerHTML='<div class="cr-line"><h2><small>'+num(idx)+'</small> '+options.kind[l.kind]+'</h2><b>'+options.source[l.source]+'</b></div>'+
+      $('crInspector').style.setProperty('--tone',tone(l.source));
+      $('crTitle').innerHTML='<div class="cr-line"><h2><small>'+num(idx)+'</small> '+options.kind[l.kind]+'</h2><b>'+sourceText(l.source)+'</b></div>'+
         '<div class="cr-tools">'+act('up','↑ Earlier','aria-label="Move layer earlier" '+(idx===0?'disabled':''))+
         act('down','↓ Later','aria-label="Move layer later" '+(idx===layers().length-1?'disabled':''))+
         act('copy','Duplicate',layers().length===8?'disabled':'')+act('remove','Remove',layers().length===1?'disabled':'')+'</div>';
@@ -276,15 +308,14 @@
       }else if(tab==='Sound'){
         const trigger=l.trigger.split('_')[0],strict=l.trigger.endsWith('_strict');
         const triggers=Object.fromEntries(Object.entries(options.trigger).filter(([k])=>!k.endsWith('_strict')));
-        html=title('Listen to')+grid('source','cr-sources')+
-          (l.source==='spectral'?hint('Higher notes raise this value. Choose Follow level to track the balance of all 16 bands.'):l.source==='loudness'?hint('Follow overall loudness. The Live page shows whether the level is local or comes from Sendspin.'):'')+title('Trigger')+opts('trigger',triggers,trigger,'cr-two')+
+        html=layerSound(l.source)+title('Trigger · when it fires')+opts('trigger',triggers,trigger,'cr-triggers')+
           hint(cueHints[trigger])+
           (['peak','beat','bar'].includes(trigger)?
             title('When timing is missing')+opts('missing',{hit:'Follow local hits',strict:'Stay dark'},strict?'strict':'hit','cr-two')+
             '<p class="cr-hint" id="crTiming"></p>'+act('audio','Audio settings'):'')+
           slider('sensitivity','Sensitivity')+slider('threshold','Threshold')+
-          hint('Sensitivity boosts the band before the threshold. Lower the threshold if softer notes go missing.');
-        if(work.react_bands!==15||work.gains.some(x=>x!==1))html+=hint('This design has a custom band mix. A muted band can silence its layers.')+act('normal','Restore all four bands');
+          hint('Sensitivity boosts each input before the threshold. Lower the threshold if softer notes go missing.');
+        if(work.gains.concat(work.signal_gains).some(x=>x!==1))html+=act('normal','Reset all nine gains');
       }else if(tab==='Motion'){
         html=title('Direction')+grid('direction')+
         slider('speed','Speed')+slider('width',l.kind==='glitter'?'Density':'Width')+slider('tail','Trail')+slider('repeat','Repeats')+
@@ -402,9 +433,13 @@
         edit({target:el});editing=null;
         if($('crMap'))inspector();return;
       }
+      if(key==='input' && l.source==='mix:'+value){
+        if(+value!==511)api.notify('Keep one input selected, or tap M to mute this layer.');
+        return;
+      }
       remember();
       if(mute!=null){items[+mute].mute=!items[+mute].mute;solo=-1}
-      else if(op==='normal'){work.gains=[1,1,1,1];work.react_bands=15}
+      else if(op==='normal'){work.gains=[1,1,1,1];work.signal_gains=[1,1,1,1,1]}
       else if(op==='up'||op==='down'){
         const next=idx+(op==='up'?-1:1);
         [items[idx],items[next]]=[items[next],items[idx]];
@@ -423,6 +458,10 @@
         delete l.pixel_zone;
         [l.start,l.end]=({left:[0,50],middle:[25,75],right:[50,100],start:[0,33],end:[67,100],whole:[0,100]})[value];
       }else if(key==='layout')recipe().layout=value;
+      else if(key==='input'){
+        const next=+value===511?511:(sourceMask(l.source)^Number(value));
+        l.source='mix:'+(next||Number(value));
+      }
       else if(key==='missing')l.trigger=l.trigger.split('_')[0]+(value==='strict'?'_strict':'');
       else if(key==='trigger')l.trigger=value+(['peak','beat','bar'].includes(value)&&l.trigger.endsWith('_strict')?'_strict':'');
       else if(key in options)l[key]=value;
@@ -431,7 +470,15 @@
       if(scroll&&root.querySelector('.cr-palettes'))root.querySelector('.cr-palettes').scrollTop=scroll;
       if(op==='add'&&innerWidth<820)$('crInspector').scrollIntoView({block:'nearest'});
     }
-    function frame(bytes,rows,levels,label,ambient,timing){
+    function frame(bytes,rows,levels,label,ambient,timing,reading){
+      if(tab==='Sound' && reading){
+        const music=reading.music||{};
+        const values=[...reading.input.slice(0,4),music.beat,music.downbeat,music.transient,
+          Math.max(0,...(music.spectrum||[])),music.loudness];
+        root.querySelectorAll('.cr-listen button').forEach((el,i)=>{
+          el.style.setProperty('--meter',clip(values[i]||0,0,1));
+        });
+      }
       lastTiming=timing;
       timingHint();
       if(!work||!bytes.length)return;

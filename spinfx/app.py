@@ -27,7 +27,7 @@ from retired import RETIRED
 import collection
 from latency import Latency
 
-VERSION = "1.5.0-beta.1"
+VERSION = "1.5.0-beta.2"
 ROOT = Path(__file__).parent / "studio"
 NAMES = {e["id"]: e["name"] for e in EFFECTS}
 PRESET_KEYS = (
@@ -37,6 +37,7 @@ PRESET_KEYS = (
     "speed",
     "intensity",
     "gains",
+    "signal_gains",
     "react_bands",
     "smoothing",
     "bands",
@@ -599,7 +600,7 @@ def application(studio, ingress=False):
         target = r.match_info.get("asset", "index.html")
         if target not in (
             "index.html",
-            "live.js", "live.css", "advanced-nav.css", "pixelmap.js", "pixelmap.css", "cli.js",
+            "live.js", "live.css", "sound-mix.css", "advanced-nav.css", "pixelmap.js", "pixelmap.css", "cli.js",
             "studio.css",
             "studio.js",
             "plex-regular.woff2", "plex-bold.woff2", "barlow-bold.woff2",

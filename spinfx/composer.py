@@ -11,6 +11,7 @@ import re
 
 import numpy as np
 from fx_original import ramp
+from sound import ALL_SOURCES
 
 DEFAULT = {}
 _LAYER = dict(
@@ -303,6 +304,24 @@ def describe():
     )
 
 
+def source_mask(source):
+    """Explicit, independent layer inputs. The original named routes stay intact."""
+    if type(source) is str and re.fullmatch(r"mix:[1-9][0-9]{0,2}", source):
+        mask = int(source[4:])
+        if mask <= ALL_SOURCES:
+            return mask
+    return 0
+
+
+def input_mask(recipe):
+    """Only allocate response filters for inputs used by visible layers."""
+    mask = 0
+    for layer in recipe.get("layers", ()):
+        if not layer["mute"] and layer["opacity"]:
+            mask |= source_mask(layer["source"])
+    return mask
+
+
 def validate(value):
     if type(value) is not dict:
         raise ValueError("Choose a saved composition.")
@@ -341,6 +360,8 @@ def validate(value):
         if type(o["mute"]) is not bool:
             raise ValueError(f"Check the mute switch for layer {i}.")
         for key, choices in _OPTIONS.items():
+            if key == "source" and source_mask(o[key]):
+                continue
             if type(o[key]) is not str or o[key] not in choices:
                 raise ValueError(f"Check {key} on layer {i}.")
         for key, (lo, hi, step, unit) in _RANGES.items():
@@ -425,7 +446,9 @@ class _Layer:
         self.noise = _hash(np.arange(cols * rows) + 0.63)
         self.col = _hash(np.tile(np.arange(cols), rows) + 1.47)
         self.colour = np.frombuffer(bytes.fromhex(o["hex"][1:]), dtype=np.uint8) / 255.0
-        self.axes = _TRACKS[o["source"]]
+        self.mask = source_mask(o["source"])
+        self.axes = (tuple(7 + i for i in range(9) if self.mask & (1 << i))
+                     if self.mask else _TRACKS[o["source"]])
         self.previous = [0.0] * len(self.axes)
         self.envelope = [0.0] * len(self.axes)
         self.armed = [True] * len(self.axes)
@@ -457,7 +480,12 @@ class _Layer:
         for j, i in enumerate(self.axes):
             raw = levels[i]
             level = raw * gain
-            amount = max(amount, level)
+            if self.mask:
+                # Accumulate with headroom, while detecting each rising edge
+                # separately. A new attack can still fire over sustained bass.
+                amount += (1.0 - amount) * min(1.0, level)
+            else:
+                amount = max(amount, level)
             edge = (raw - self.envelope[j]) * gain
             delta = (raw - self.previous[j]) * gain
             if not raw or level < threshold or edge <= 0.032 or delta < -0.055:
@@ -823,6 +851,9 @@ def render(n, rows, elapsed, dt, m, params, state):
         max(0.0, min(1.0, float(m.get(k, 0.0))))
         for k in ("kick", "bass", "mid", "high", "level", "loudness", "spectral")
     )
+    # Keep the classic seven axes intact for pre-existing designs. The host
+    # supplies the extra nine independently gated, time-aligned inputs.
+    levels += params.get("layer_inputs", (0.0,) * 9)
     speed = (0.25 + 1.39 * params.get("speed", 0.54)) / 0.37
     depth = 0.56 + 0.68 * params.get("intensity", 0.65)
     # Motion scales trajectory time. Edge detection, decay and the silence

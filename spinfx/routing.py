@@ -86,6 +86,7 @@ def migrate(cfg):
             item.setdefault("focus", copy.deepcopy(FOCUS))
         if isinstance(item, dict):
             item.setdefault("react_bands", 15)
+            item.setdefault("signal_gains", [1.0] * 5)
             item.setdefault("composition", {})
             if isinstance(item.get("focus"), dict):
                 for _, key, *_ in accents.LAYER_FIELDS:

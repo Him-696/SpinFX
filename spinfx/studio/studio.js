@@ -88,24 +88,6 @@
       'Converts every colour to brightness and sends equal R, G and B. Useful for automatic white extraction.',
     w: 'Uses only the fourth channel of an RGBW strip. Requires an explicit W channel.',
   };
-  const routes = {
-    'NVIDIA Shield & Android TV':
-      'For music from Music Assistant, use a Sendspin player on the Shield and group it with SpinFX. For a local TV app, select the Bluetooth name shown in Audio → ToothSpin if your Shield lists it. Playback through HDMI alone sends no signal to SpinFX. Bluetooth and multi-room buffering can delay sound behind video.',
-    'Phone or tablet':
-      'Choose the receiver name shown in Audio → ToothSpin in Bluetooth settings or play to the group through Music Assistant. For headphones and lights together, use dual Bluetooth output if available, then route the ToothSpin input to the silent player. Timing may differ between the two outputs.',
-    'PC or Mac':
-      'Select the receiver shown in Audio → ToothSpin as a Bluetooth speaker or play through Music Assistant. To keep audio on the computer, share a supported browser tab below. A local PCM sender can mirror other permitted audio.',
-    Spotify:
-      'SpinFX has no Spotify sign-in. Music Assistant manages Spotify library access and Connect speaker playback separately. Signing in does not grant permission to sync recordings to lights. Only visualise audio you have permission to use.',
-    TIDAL:
-      'Play through your Music Assistant group, or send audio from your phone to ToothSpin. A separate TIDAL Connect session on a speaker bypasses the group.',
-    'YouTube & YouTube Music':
-      'Use the Music Assistant YouTube Music provider with Premium where supported. For video, try tab sharing on desktop. Bluetooth through a speaker group may lag the picture.',
-    Sonos:
-      'If Music Assistant offers a Sendspin or AirPlay bridge for your Sonos player, group the bridged output with SpinFX. For a TV input or native Sonos playback, use the room microphone.',
-    'Local PCM':
-      'Use one trusted local sender. Send mono signed 16-bit little-endian PCM at 48 kHz to UDP 4972, for example 960 bytes every 10 ms.',
-  };
   let cfg,
     meta,
     draft,
@@ -138,8 +120,14 @@
     if(!composed(o)) return meta.effects.find(e=>e.id===o.effect);
     const recipe=o.composition,name=title||recipe.name,parts=recipe.layers;
     const options=meta.composer.options;
+    const describeSource=source=>{
+      if(source==='all')return 'Studio mix';
+      if(!source.startsWith('mix:'))return options.source[source];
+      const mask=Number(source.slice(4));
+      return mask===511?'All nine':mixNames.filter((_,i)=>mask & (1<<i)).join(' + ');
+    };
     return {id:myKey(name),name,category:'Creator',layout:recipe.layout,user:o,
-      description:parts.filter(l=>!l.mute).map(l=>options.source[l.source]+' → '+options.kind[l.kind]).join(' · ')||'All layers muted'};
+      description:parts.filter(l=>!l.mute).map(l=>describeSource(l.source)+' → '+options.kind[l.kind]).join(' · ')||'All layers muted'};
   }
   const personal=()=>Object.entries(cfg.presets).filter(([_,p])=>composed(p)).reverse().map(([n,p])=>descriptor(p,n));
   const artFor=e=>e.user ? window.spinLayerArt(e.user) : window.ART[e.id];
@@ -161,7 +149,7 @@
     for(const c of changes){
       const dest=next.outputs.find(o=>o.id===c.id);
       if(!dest)throw Error('This output was removed. Reload the project.');
-      for(const k of ['react_bands','gains','brightness','details','composition']){
+      for(const k of ['react_bands','gains','signal_gains','brightness','details','composition']){
         if(Object.hasOwn(c,k))dest[k]=clone(c[k]);
       }
     }
@@ -1817,6 +1805,10 @@
     }
   }
   const bandNames = ['Kick', 'Bass', 'Mids', 'Treble'];
+  const mixNames = [...bandNames, 'Beat', 'Downbeat', 'Transient', 'Spectrum', 'Loudness'];
+  const mixRows = [];
+  let beforeSolo = null;
+  const musicSelected = () => draft.signal_gains.some((gain, i) => gain > 0 && (draft.react_bands & (16 << i)));
   const naturalOrder = 'kbmh';
   const orderOf = () => draft.details?.order || naturalOrder;
   const bandLabel = (key) => bandNames[naturalOrder.indexOf(key)];
@@ -1884,14 +1876,17 @@
     }
     const order=orderOf();
     $('restoreRoles').disabled = order === naturalOrder;
-    const muted = c => !(draft.react_bands & (1<<naturalOrder.indexOf(c))) || draft.gains[naturalOrder.indexOf(c)] === 0;
+    const music = musicSelected();
+    const muted = c => !music && (!(draft.react_bands & (1<<naturalOrder.indexOf(c))) || draft.gains[naturalOrder.indexOf(c)] === 0);
     for(const btn of $('routeAll').querySelectorAll('button')){
       const c=btn.dataset.lane;
       btn.setAttribute('aria-pressed', String(order===c.repeat(4)));
       btn.classList.toggle('unheard',muted(c));
     }
     const noSignal=[...order].every(muted);
-    txt('roleHint', noSignal?'Every assigned band is muted. Choose All sound or raise its gain below.':'Pick one band per row, or set all four at once. A band can control several rows.');
+    txt('roleHint', noSignal ? 'Every assigned band is muted. Enable a source or raise its gain above.' :
+      music ? 'Music signals feed all four bands. Choose which band controls each row after mixing.' :
+      'Pick one band per row, or set all four at once. A band can control several rows.');
     $('roleHint').classList.toggle('silent',noSignal);
     for (const el of root.querySelectorAll('[data-lane]')) el.classList.toggle('unheard',muted(el.dataset.lane));
     [...root.querySelectorAll('.roleBody')].forEach((row,i) => {
@@ -1908,30 +1903,109 @@
   }
   function drawMix() {
     showRoles(effect());
-    const mask = draft.react_bands, full = mask === 15;
-    const summary = full ? 'All sound' : bandNames.filter((_, i) => mask & (1 << i)).join(' + ');
-    const single = effect().roles && new Set(orderOf()).size===1 ? bandLabel(orderOf()[0]) : '';
-    txt('bandSummary', single && full ? 'All rows · '+single : summary);
-    for (const b of all('#bandSwitches button')) {
-      const key = Number(b.dataset.mask);
-      b.setAttribute('aria-pressed', String(full ? key === 15 : key !== 15 && !!(mask & key)));
+    const mask = draft.react_bands;
+    const names = mixNames.filter((_, i) => mask & (1 << i));
+    const single = effect().roles && new Set(orderOf()).size === 1 ? bandLabel(orderOf()[0]) : '';
+    const summary = mask === 15 ? (single ? 'All rows · ' + single : '4 bands') :
+      mask === 511 ? 'All 9' : names.join(' + ');
+    txt('bandSummary', summary);
+    txt('mixCount', names.length + '/9');
+    for (const b of all('#bandSwitches .mixBar button')) {
+      b.setAttribute('aria-pressed', String(mask === Number(b.dataset.mask)));
     }
-    let muted = true;
-    all('#mixers input').forEach((slider, i) => {
-      const enabled = !!(mask & (1 << i));
-      slider.disabled = !enabled;
-      slider.closest('label').classList.toggle('mutedBand', !enabled);
-      if (enabled && draft.gains[i] > 0) muted = false;
-    });
+    const independent=(draft.composition?.layers||[]).filter(l=>!l.mute && l.opacity && l.source.startsWith('mix:'));
+    const layerMask=independent.reduce((mask,l)=>mask|Number(l.source.slice(4)),0);
+    $('mixLayers').hidden=!layerMask;
+    if(layerMask)txt('mixLayers',independent.length===1?
+      'One Creator layer has its own inputs. Gains here still apply. Change its inputs in Creator → Sound.':
+      independent.length+' Creator layers have their own inputs. Gains here still apply. Change inputs in Creator → Sound.');
+    let audibleBands = 0;
+    for (const {bit, key, index, button, input, output, label, solo} of mixRows) {
+      const on = !!(mask & bit), gain = draft[key][index];
+      button.setAttribute('aria-pressed', String(on));
+      solo.setAttribute('aria-pressed', String(mask === bit));
+      label.classList.toggle('mutedBand', !on && !(layerMask & bit));
+      input.disabled = !on && !(layerMask & bit);
+      if (+input.value !== gain) input.value = gain;
+      input.style.setProperty('--value', (100 * gain / 3) + '%');
+      output.textContent = gain.toFixed(2) + '×';
+      if (bit < 16 && on && gain > 0) audibleBands |= bit;
+    }
     const detector = draft.sound.detector;
-    const conflict = (detector === 'low' && !(mask & 3)) || (detector === 'high' && !(mask & 8));
-    txt('mixGuide', muted ? 'The selected gains are zero. Raise a slider to see a response.' :
+    const muted = !musicSelected() && !audibleBands;
+    const conflict = !musicSelected() && ((detector === 'low' && !(audibleBands & 3)) ||
+      (detector === 'high' && !(audibleBands & 8)));
+    $('mixGuide').classList.toggle('caution', muted || conflict);
+    txt('mixGuide', muted && layerMask ? 'Studio mix is muted. Independent Creator layers can still light up.' : muted ? 'The selected gains are zero. Raise a slider to see a response.' :
       conflict ? 'The beat detector uses a muted band. Choose Automatic under Advanced → Sound & beats.' :
-      single && full ? 'All four movements follow '+single+'. Use Restore roles for separate movements.' :
-      full ? 'All four bands are available. Tap one to isolate it, then add others.' :
-      'Tap bands to combine them. Only selected bands drive the levels and beat. Pitch tracking is off.');
+      mask === 15 ? 'Tap a band to isolate it, or add music signals below. Solo lets you try one source on its own.' :
+      'Tap names to combine sources. Tap Solo to try one, then tap Solo again to return to the mix.');
+  }
+  function updateMixMeters(f) {
+    const music = f.music || {};
+    for (const {button, sub, signal, index} of mixRows) {
+      const raw = signal ? music[signal] : f.input?.[index];
+      const level = Array.isArray(raw) ? Math.max(0, ...raw) : raw || 0;
+      button.style.setProperty('--mixInput', Math.max(0, Math.min(1, level)));
+      if (signal) {
+        const src = (music.source?.[signal] || 'Waiting').replace('Estimated', 'Est.');
+        if (sub.textContent !== src) sub.textContent = src;
+      }
+    }
+    txt('mixTempo', music.bpm ? Math.round(music.bpm) + ' BPM' : '— BPM');
+    txt('quickLevels', 'Mix peak · ' + Math.round(100 * Math.max(0, ...(f.tuned || []))) + '%');
+  }
+  function chooseMix(mask, restore = null) {
+    beforeSolo = restore;
+    if (mask === draft.react_bands) return;
+    draft.react_bands = mask;
+    drawMix();
+    resetDisplay();
+    edit();
   }
   function bindMix() {
+    for (const b of all('#bandSwitches .mixBar button')) {
+      b.onclick = () => chooseMix(Number(b.dataset.mask));
+    }
+    const ranges = ['28–100 Hz', '100–315 Hz', '315–2500 Hz', '2.5–16.5 kHz'];
+    mixNames.forEach((name, i) => {
+      const bit = 1 << i, signal = i >= 4 ? name.toLowerCase() : null;
+      const key = signal ? 'signal_gains' : 'gains', index = signal ? i - 4 : i;
+      const row = node('div', null, 'sourceRow');
+      row.style.setProperty('--channel', signal ? 'var(--signal)' : 'var(--' + name.toLowerCase() + ')');
+      const button = fieldButton(name, () => {
+        const old = draft.react_bands;
+        // Keep one-tap band isolation from the classic mix. A fifth source
+        // joins the four directly. In a custom mix each tap flips one bit.
+        chooseMix(old === 15 && !signal ? bit : (old ^ bit) || 15);
+      }, 'sourceName');
+      button.dataset.mask = bit;
+      const meter = node('i');
+      meter.setAttribute('aria-hidden', 'true');
+      button.append(meter);
+      const label = node('label'), meterText = node('span'), output = node('output');
+      const sub = node('small', ranges[i] || 'Waiting');
+      const input = node('input');
+      Object.assign(input, {type: 'range', min: 0, max: 3, step: 0.01});
+      input.setAttribute('aria-label', i === 0 ? 'Sub & kick' : name);
+      input.oninput = () => {
+        draft[key][index] = +input.value;
+        drawMix();
+        edit();
+      };
+      meterText.append(sub, output);
+      label.append(meterText, input);
+      const solo = fieldButton('Solo', () => {
+        if (draft.react_bands === bit) chooseMix(beforeSolo || 15);
+        else chooseMix(bit, beforeSolo || draft.react_bands);
+      }, 'sourceSolo');
+      solo.setAttribute('aria-label', 'Solo ' + name);
+      row.append(button, label, solo);
+      $(signal ? 'signalMixers' : 'mixers').append(row);
+      mixRows.push({bit, key, index, button, input, output, label, solo, sub, signal});
+    });
+    updateMixMeters({});
+    click('mixLive', () => setPage('live'));
     for(const c of naturalOrder){
       const b=fieldButton(bandLabel(c),()=>setRoles(c.repeat(4),bandLabel(c)+' controls all four rows.'));
       b.dataset.lane=c;
@@ -1943,17 +2017,6 @@
       switchTab('mix');
       $('bandSwitches').querySelector('[aria-pressed=true]').focus({ preventScroll: true });
     });
-    for (const b of all('#bandSwitches button')) {
-      b.onclick = () => {
-        const key = Number(b.dataset.mask), old = draft.react_bands;
-        const next = key === 15 || old === key ? 15 : old === 15 ? key : old ^ key;
-        if (next === old) return;
-        draft.react_bands = next;
-        drawMix();
-        resetDisplay();
-        edit();
-      };
-    }
   }
   function editor() {
     const e = effect();
@@ -1969,7 +2032,7 @@
     txt('desc', describeLook());
     syncHeart();
     $('sliders').replaceChildren();
-    $('mixers').replaceChildren();
+    beforeSolo = null;
     colours();
     const labels = { brightness: 'Brightness', speed: 'Speed', intensity: 'Intensity' };
     for (const [k, name] of Object.entries(labels)) {
@@ -1985,18 +2048,6 @@
       );
     }
     special();
-    ['Sub & kick', 'Bass', 'Mids', 'Treble'].forEach((s, i) =>
-      range(
-        'mixers',
-        s,
-        draft.gains[i],
-        0,
-        3,
-        0.01,
-        (x) => x.toFixed(2) + '×',
-        (x) => { draft.gains[i] = x; drawMix(); },
-      ),
-    );
     drawMix();
     for (const k of ['mirror', 'flip']) {
       $(k).checked = draft[k];
@@ -2267,7 +2318,7 @@
     receivedAt = performance.now();
     if (!f.compact) {meters(f); if(deep) scopeFrame(raw(f.pixels),f.rows);}
     if (!$('mix').hidden && selectPage === 'studio' && !f.compact) {
-      txt('quickLevels', 'After mix  ·  ' + f.tuned.map((x) => Math.round(100 * x) + '%').join('   '));
+      updateMixMeters(f);
       const header = $('roleRows').firstElementChild;
       if (header) f.tuned.forEach((x,i) => {
         header.children[i+1].style.setProperty('--bandLevel',Math.max(0,Math.min(100,Math.round(100*x)))+'%');
@@ -2318,7 +2369,7 @@
     txt('track',quiet?'Waiting for sound':a.title||title);
     txt('artist',a.error || (quiet?(a.connected?'Sendspin connected · play music':'Choose an input in Audio'):a.artist||'Live audio analysis'));
     if(deep)txt('scopeSource',quiet?'Waiting for sound':title);
-    if(selectPage==='creator' && !f.compact)creator.frame(raw(f.pixels),f.rows,f.tuned,quiet?'Waiting for sound':title,f.ambient,f.audio.timing);
+    if(selectPage==='creator' && !f.compact)creator.frame(raw(f.pixels),f.rows,f.tuned,quiet?'Waiting for sound':title,f.ambient,f.audio.timing,f);
     if(selectPage==='studio'&&f.ambient){
       const lit=f.ambient.some(c=>c>0);
       $('ambientOut').firstElementChild.style.background=lit?'rgb('+f.ambient.join(',')+')':'transparent';
@@ -2422,6 +2473,7 @@
     ws.onclose = () => {
       stopSharing();
       latestInfo = null;
+      updateMixMeters({});
       staleLink();
       updateBluetooth(null);
       txt('connect', 'Reconnecting');
@@ -2829,11 +2881,6 @@
     for (const [v, k] of Object.entries(profiles)) option('mode', v, k);
     for (const name of [...Object.keys(palettes), 'Custom']) option('scheme', name, name);
     for (let n = 0; n < 20; n++) $('meter').append(node('b'));
-    for (const [name, text] of Object.entries(routes)) {
-      const d = node('details');
-      d.append(node('summary', name), node('p', text));
-      $('routes').append(d);
-    }
     $('target').onchange = () => {
       if (changed && !confirm('Discard this draft and switch outputs?')) {
         $('target').value = active;syncPick($('target'));
@@ -2884,6 +2931,7 @@
     window.addEventListener('pagehide', stopSharing);
     click('unity', () => {
       draft.gains = [1, 1, 1, 1];
+      draft.signal_gains = [1, 1, 1, 1, 1];
       draft.react_bands = 15;
       if (effect().roles && draft.details.order) draft.details.order = naturalOrder;
       editor();

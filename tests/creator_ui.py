@@ -84,10 +84,18 @@ async def exercise(page, client, original):
     await expect(q("#crEditor [data-key=kind]")).to_have_count(17)
     await choose("kind", "bar")
     await tab("Sound")
-    await expect(q("#crEditor [data-key=source]")).to_have_count(8)
+    await expect(q("#crEditor .cr-listen button")).to_have_count(9)
     await choose("source", "spectral")
-    await choose("source", "loudness")
-    await choose("source", "low")
+    await choose("input", "256")
+    await choose("input", "511")
+    await expect(q('.cr-listen [aria-pressed=true]')).to_have_count(9)
+    for bit in (4, 8, 32, 64, 128, 256):
+        await click(f'.cr-listen button[data-value="{bit}"]')
+    await expect(q("#crSelection")).to_contain_text("Kick + Bass + Beat")
+    await button("undo").click()
+    await expect(q("#crSelection")).to_contain_text("Loudness")
+    await button("redo").click()
+    await expect(q("#crSelection")).to_contain_text("Kick + Bass + Beat")
     await choose("trigger", "level")
     await slider("sensitivity", 157)
     await slider("threshold", 21)
@@ -123,7 +131,11 @@ async def exercise(page, client, original):
     await tab("Shape")
     await choose("kind", "columns")
     await tab("Sound")
+    await expect(q("#crSelection")).to_contain_text("Kick + Bass + Beat")
     await choose("source", "all")
+    await choose("input", "8")
+    await choose("input", "64")
+    await expect(q("#crSelection")).to_contain_text("Treble + Transient")
     await button("up").click()
     await expect(q('#crLanes [data-lane="0"]')).to_contain_text("Columns")
     await button("down").click()
@@ -163,7 +175,7 @@ async def exercise(page, client, original):
     first = dict(
         composer.describe()["layer"],
         kind="bar",
-        source="low",
+        source="mix:19",
         trigger="level",
         sensitivity=157,
         threshold=21,
@@ -181,7 +193,7 @@ async def exercise(page, client, original):
         blend="screen",
         opacity=83,
     )
-    second = dict(first, kind="columns", source="all", mute=True, hex="#0000ff")
+    second = dict(first, kind="columns", source="mix:72", mute=True, hex="#0000ff")
     assert record["composition"] == dict(
         layout="matrix", name=TITLE, layers=[first, second]
     ), record["composition"]
@@ -193,6 +205,12 @@ async def exercise(page, client, original):
     await expect(q("#name")).to_have_text(TITLE)
     await expect(q("#name i")).to_have_count(0)
     await expect(q("#editBuild")).to_be_visible()
+    await expect(q("#desc")).to_contain_text("Kick + Bass + Beat")
+    await click('[data-tab=mix]')
+    await expect(q("#mixLayers")).to_contain_text("One Creator layer")
+    await expect(q('#signalMixers input[aria-label=Beat]')).to_be_enabled()
+    await expect(q('#signalMixers input[aria-label=Transient]')).to_be_disabled()
+    await click('[data-tab=style]')
     await expect(q("#apply")).to_be_enabled()
     assert client.cfg["outputs"] == original
 
@@ -216,6 +234,12 @@ async def exercise(page, client, original):
     await expect(q('#crLanes [data-solo="1"]')).to_have_attribute(
         "aria-pressed", "false"
     )
+    await click('#crLanes [data-lane="0"]')
+    await tab("Sound")
+    await expect(q("#crSelection")).to_contain_text("Kick + Bass + Beat")
+    await click('#crLanes [data-lane="1"]')
+    await expect(q("#crSelection")).to_contain_text("Treble + Transient")
+    await click('#crLanes [data-lane="0"]')
     await tab("Motion")
     await slider("speed", 184)
     await click("#crSave")

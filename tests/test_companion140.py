@@ -56,7 +56,7 @@ class Api(unittest.IsolatedAsyncioTestCase):
     async def test_status_scope(self):
         s=await self.status()
         self.assertTrue(s['ready'])
-        self.assertEqual(s['version'],'1.5.0-beta.1')
+        self.assertEqual(s['version'],'1.5.0-beta.2')
         self.assertFalse(s['receiving'])
         self.assertEqual(s['source'],'Idle')
         a,b,c,d,e=s['outputs']

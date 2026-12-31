@@ -64,7 +64,7 @@ class Strips(unittest.TestCase):
             [strip(1, 1)] + [strip(i, i, "energy") for i in range(2, 10)],
             [dict(first, effect="energy"), second],
             *([first, dict(second, **edit)] for edit in (
-                dict(bands=0), dict(bands=16), dict(bands=True), dict(bands=4.0),
+                dict(bands=0), dict(bands=512), dict(bands=True), dict(bands=4.0),
                 dict(effect="equalizer2d"), dict(effect="studio"), dict(effect=[]),
                 dict(effect="missing"), dict(start=101), dict(end=0), dict(end=False),
                 dict(start=41), dict(end=42), dict(start=1, end=100),

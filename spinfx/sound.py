@@ -25,6 +25,19 @@ EDGES = (
     16500,
 )
 LANES = (slice(0, 2), slice(2, 5), slice(5, 11), slice(11, 16))
+# Preserve the original four low bits, including 15 for every pre-1.5.0b2 mix.
+SIGNALS = ("beat", "downbeat", "transient", "spectrum", "loudness")
+ALL_SOURCES = (1 << (len(KEYS) + len(SIGNALS))) - 1
+# Event envelopes are scalar. Map their actual strengths into the 16 visual
+# bins so meter, particle, four-role and spectral designs can all use them.
+# A beat leads in the low range, a bar is broad and an attack leads at the top.
+# These are lighting weights, never synthetic audio or a second rhythm clock.
+_EVENT_SHAPES = (
+    np.array([1, .96, .91, .83, .75, .64, .58, .53, .48, .44, .40, .36, .32, .28, .25, .23]),
+    np.array([.79, .84, .90, .96, 1, .98, .94, .90, .86, .84, .82, .81, .82, .87, .93, 1]),
+    np.array([.21, .23, .26, .30, .35, .41, .47, .54, .64, .71, .78, .85, .92, 1, .95, .88]),
+)
+
 DEFAULT = {}
 SCHEMA = []
 
@@ -303,8 +316,22 @@ def _quiet(a):
 class Response:
     """One state per Look. Audio feature snapshots are read-only on input."""
 
-    def __init__(self, settings, mask=15, gains=(1, 1, 1, 1)):
+    def __init__(self, settings, mask=15, gains=(1, 1, 1, 1), signal_gains=(1,) * 5):
         self.s = s = validate(settings).copy()
+        extra = [g if mask & (16 << i) else 0. for i, g in enumerate(signal_gains)]
+        self.signals = any(extra)
+        if self.signals:
+            self.events = tuple((key, shape * gain) for key, shape, gain in
+                                zip(SIGNALS, _EVENT_SHAPES, extra) if gain)
+            self.spectrum_gain, self.loudness_gain = extra[3:]
+            self.event_ids = {}
+            # Leave space for the next attack when sustained sources overlap.
+            sources = sum(bool(g) for g in extra) + bool(mask & 15 and any(
+                g and mask & (1 << i) for i, g in enumerate(gains)))
+            self.headroom = 1 / (1 + 0.38 * (sources - 1))
+        else:
+            mask &= 15
+
         self.focused = mask != 15 or min(gains) == 0
         self.bypass = not self.focused and s == DEFAULT
         if self.focused:
@@ -314,6 +341,9 @@ class Response:
             )
             self.count = max(1, np.count_nonzero(self.selection))
             self.selected = [i for i, g in enumerate(gains) if g and mask & (1 << i)]
+            self.measure = range(4) if self.signals else self.selected
+            if self.signals:
+                self.count = 16
 
         self.delay = s["delay_ms"] / 1000
         self.clock = 0.0
@@ -386,12 +416,41 @@ class Response:
             self.floor += (rise - self.floor) * (1 - math.exp(-3 * dt))
         else:
             hit = a["onset"]
+        if self.signals and s["detector"] == "auto" and v[20] > 0:
+            # A selected timing event can coincide with sustained energy.
+            # Consume its counter once even if the analyser frame is reused.
+            hit = hit or a.get("mix_event", False)
         onset = bool(
             hit and self.clock - self.last_hit + 1e-9 >= s["retrigger_ms"] / 1000
         )
         if onset:
             self.last_hit = self.accent = self.clock
         return onset, math.exp(-(self.clock - self.accent) * 1000 / s["decay_ms"])
+
+    def _add_signals(self, bins, a):
+        music = a.get("music")
+        fresh = False
+        if music and not a.get("attack_expired") and a.get("rms") != 0:
+            counts = music.get("counts") or {}
+            for key, weight in self.events:
+                strength = music.get(key, 0.)
+                count = counts.get(key)
+                if count is not None:
+                    if count and count != self.event_ids.get(key) and strength > .04:
+                        fresh = True
+                    self.event_ids[key] = count
+                if strength:
+                    bins += weight * strength
+            if self.spectrum_gain and "spectrum" in music:
+                bins += np.asarray(music["spectrum"]) * self.spectrum_gain
+            if self.loudness_gain:
+                bins += self.loudness_gain * music.get("loudness", 0.)
+        bins *= self.headroom
+        # A gentle shoulder keeps coincident hits distinct instead of clipping
+        # every lit pixel to the same value. Values below 0.70 are unchanged.
+        excess = np.maximum(bins - .70, 0.)
+        bins -= excess * excess / (.30 + excess)
+        return fresh
 
     def _focus(self, a):
         # Rebuild all five envelopes locally. Never reuse a broadband
@@ -402,13 +461,16 @@ class Response:
             for i in self.selected:
                 if not present[i]:
                     bins[LANES[i]] = 0.0
+        event = self.signals and self._add_signals(bins, a)
         if self.eq is not None:
             bins *= self.eq
         local = _quiet(a)
+        if event:
+            local["mix_event"] = True
         local.pop("focus_lanes", None)
         local["spectrum"] = bins
         strength = 0.0
-        for i in self.selected:
+        for i in self.measure:
             part = bins[LANES[i]]
             # Scale sparse instruments up within their own lane. Keep room
             # for extra sources when several lanes light up together.
@@ -417,7 +479,7 @@ class Response:
             )
             local[KEYS[i]] = amount
             strength += amount * amount
-        local["level"] = math.sqrt(strength / max(1, len(self.selected)) ** 0.6)
+        local["level"] = math.sqrt(strength / (4 if self.signals else max(1, len(self.selected)) ** .6))
         return local
 
     def _process(self, a, dt):
